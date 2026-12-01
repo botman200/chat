@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ghostchat</title>
+<title>Ghostchat</title>
 <link rel="icon" type="image/x-icon" href="./iconnb.ico">
 <style>
 *{box-sizing:border-box}
@@ -20,7 +20,23 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .item{width:100%;min-height:36px;border:0;border-bottom:1px solid #d6dfe8;background:#fff;text-align:left;display:flex;align-items:center;gap:6px;padding:4px 6px}
 .item:hover,.item.active{background:#eef4fb}
 .item span{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:1}
-.avatar{width:30px;height:30px;flex:none;border:1px solid #777;background:#b6cee8;display:grid;place-items:center;object-fit:cover;font-weight:bold;color:#036}
+
+/* Avatars & Presence Outlines */
+.avatar{width:30px;height:30px;flex:none;border:1px solid #777;background:#b6cee8;display:grid;place-items:center;object-fit:cover;font-weight:bold;color:#036;border-radius:3px;transition:box-shadow 0.2s, border-color 0.2s}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:2px}
+.avatar.clickable{cursor:pointer}
+.avatar.clickable:hover{opacity:0.85}
+
+.status-online{border:2px solid #22c55e !important;box-shadow:0 0 0 1px #16a34a}
+.status-idle{border:2px solid #eab308 !important;box-shadow:0 0 0 1px #ca8a04}
+.status-offline{border:2px solid #ef4444 !important;box-shadow:0 0 0 1px #dc2626}
+
+.status-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:12px;background:#eef4fb;border:1px solid #b7c6d5;text-transform:capitalize}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.status-dot.online{background:#22c55e}
+.status-dot.idle{background:#eab308}
+.status-dot.offline{background:#ef4444}
+
 .mini{font-size:10px;padding:3px}
 .profile{position:fixed;bottom:8px;left:8px;width:214px;min-height:48px;border:1px solid #91a8c1;background:#eff4fa;display:flex;align-items:center;padding:4px;gap:5px;z-index:2}
 .profile-text{min-width:0;flex:1}
@@ -35,24 +51,28 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .header h1{font-size:17px;margin:0 0 3px}
 .header p{margin:0;color:#555}
 .header-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-#typingIndicator{font-size:11px;color:#777;min-height:14px}
+#typingIndicator{font-size:11px;color:#036;font-weight:bold;min-height:15px;margin-top:2px}
 .messages{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px;background:#fff}
 .empty{border:1px solid #b7c6d5;background:#f5f8fc;padding:16px;margin:10px auto;width:min(500px,90%);text-align:center;color:#555}
 .empty b{display:block;font-size:16px;color:#036;margin-bottom:5px}
-.message{display:flex;gap:8px;margin:0 0 12px;padding:7px;border-bottom:1px solid #e3e9ef}
-.message .avatar{width:32px;height:32px}
+.message{display:flex;gap:10px;margin:0 0 12px;padding:7px;border-bottom:1px solid #e3e9ef}
+.message .avatar{width:34px;height:34px}
 .message-content{min-width:0;flex:1}
-.meta{font-weight:bold;color:#036;margin-bottom:4px}
-.meta time{font-weight:normal;color:#777;margin-left:6px;font-size:10px}
+.meta{font-weight:bold;color:#036;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.meta .author-link{cursor:pointer}
+.meta .author-link:hover{text-decoration:underline}
+.meta time{font-weight:normal;color:#777;font-size:10px}
 .bubble{white-space:pre-wrap;overflow-wrap:anywhere}
-.attachment{display:block;max-width:min(420px,100%);max-height:360px;margin-top:7px}
-.attachment img{max-width:100%;max-height:360px;border:1px solid #91a8c1}
+.attachment{display:inline-block;max-width:min(420px,100%);margin-top:7px;text-decoration:none;color:#036}
+.attachment img{display:block;max-width:100%;max-height:360px;border:1px solid #91a8c1;border-radius:3px}
+.file-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;background:#eef4fb;border:1px solid #91a8c1;border-radius:4px;font-weight:bold;font-size:12px}
+.file-chip:hover{background:#dbe7f5}
 .pinbar{background:#fff6c7;border:1px solid #c8ae47;padding:6px 10px}
 .composer{position:relative;z-index:1;min-width:0;min-height:0;overflow:visible;flex:none;border-top:1px solid #91a8c1;background:#e7eef7;padding:8px}
 .input-wrap{display:flex;align-items:flex-end;gap:5px}
 .input-wrap textarea{width:100%;min-height:35px;max-height:120px;resize:vertical;border:1px solid #7f9db9;padding:7px;background:#fff}
 .send{height:35px}
-.composer-tools{display:flex;gap:5px;margin-top:5px}
+.composer-tools{display:flex;align-items:center;gap:5px;margin-top:5px}
 .emoji-panel{display:none;background:#fff;border:1px solid #91a8c1;padding:5px;margin-top:4px}
 .emoji-panel.open{display:flex;flex-wrap:wrap;gap:3px}
 .emoji-panel button{border:0;background:#fff;font-size:20px;padding:3px}
@@ -61,13 +81,15 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .chat-pin{width:34px;flex:none;border:0;background:transparent;color:#52627b;font-size:19px;padding:2px}
 .chat-pin:hover{background:#eef4fb}
 .chat-pin[aria-pressed="true"]{color:#ae8210}
-.modal{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:#dfe8f3}
+.modal{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:#dfe8f3cc}
 .modal.open{display:grid}
 .card{width:min(430px,calc(100% - 24px));max-height:92vh;overflow:auto;border:1px solid #718ba4;background:#f8fafc;padding:16px;box-shadow:2px 2px 0 #b6c3d0}
 .card h2{margin:0 0 8px;color:#036}
 .card p{color:#555}
-.card input{width:100%;height:31px;margin:0 0 8px;border:1px solid #7f9db9;padding:5px}
-.row-actions{display:flex;justify-content:flex-end;gap:6px}
+.card input,.card textarea{width:100%;margin:0 0 8px;border:1px solid #7f9db9;padding:5px}
+.card input{height:31px}
+.card textarea{min-height:64px;resize:vertical}
+.row-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
 .row-actions .primary{min-height:30px}
 .cancel{height:30px}
 .error{min-height:18px;color:#a40000}
@@ -94,11 +116,18 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .setting-row select{max-width:190px}
 .setting-row input[type=checkbox]{width:22px;height:22px;margin:0}
 .setting-help{font-size:12px;color:#555;margin:4px 0 0}
+
+/* User Profile Viewer Modal */
+.user-profile-header{display:flex;align-items:center;gap:14px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #d6dfe8}
+.user-profile-header .avatar{width:64px;height:64px;font-size:26px}
+.user-profile-bio{background:#fff;border:1px solid #d6dfe8;padding:8px;margin:8px 0;min-height:44px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user-profile-id{font-family:monospace;font-size:11px;background:#eef4fb;padding:4px 6px;border:1px solid #c7d3df;word-break:break-all}
+
 body[data-theme="dark"]{background:#141a22;color:#e8edf5}
 body[data-theme="dark"] .sidebar,body[data-theme="dark"] .composer{background:#202a36;border-color:#536477}
-body[data-theme="dark"] .brand,body[data-theme="dark"] .card h2,body[data-theme="dark"] .empty b,body[data-theme="dark"] .announcement-item h3,body[data-theme="dark"] .meta{color:#a9d2ff}
+body[data-theme="dark"] .brand,body[data-theme="dark"] .card h2,body[data-theme="dark"] .empty b,body[data-theme="dark"] .announcement-item h3,body[data-theme="dark"] .meta,body[data-theme="dark"] #typingIndicator{color:#a9d2ff}
 body[data-theme="dark"] .header,body[data-theme="dark"] .profile,body[data-theme="dark"] .card,body[data-theme="dark"] .announcement-item{background:#202a36;color:#e8edf5;border-color:#536477}
-body[data-theme="dark"] .messages,body[data-theme="dark"] .list,body[data-theme="dark"] .item,body[data-theme="dark"] .input-wrap textarea,body[data-theme="dark"] .emoji-panel,body[data-theme="dark"] .emoji-panel button{background:#111820;color:#e8edf5}
+body[data-theme="dark"] .messages,body[data-theme="dark"] .list,body[data-theme="dark"] .item,body[data-theme="dark"] .input-wrap textarea,body[data-theme="dark"] .emoji-panel,body[data-theme="dark"] .emoji-panel button,body[data-theme="dark"] .user-profile-bio{background:#111820;color:#e8edf5;border-color:#344252}
 body[data-theme="dark"] .item{border-color:#344252}
 body[data-theme="dark"] .item:hover,body[data-theme="dark"] .item.active{background:#29394b}
 body[data-theme="dark"] .label{background:#344a63}
@@ -115,6 +144,7 @@ body[data-theme="dark"] .message{border-color:#344252}
 body[data-theme="dark"] .chat-list-row{background:#111820;border-color:#344252}
 body[data-theme="dark"] .chat-pin{background:#111820;color:#f2d675}
 body[data-theme="dark"] .chat-pin:hover{background:#29394b}
+body[data-theme="dark"] .file-chip,body[data-theme="dark"] .status-pill,body[data-theme="dark"] .user-profile-id{background:#18222f;color:#e8edf5;border-color:#536477}
 body.high-contrast{filter:contrast(1.25)}
 body.high-contrast :focus-visible{outline:3px solid #d20!important;outline-offset:2px}
 body:not(.high-contrast) :focus-visible{outline:2px solid #1769aa;outline-offset:2px}
@@ -134,7 +164,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 <body>
 <main class="app" id="app" hidden>
   <aside class="sidebar">
-    <div class="brand">ghostchat</div>
+    <div class="brand">Ghostchat</div>
     <div class="actions">
       <button id="addContact">Add Contact</button>
       <button id="newGroup">New Group</button>
@@ -142,7 +172,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     <div class="label">Chats</div><nav class="list" id="chatList"></nav>
     <div class="label">Contacts</div><nav class="list" id="contactList"></nav>
     <div class="profile">
-      <div class="avatar" id="myAvatar">G</div>
+      <div class="avatar status-online" id="myAvatar">G</div>
       <div class="profile-text"><b id="myName"></b><small id="myId"></small></div>
       <button class="mini" id="profileSettings" title="Profile settings">Edit</button>
       <button class="mini" id="copyId" title="Copy ID">ID</button>
@@ -153,7 +183,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   <section class="chat">
     <header class="header">
       <div>
-        <h1 id="chatTitle">Welcome to ghostchat</h1>
+        <h1 id="chatTitle">Welcome to Ghostchat</h1>
         <p id="chatSubtitle">Add a contact or create a group</p>
         <div id="typingIndicator" role="status" aria-live="polite"></div>
       </div>
@@ -168,7 +198,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     </header>
     <div id="pinnedBar" class="pinbar" hidden></div>
     <div class="messages" id="messages">
-      <div class="empty"><b>Welcome to ghostchat</b>Add a contact using their ghostchat ID, then start a conversation.</div>
+      <div class="empty"><b>Welcome to Ghostchat</b>Add a contact using their Ghostchat ID, then start a conversation.</div>
     </div>
     <footer class="composer">
       <div class="input-wrap">
@@ -180,6 +210,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         <button id="attachButton" type="button">Image / File</button>
         <input id="fileInput" type="file" hidden>
         <span id="fileName"></span>
+        <button id="clearFileButton" class="mini" type="button" hidden>✕</button>
       </div>
       <div class="emoji-panel" id="emojiPanel"></div>
     </footer>
@@ -187,7 +218,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </main>
 
 <section class="modal open" id="authModal"><div class="card">
-  <h2>Sign in to ghostchat</h2><p>Use a valid email and password.</p>
+  <h2>Sign in to Ghostchat</h2><p>Use a valid email and password.</p>
   <input id="displayName" maxlength="40" placeholder="Display name (new accounts)">
   <input id="email" type="email" placeholder="Email address">
   <input id="password" type="password" placeholder="Password (6+ characters)">
@@ -199,7 +230,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <section class="modal" id="contactModal"><div class="card">
-  <h2>Add a contact</h2><p>Enter another user's ghostchat ID.</p>
+  <h2>Add a contact</h2><p>Enter another user's Ghostchat ID.</p>
   <input id="contactId" placeholder="User UUID"><div class="error" id="contactError"></div>
   <div class="row-actions"><button class="cancel" data-close="contactModal">Cancel</button><button class="primary" id="saveContact">Add contact</button></div>
 </div></section>
@@ -213,18 +244,45 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <section class="modal" id="profileModal"><div class="card">
-  <h2>Profile settings</h2><label>Username</label>
+  <h2>Profile settings</h2>
+  <label>Username</label>
   <input id="profileName" maxlength="40" placeholder="Your display name">
-  <label>Profile picture</label><input id="avatarInput" type="file" accept="image/*">
+  <label>About / Bio</label>
+  <textarea id="profileBio" maxlength="300" placeholder="Tell others a bit about yourself..."></textarea>
+  <label>Profile picture</label>
+  <input id="avatarInput" type="file" accept="image/*">
   <div class="error" id="profileError"></div>
   <div class="row-actions"><button class="cancel" data-close="profileModal">Cancel</button><button class="primary" id="saveProfile">Save profile</button></div>
 </div></section>
 
+<!-- User Profile Viewer Modal -->
+<section class="modal" id="userProfileModal"><div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <h2>User Profile</h2>
+    <button class="cancel" type="button" data-close="userProfileModal">Close</button>
+  </div>
+  <div class="user-profile-header">
+    <div class="avatar" id="viewProfileAvatar">G</div>
+    <div style="min-width:0;flex:1">
+      <h3 id="viewProfileName" style="margin:0 0 6px;color:#036">User</h3>
+      <span class="status-pill" id="viewProfileStatus">
+        <span class="status-dot offline" id="viewProfileStatusDot"></span>
+        <span id="viewProfileStatusText">Offline</span>
+      </span>
+    </div>
+  </div>
+  <label style="font-weight:bold;font-size:11px">About</label>
+  <div class="user-profile-bio" id="viewProfileBio">No bio set.</div>
+  <label style="font-weight:bold;font-size:11px">Ghostchat ID</label>
+  <div class="user-profile-id" id="viewProfileId"></div>
+  <div class="row-actions" id="viewProfileActions"></div>
+</div></section>
+
 <section class="modal" id="announcementsModal"><div class="card announcement-card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-    <h2>ghostchat announcements</h2><button class="cancel" data-close="announcementsModal">Close</button>
+    <h2>Ghostchat announcements</h2><button class="cancel" data-close="announcementsModal">Close</button>
   </div>
-  <p>News and updates for the ghostchat community.</p>
+  <p>News and updates for the Ghostchat community.</p>
   <div id="announcementAdmin" hidden>
     <h3 id="announcementFormHeading">Publish an announcement</h3>
     <form id="announcementForm">
@@ -242,8 +300,8 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <section class="modal" id="adminPanelModal"><div class="card admin-panel-card">
-  <div class="admin-panel-heading"><h2>ghostchat Admin Panel</h2><button class="cancel" data-close="adminPanelModal">Close</button></div>
-  <iframe id="adminPanelFrame" class="admin-panel-frame" title="ghostchat admin panel" src="about:blank"></iframe>
+  <div class="admin-panel-heading"><h2>Ghostchat Admin Panel</h2><button class="cancel" data-close="adminPanelModal">Close</button></div>
+  <iframe id="adminPanelFrame" class="admin-panel-frame" title="Ghostchat admin panel" src="about:blank"></iframe>
 </div></section>
 
 <section class="modal" id="settingsModal"><div class="card settings-card">
@@ -262,7 +320,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.1.9</div>
+<div class="version-badge">v0.2.0</div>
 
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.46.1';
@@ -283,16 +341,64 @@ const openModal=id=>el(id).classList.add('open');
 const closeModal=id=>el(id).classList.remove('open');
 
 let session=null,profile=null,contacts=[],chats=[],active=null;
-let chatsChannel=null,messagesChannel=null,pinsChannel=null,typingChannel=null,boardChannel=null;
+let chatsChannel=null,messagesChannel=null,pinsChannel=null,typingChannel=null,boardChannel=null,presenceChannel=null;
 let chatActivityChannel=null,chatRefreshTimer=null;
 let typingTimer=null,typingExpiryTimer=null,lastTypingSent=0,pendingFile=null;
 let enteringPromise=null,canManageAnnouncements=false,editingAnnouncementId=null;
 let canOpenAdminPanel=false,canManageGroups=false;
 let pinnedChatIds=new Set();
+let viewedProfileUserId=null;
+
 const typingUsers=new Map();
+const userStatuses=new Map(); // userId -> 'online' | 'idle' | 'offline'
+const profileCache=new Map(); // userId -> profile object
+
 const emojis=['😀','😂','😍','🥳','😎','😭','👍','👎','❤️','🔥','🎉','🙏','😊','🤔','👋','💯'];
 const BOARD_ID='nbchat-public-board';
 const BOARD_TOPIC='nbchat-public-board-live';
+
+/* --- Presence & Status Logic --- */
+function getMyStatus(){
+  if(document.hidden||!document.hasFocus())return 'idle';
+  return 'online';
+}
+function getUserStatus(userId){
+  if(!userId)return 'offline';
+  if(session&&userId===session.user.id)return getMyStatus();
+  return userStatuses.get(userId)||'offline';
+}
+function applyStatusClass(node,userId){
+  node.classList.remove('status-online','status-idle','status-offline');
+  if(!userId)return;
+  node.dataset.userId=userId;
+  node.classList.add(`status-${getUserStatus(userId)}`);
+}
+function refreshAllPresenceUI(){
+  if(session)applyStatusClass(el('myAvatar'),session.user.id);
+  document.querySelectorAll('.avatar[data-user-id]').forEach(node=>{
+    applyStatusClass(node,node.dataset.userId);
+  });
+  if(viewedProfileUserId&&el('userProfileModal').classList.contains('open')){
+    updateViewedProfileStatus(viewedProfileUserId);
+  }
+}
+async function trackMyPresence(){
+  if(!presenceChannel||!session)return;
+  const status=getMyStatus();
+  userStatuses.set(session.user.id,status);
+  refreshAllPresenceUI();
+  try{
+    await presenceChannel.track({
+      user_id:session.user.id,
+      status,
+      updated_at:Date.now()
+    });
+  }catch(e){console.warn('Presence track error:',e)}
+}
+
+window.addEventListener('focus',trackMyPresence);
+window.addEventListener('blur',trackMyPresence);
+document.addEventListener('visibilitychange',trackMyPresence);
 
 function loadPinnedChats(){
   pinnedChatIds=new Set();
@@ -342,37 +448,148 @@ function applyDisplaySettings(){
     }));
   }catch(error){console.warn('Could not save display settings:',error)}
 }
-function loadSettings(){
-  let prefs={};
-  try{prefs=JSON.parse(localStorage.getItem('ghostchat-display-settings')||'{}')}catch{}
-  el('themeSetting').value=['light','dark','system'].includes(prefs.theme)?prefs.theme:'system';
-  el('textSetting').value=prefs.text==='large'?'large':'normal';
-  el('contrastSetting').checked=!!prefs.contrast;
-  el('motionSetting').checked=!!prefs.reducedMotion;
-  applyDisplaySettings();
-}
-function setAvatar(node,person,name='G'){
+function setAvatar(node,person,name='G',options={}){
   node.replaceChildren();
+  node.className='avatar';
   if(person?.avatar_url){
-    const img=document.createElement('img');img.className='avatar';img.alt='';img.src=person.avatar_url;
+    const img=document.createElement('img');
+    img.alt='';
+    img.src=person.avatar_url;
     node.appendChild(img);
   }else{
-    node.className='avatar';
     node.textContent=name?.[0]?.toUpperCase()||'G';
   }
+  const userId=options.userId||person?.id;
+  if(userId){
+    applyStatusClass(node,userId);
+    if(options.clickable!==false){
+      node.classList.add('clickable');
+      node.title=`View ${name||'user'}'s profile`;
+      node.onclick=event=>{
+        event.stopPropagation();
+        openUserProfile(userId,person);
+      };
+    }
+  }
 }
+
+/* --- User Profile Viewer --- */
+function updateViewedProfileStatus(userId){
+  const status=getUserStatus(userId);
+  const dot=el('viewProfileStatusDot');
+  dot.className=`status-dot ${status}`;
+  el('viewProfileStatusText').textContent=status.charAt(0).toUpperCase()+status.slice(1);
+}
+async function openUserProfile(userId,fallbackPerson=null){
+  if(!userId)return;
+  viewedProfileUserId=userId;
+  let person=profileCache.get(userId)||fallbackPerson||{id:userId};
+
+  el('viewProfileName').textContent=person.display_name||'Ghostchat Member';
+  el('viewProfileBio').textContent=person.bio||'Loading profile...';
+  el('viewProfileId').textContent=userId;
+  setAvatar(el('viewProfileAvatar'),person,person.display_name||'G',{userId,clickable:false});
+  updateViewedProfileStatus(userId);
+  renderUserProfileActions(userId,person);
+  openModal('userProfileModal');
+
+  const res=await supabase.from('profiles').select('*').eq('id',userId).maybeSingle();
+  if(!res.error&&res.data){
+    person=res.data;
+    profileCache.set(userId,person);
+    if(viewedProfileUserId===userId){
+      el('viewProfileName').textContent=person.display_name||'Ghostchat Member';
+      el('viewProfileBio').textContent=person.bio||'No bio set.';
+      setAvatar(el('viewProfileAvatar'),person,person.display_name||'G',{userId,clickable:false});
+      renderUserProfileActions(userId,person);
+    }
+  }else if(viewedProfileUserId===userId){
+    el('viewProfileBio').textContent=person.bio||'No bio set.';
+  }
+}
+function renderUserProfileActions(userId,person){
+  const actions=el('viewProfileActions');
+  actions.replaceChildren();
+
+  const copyBtn=document.createElement('button');
+  copyBtn.type='button';
+  copyBtn.className='cancel';
+  copyBtn.textContent='Copy ID';
+  copyBtn.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(userId);
+      toast('User ID copied');
+    }catch{
+      prompt('Copy User ID:',userId);
+    }
+  };
+  actions.appendChild(copyBtn);
+
+  if(session&&userId===session.user.id){
+    const editBtn=document.createElement('button');
+    editBtn.type='button';
+    editBtn.className='primary';
+    editBtn.textContent='Edit My Profile';
+    editBtn.onclick=()=>{
+      closeModal('userProfileModal');
+      el('profileSettings').click();
+    };
+    actions.appendChild(editBtn);
+    return;
+  }
+
+  const isContact=contacts.some(c=>c.id===userId);
+  if(!isContact){
+    const addBtn=document.createElement('button');
+    addBtn.type='button';
+    addBtn.className='primary';
+    addBtn.textContent='Add Contact';
+    addBtn.onclick=async()=>{
+      addBtn.disabled=true;
+      const res=await supabase.from('contacts').insert({
+        owner_id:session.user.id,
+        contact_id:userId
+      });
+      if(res.error){
+        toast(res.error.message);
+        addBtn.disabled=false;
+      }else{
+        toast('Contact added');
+        await loadContacts();
+        renderUserProfileActions(userId,person);
+      }
+    };
+    actions.appendChild(addBtn);
+  }
+
+  const dmBtn=document.createElement('button');
+  dmBtn.type='button';
+  dmBtn.className='primary';
+  dmBtn.textContent='Message';
+  dmBtn.onclick=async()=>{
+    closeModal('userProfileModal');
+    await openDirect({
+      id:userId,
+      display_name:person?.display_name||'User',
+      avatar_url:person?.avatar_url||null
+    });
+  };
+  actions.appendChild(dmBtn);
+}
+
 async function loadProfile(){
   const result=await supabase.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
   if(result.error)throw result.error;
   profile=result.data;
   if(!profile){
-    const name=el('displayName').value.trim().slice(0,40)||session.user.email?.split('@')[0]||'ghostchat member';
+    const name=el('displayName').value.trim().slice(0,40)||session.user.email?.split('@')[0]||'Ghostchat member';
     const inserted=await supabase.from('profiles').insert({id:session.user.id,display_name:name}).select().single();
     if(inserted.error)throw inserted.error;
     profile=inserted.data;
   }
+  profileCache.set(session.user.id,profile);
   el('myName').textContent=profile.display_name;
-  setAvatar(el('myAvatar'),profile,profile.display_name);
+  setAvatar(el('myAvatar'),profile,profile.display_name,{userId:session.user.id});
   el('myId').textContent=session.user.id.slice(0,12)+'…';
 }
 async function checkAdminPanelAccess(){
@@ -393,6 +610,45 @@ async function checkAdminPanelAccess(){
   if(canOpenAdminPanel)await loadChats();
 }
 function listen(){
+  presenceChannel?.unsubscribe();
+  presenceChannel=supabase.channel('ghostchat-presence',{
+    config:{presence:{key:session.user.id}}
+  });
+  presenceChannel
+    .on('presence',{event:'sync'},()=>{
+      const state=presenceChannel.presenceState();
+      const activeIds=new Set();
+      for(const[key,presences]of Object.entries(state)){
+        const latest=presences[presences.length-1];
+        const uid=latest?.user_id||key;
+        activeIds.add(uid);
+        userStatuses.set(uid,latest?.status||'online');
+      }
+      for(const uid of [...userStatuses.keys()]){
+        if(!activeIds.has(uid)&&uid!==session.user.id){
+          userStatuses.set(uid,'offline');
+        }
+      }
+      refreshAllPresenceUI();
+    })
+    .on('presence',{event:'join'},({key,newPresences})=>{
+      const latest=newPresences[newPresences.length-1];
+      const uid=latest?.user_id||key;
+      userStatuses.set(uid,latest?.status||'online');
+      refreshAllPresenceUI();
+    })
+    .on('presence',{event:'leave'},({key})=>{
+      if(key!==session.user.id){
+        userStatuses.set(key,'offline');
+        refreshAllPresenceUI();
+      }
+    })
+    .subscribe(async status=>{
+      if(status==='SUBSCRIBED'){
+        await trackMyPresence();
+      }
+    });
+
   chatsChannel?.unsubscribe();
   chatsChannel=supabase.channel('chats-live')
     .on('postgres_changes',{
@@ -451,7 +707,10 @@ async function loadChats(){
     const people=await supabase.from('profiles')
       .select('id,display_name,avatar_url').in('id',memberIds);
     if(people.error){toast(people.error.message);return}
-    const profilesById=new Map((people.data||[]).map(person=>[person.id,person]));
+    const profilesById=new Map((people.data||[]).map(person=>{
+      profileCache.set(person.id,{...(profileCache.get(person.id)||{}),...person});
+      return [person.id,person];
+    }));
     updatedChats=updatedChats.map(chat=>({
       ...chat,
       chat_members:chat.chat_members.map(member=>({
@@ -516,7 +775,14 @@ function renderChats(){
     openButton.title=chatLabel(chat);
 
     const avatar=document.createElement('div');
-    setAvatar(avatar,null,(chat.name||'D')[0]);
+    if(chat.kind==='direct'){
+      const other=chat.chat_members?.find(member=>member.user_id!==session.user.id);
+      const otherProfile=other?.profiles;
+      setAvatar(avatar,otherProfile,chatLabel(chat),{userId:other?.user_id,clickable:false});
+    }else{
+      setAvatar(avatar,null,(chat.name||'G')[0],{clickable:false});
+    }
+
     const label=document.createElement('span');
     label.textContent=chatLabel(chat);
     openButton.append(avatar,label);
@@ -550,7 +816,10 @@ async function loadContacts(){
     const people=await supabase.from('profiles')
       .select('id,display_name,avatar_url').in('id',ids);
     if(people.error){toast(people.error.message);return}
-    byId=new Map((people.data||[]).map(person=>[person.id,person]));
+    byId=new Map((people.data||[]).map(person=>{
+      profileCache.set(person.id,{...(profileCache.get(person.id)||{}),...person});
+      return [person.id,person];
+    }));
   }
 
   contacts=rows.map(row=>({
@@ -566,7 +835,7 @@ function renderContacts(){
     const row=document.createElement('div');
     row.className='item';
     const avatar=document.createElement('div');
-    setAvatar(avatar,person,person.display_name);
+    setAvatar(avatar,person,person.display_name,{userId:person.id});
 
     const openButton=document.createElement('button');
     openButton.className='mini';
@@ -623,11 +892,13 @@ function setComposerMode(boardMode){
   el('attachButton').hidden=boardMode;
   el('emojiToggle').hidden=boardMode;
   el('fileName').hidden=boardMode;
+  el('clearFileButton').hidden=boardMode||!pendingFile;
   el('emojiPanel').classList.remove('open');
   if(boardMode){
     pendingFile=null;
     el('fileInput').value='';
     el('fileName').textContent='';
+    el('clearFileButton').hidden=true;
   }
 }
 function updateGroupControls(){
@@ -655,13 +926,13 @@ function resetToWelcome(){
   el('leaveGroupButton').hidden=true;
   el('typingIndicator').textContent='';
   el('pinnedBar').hidden=true;
-  el('chatTitle').textContent='Welcome to ghostchat';
+  el('chatTitle').textContent='Welcome to Ghostchat';
   el('chatSubtitle').textContent='Add a contact or create a group';
   el('messageInput').value='';
   el('messageInput').disabled=true;
   el('sendButton').disabled=true;
   setComposerMode(false);
-  el('messages').innerHTML='<div class="empty"><b>Welcome to ghostchat</b>Select a chat or create a group.</div>';
+  el('messages').innerHTML='<div class="empty"><b>Welcome to Ghostchat</b>Select a chat or create a group.</div>';
 }
 async function selectChat(chat){
   active=chats.find(item=>item.id===chat.id)||chat;
@@ -696,13 +967,17 @@ async function selectChat(chat){
     },()=>loadMessages())
     .subscribe();
 
-  typingChannel=supabase.channel('typing-'+chatId)
+  typingChannel=supabase.channel('typing-'+chatId,{
+    config:{broadcast:{self:false}}
+  })
     .on('broadcast',{event:'typing'},({payload})=>{
       if(!payload||payload.user_id===session.user.id)return;
       if(payload.typing){
         const member=active?.chat_members?.find(item=>item.user_id===payload.user_id);
+        const cached=profileCache.get(payload.user_id);
+        const displayName=payload.name||member?.profiles?.display_name||cached?.display_name||'Someone';
         typingUsers.set(payload.user_id,{
-          name:member?.profiles?.display_name||'Someone',
+          name:displayName,
           expires:Date.now()+4000
         });
       }else typingUsers.delete(payload.user_id);
@@ -753,7 +1028,10 @@ async function loadBoard(){
     const people=await supabase.from('profiles')
       .select('id,display_name,avatar_url').in('id',ids);
     if(people.error){toast(people.error.message);return}
-    peopleById=new Map((people.data||[]).map(person=>[person.id,person]));
+    peopleById=new Map((people.data||[]).map(person=>{
+      profileCache.set(person.id,{...(profileCache.get(person.id)||{}),...person});
+      return [person.id,person];
+    }));
   }
   if(active?.kind!=='board')return;
 
@@ -773,15 +1051,21 @@ async function loadBoard(){
     const article=document.createElement('article');
     article.className='message';
     const avatar=document.createElement('div');
-    setAvatar(avatar,person,person?.display_name||'M');
+    setAvatar(avatar,person,person?.display_name||'M',{userId:post.user_id});
     const content=document.createElement('div');
     content.className='message-content';
     const meta=document.createElement('div');
     meta.className='meta';
-    meta.textContent=person?.display_name||'ghostchat member';
+
+    const authorSpan=document.createElement('span');
+    authorSpan.className='author-link';
+    authorSpan.textContent=person?.display_name||'Ghostchat member';
+    authorSpan.onclick=()=>openUserProfile(post.user_id,person);
+
     const time=document.createElement('time');
     time.textContent=new Date(post.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    meta.appendChild(time);
+    meta.append(authorSpan,time);
+
     const body=document.createElement('div');
     body.className='bubble';
     body.textContent=post.body;
@@ -799,10 +1083,35 @@ async function announceTyping(isTyping=true){
 
   const result=await typingChannel.send({
     type:'broadcast',event:'typing',
-    payload:{user_id:session.user.id,typing:isTyping}
+    payload:{
+      user_id:session.user.id,
+      name:profile?.display_name||'Someone',
+      typing:isTyping
+    }
   });
   if(result==='error')console.warn('Could not send typing status');
 }
+
+/* --- Attachment URL Resolver (Handles Private Signed URLs + Public Fallback) --- */
+async function resolveAttachmentUrl(attachmentPath){
+  if(!attachmentPath)return null;
+  if(/^https?:\/\//i.test(attachmentPath))return attachmentPath;
+
+  const signed=await supabase.storage.from('chat-attachments')
+    .createSignedUrl(attachmentPath,3600);
+  if(!signed.error&&signed.data?.signedUrl){
+    return signed.data.signedUrl;
+  }
+  const pub=supabase.storage.from('chat-attachments').getPublicUrl(attachmentPath);
+  return pub?.data?.publicUrl||null;
+}
+
+function isImageAttachment(message){
+  if((message.attachment_type||'').startsWith('image/'))return true;
+  const target=(message.attachment_name||message.attachment_path||'').toLowerCase();
+  return /\.(png|jpe?g|gif|webp|bmp|svg|avif)(\?|$)/.test(target);
+}
+
 async function loadMessages(){
   if(!active||!session)return;
   if(active.kind==='board'){
@@ -822,7 +1131,10 @@ async function loadMessages(){
     const people=await supabase.from('profiles')
       .select('id,display_name,avatar_url').in('id',senderIds);
     if(people.error){toast(people.error.message);return}
-    peopleById=new Map((people.data||[]).map(person=>[person.id,person]));
+    peopleById=new Map((people.data||[]).map(person=>{
+      profileCache.set(person.id,{...(profileCache.get(person.id)||{}),...person});
+      return [person.id,person];
+    }));
   }
 
   const pinResult=await supabase.from('message_pins').select('message_id')
@@ -856,48 +1168,76 @@ async function loadMessages(){
     const article=document.createElement('article');
     article.className='message';
     const avatar=document.createElement('div');
-    setAvatar(avatar,message.profiles,message.profiles?.display_name||'M');
+    setAvatar(avatar,message.profiles,message.profiles?.display_name||'M',{userId:message.sender_id});
+
     const content=document.createElement('div');
     content.className='message-content';
     const meta=document.createElement('div');
     meta.className='meta';
-    meta.textContent=message.profiles?.display_name||'Member';
+
+    const authorSpan=document.createElement('span');
+    authorSpan.className='author-link';
+    authorSpan.textContent=message.profiles?.display_name||'Member';
+    authorSpan.onclick=()=>openUserProfile(message.sender_id,message.profiles);
+
     const time=document.createElement('time');
     time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    meta.appendChild(time);
-    const body=document.createElement('div');
-    body.className='bubble';
-    body.textContent=message.text||'';
-    content.append(meta,body);
+    meta.append(authorSpan,time);
+    content.appendChild(meta);
+
+    if(message.text&&(!message.attachment_path||message.text!==message.attachment_name)){
+      const body=document.createElement('div');
+      body.className='bubble';
+      body.textContent=message.text;
+      content.appendChild(body);
+    }
 
     if(message.attachment_path){
-      const signed=await supabase.storage.from('chat-attachments')
-        .createSignedUrl(message.attachment_path,3600);
-      if(signed.error){
-        console.warn('Attachment URL error:',signed.error.message);
-      }else{
+      const url=await resolveAttachmentUrl(message.attachment_path);
+      if(url){
         const link=document.createElement('a');
         link.className='attachment';
-        link.href=signed.data.signedUrl;
+        link.href=url;
         link.target='_blank';
-        link.rel='noopener';
-        if((message.attachment_type||'').startsWith('image/')){
+        link.rel='noopener noreferrer';
+
+        if(isImageAttachment(message)){
           const image=document.createElement('img');
-          image.src=signed.data.signedUrl;
+          image.src=url;
           image.alt=message.attachment_name||'Image attachment';
+          image.onload=()=>scrollMessagesToLatest();
+          image.onerror=()=>{
+            link.replaceChildren();
+            const fallback=document.createElement('span');
+            fallback.className='file-chip';
+            fallback.textContent='📎 '+(message.attachment_name||'Download image');
+            link.appendChild(fallback);
+          };
           link.appendChild(image);
         }else{
-          link.textContent='Download '+(message.attachment_name||'file');
+          const chip=document.createElement('span');
+          chip.className='file-chip';
+          chip.textContent='📎 Download '+(message.attachment_name||'file');
+          link.appendChild(chip);
         }
         content.appendChild(link);
+      }else{
+        const errNote=document.createElement('div');
+        errNote.style.fontSize='11px';
+        errNote.style.color='#a40000';
+        errNote.textContent=`[Attachment unavailable: ${message.attachment_name||'file'}]`;
+        content.appendChild(errNote);
       }
     }
 
+    const pinWrap=document.createElement('div');
+    pinWrap.style.marginTop='4px';
     const pin=document.createElement('button');
     pin.className='mini';
     pin.textContent=pinned.has(String(message.id))?'Unpin':'Pin';
     pin.onclick=()=>togglePin(message,pinned.has(String(message.id)));
-    content.appendChild(pin);
+    pinWrap.appendChild(pin);
+    content.appendChild(pinWrap);
 
     article.append(avatar,content);
     box.appendChild(article);
@@ -959,8 +1299,10 @@ async function send(){
     input.value='';
     pendingFile=null;
     el('fileName').textContent='';
+    el('clearFileButton').hidden=true;
     el('fileInput').value='';
     clearTimeout(typingTimer);
+    lastTypingSent=0;
     await announceTyping(false);
     await loadMessages();
     scheduleChatRefresh();
@@ -980,9 +1322,18 @@ el('messageInput').addEventListener('keydown',event=>{
 });
 el('messageInput').addEventListener('input',()=>{
   if(active?.kind==='board')return;
+  if(!el('messageInput').value.trim()){
+    clearTimeout(typingTimer);
+    lastTypingSent=0;
+    announceTyping(false);
+    return;
+  }
   announceTyping(true);
   clearTimeout(typingTimer);
-  typingTimer=setTimeout(()=>announceTyping(false),2500);
+  typingTimer=setTimeout(()=>{
+    lastTypingSent=0;
+    announceTyping(false);
+  },2500);
 });
 el('emojiToggle').onclick=()=>el('emojiPanel').classList.toggle('open');
 emojis.forEach(emoji=>{
@@ -1007,6 +1358,13 @@ el('fileInput').onchange=()=>{
   }
   pendingFile=file;
   el('fileName').textContent=file.name;
+  el('clearFileButton').hidden=false;
+};
+el('clearFileButton').onclick=()=>{
+  pendingFile=null;
+  el('fileInput').value='';
+  el('fileName').textContent='';
+  el('clearFileButton').hidden=true;
 };
 el('boardButton').onclick=selectBoard;
 
@@ -1069,6 +1427,7 @@ el('signUp').onclick=async()=>{
 };
 
 el('signOut').onclick=async()=>{
+  await presenceChannel?.untrack();
   await supabase.auth.signOut();
   location.reload();
 };
@@ -1086,7 +1445,7 @@ el('saveContact').onclick=async()=>{
   }
   const person=await supabase.from('profiles').select('id').eq('id',id).maybeSingle();
   if(person.error||!person.data){
-    showError('contactError','No ghostchat account found for that ID.');
+    showError('contactError','No Ghostchat account found for that ID.');
     return;
   }
   const result=await supabase.from('contacts').insert({
@@ -1306,6 +1665,7 @@ el('leaveGroupButton').onclick=async()=>{
 
 el('profileSettings').onclick=()=>{
   el('profileName').value=profile?.display_name||'';
+  el('profileBio').value=profile?.bio||'';
   el('avatarInput').value='';
   showError('profileError','');
   openModal('profileModal');
@@ -1313,6 +1673,7 @@ el('profileSettings').onclick=()=>{
 el('saveProfile').onclick=async()=>{
   showError('profileError','');
   const name=el('profileName').value.trim();
+  const bio=el('profileBio').value.trim();
   if(!name||name.length>40){
     showError('profileError','Username must be 1–40 characters.');
     return;
@@ -1337,28 +1698,38 @@ el('saveProfile').onclick=async()=>{
     avatarUrl=supabase.storage.from('nbchat-avatars').getPublicUrl(path).data.publicUrl;
   }
 
-  const result=await supabase.from('profiles').update({
-    display_name:name,avatar_url:avatarUrl
+  let result=await supabase.from('profiles').update({
+    display_name:name,avatar_url:avatarUrl,bio:bio||null
   }).eq('id',session.user.id).select().single();
+
+  // Fallback in case the database profiles table does not have a 'bio' column yet
+  if(result.error&&result.error.message?.toLowerCase().includes('bio')){
+    result=await supabase.from('profiles').update({
+      display_name:name,avatar_url:avatarUrl
+    }).eq('id',session.user.id).select().single();
+  }
+
   if(result.error){
     showError('profileError',result.error.message);
     return;
   }
 
   profile=result.data;
+  profileCache.set(session.user.id,profile);
   el('myName').textContent=profile.display_name;
-  setAvatar(el('myAvatar'),profile,profile.display_name);
+  setAvatar(el('myAvatar'),profile,profile.display_name,{userId:session.user.id});
   closeModal('profileModal');
   await loadContacts();
   await loadChats();
+  if(active)await loadMessages();
   toast('Profile saved');
 };
 el('copyId').onclick=async()=>{
   try{
     await navigator.clipboard.writeText(session.user.id);
-    toast('Your ghostchat ID was copied');
+    toast('Your Ghostchat ID was copied');
   }catch{
-    prompt('Copy your ghostchat ID:',session.user.id);
+    prompt('Copy your Ghostchat ID:',session.user.id);
   }
 };
 document.querySelectorAll('[data-close]').forEach(button=>{
@@ -1565,8 +1936,10 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     canOpenAdminPanel=false;
     canManageGroups=false;
     pinnedChatIds=new Set();
+    userStatuses.clear();
     el('adminPanelToggle').hidden=true;
 
+    presenceChannel?.unsubscribe();
     messagesChannel?.unsubscribe();
     pinsChannel?.unsubscribe();
     typingChannel?.unsubscribe();
@@ -1585,7 +1958,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     setTimeout(()=>{
       if(session?.user?.id!==nextSession.user.id)return;
       enterApp().catch(error=>{
-        console.error('ghostchat enterApp error:',error);
+        console.error('Ghostchat enterApp error:',error);
         toast(`Unable to open app: ${error.message}`);
         showError('authError',`Unable to open app: ${error.message}`);
       });
