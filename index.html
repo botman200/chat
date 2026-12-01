@@ -47,14 +47,16 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .profile-text{min-width:0;flex:1}
 .profile-text b,.profile-text small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-text small{font-size:10px;color:#555}
-.chat{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+.chat{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
 .chat>.header{grid-column:1;grid-row:1}
-.chat>#pinnedBar{grid-column:1;grid-row:2}
-.chat>#messages{grid-column:1;grid-row:3}
-.chat>.composer{grid-column:1;grid-row:4}
+.chat>#messages{grid-column:1;grid-row:2}
+.chat>.composer{grid-column:1;grid-row:3}
 .header{background:#f7f9fc;border-bottom:1px solid #91a8c1;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.header h1{font-size:17px;margin:0 0 3px}
-.header p{margin:0;color:#555}
+.header-title-wrap{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.header-group-avatar{width:34px;height:34px;flex:none;border:1px solid #7f9db9;background:#b6cee8;display:grid;place-items:center;font-weight:bold;color:#036}
+.header-group-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.header h1{font-size:17px;margin:0 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.header p{margin:0;color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .header-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .header-search-wrap{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid #7f9db9;padding:2px 5px}
 .header-search-wrap input{border:0;outline:none;width:145px;font-size:12px;background:transparent;padding:2px}
@@ -66,7 +68,6 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .empty b{display:block;font-size:16px;color:#036;margin-bottom:5px}
 .message{display:flex;gap:10px;margin:0 0 12px;padding:7px;border-bottom:1px solid #e3e9ef;transition:background 0.3s}
 .message.mentioned-me{background:#fffbeb;border-left:3px solid #eab308}
-.message.starred-msg{border-left:3px solid #d97706}
 .message.flash-highlight{background:#dbeafe}
 .message .avatar{width:34px;height:34px}
 .message-content{min-width:0;flex:1}
@@ -75,7 +76,6 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .meta .author-link:hover{text-decoration:underline}
 .meta time{font-weight:normal;color:#777;font-size:10px}
 .edited-tag{font-weight:normal;color:#64748b;font-size:10px;font-style:italic}
-.star-indicator{color:#b45309;font-size:11px;font-weight:bold}
 .bubble{white-space:pre-wrap;overflow-wrap:anywhere}
 .unsent-bubble{font-style:italic;color:#64748b;padding:2px 0}
 
@@ -152,14 +152,6 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .file-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;background:#eef4fb;border:1px solid #91a8c1;border-radius:0;font-weight:bold;font-size:12px}
 .file-chip:hover{background:#dbe7f5}
 
-/* Starred / Pinned Messages Bar at Top */
-.pinbar{background:#fff8d6;border-bottom:1px solid #c8ae47;padding:6px 12px;max-height:110px;overflow-y:auto}
-.pinbar-header{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:bold;color:#854d0e;margin-bottom:4px}
-.pinbar-list{display:flex;flex-direction:column;gap:3px}
-.pinbar-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fffdf0;border:1px solid #e6d17a;padding:3px 6px;font-size:12px}
-.pinbar-jump{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:0;color:#1e293b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pinbar-jump:hover{text-decoration:underline;color:#036}
-
 .composer{position:relative;z-index:1;min-width:0;min-height:0;overflow:visible;flex:none;border-top:1px solid #91a8c1;background:#e7eef7;padding:8px}
 .input-wrap{display:flex;align-items:flex-end;gap:5px}
 .input-wrap textarea{width:100%;min-height:35px;max-height:120px;resize:vertical;border:1px solid #7f9db9;padding:7px;background:#fff}
@@ -177,11 +169,16 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .emoji-grid button{border:0;background:transparent;font-size:20px;padding:3px;line-height:1.1}
 .emoji-grid button:hover{background:#eef4fb}
 
+/* Starred Conversations List Rows */
 .chat-list-row{display:flex;align-items:stretch;width:100%;border-bottom:1px solid #d6dfe8;background:#fff}
+.chat-list-row.starred-chat{background:#fffdf2}
+.chat-list-row.starred-chat>.item{background:transparent}
+.chat-list-row.starred-chat>.item:hover,.chat-list-row.starred-chat>.item.active{background:#fef5d1}
 .chat-list-row>.item{width:auto;min-width:0;flex:1;border:0}
 .chat-pin{width:34px;flex:none;border:0;background:transparent;color:#52627b;font-size:19px;padding:2px}
 .chat-pin:hover{background:#eef4fb}
-.chat-pin[aria-pressed="true"]{color:#ae8210}
+.chat-pin[aria-pressed="true"]{color:#d97706}
+
 .modal{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:#dfe8f3cc}
 .modal.open{display:grid}
 .card{width:min(450px,calc(100% - 24px));max-height:92vh;overflow:auto;border:1px solid #718ba4;background:#f8fafc;padding:16px;box-shadow:2px 2px 0 #b6c3d0}
@@ -244,10 +241,6 @@ body[data-theme="dark"] .gradient-stop-btn{background:#18222f;border-color:#5364
 body[data-theme="dark"] .gradient-stop-btn.active{background:#29394b;border-color:#a9d2ff}
 body[data-theme="dark"] .admin-mod-box,body[data-theme="dark"] .mute-banner{background:#3b1818;border-color:#ef4444;color:#fecaca}
 body[data-theme="dark"] .admin-mod-title{color:#fca5a5}
-body[data-theme="dark"] .pinbar{background:#51451d;color:#fff1b8;border-color:#ad9442}
-body[data-theme="dark"] .pinbar-header{color:#fde68a}
-body[data-theme="dark"] .pinbar-item{background:#382f12;border-color:#856e28}
-body[data-theme="dark"] .pinbar-jump{color:#fff1b8}
 body[data-theme="dark"] .version-badge{background:#202a36;color:#d7e1ed;border-color:#536477}
 body[data-theme="dark"] .toast{background:#343016;color:#fff1b8;border-color:#ad9442}
 body[data-theme="dark"] .message{border-color:#344252}
@@ -260,7 +253,9 @@ body[data-theme="dark"] .reply-banner{background:#18222f;border-color:#536477;co
 body[data-theme="dark"] .mention-tag{background:#1e3a8a;color:#dbeafe;border-color:#3b82f6}
 body[data-theme="dark"] .mention-tag.me{background:#713f12;color:#fef08a;border-color:#eab308}
 body[data-theme="dark"] .chat-list-row{background:#111820;border-color:#344252}
-body[data-theme="dark"] .chat-pin{background:#111820;color:#f2d675}
+body[data-theme="dark"] .chat-list-row.starred-chat{background:#241f12}
+body[data-theme="dark"] .chat-list-row.starred-chat>.item:hover,body[data-theme="dark"] .chat-list-row.starred-chat>.item.active{background:#342d1a}
+body[data-theme="dark"] .chat-pin{background:transparent;color:#f2d675}
 body[data-theme="dark"] .chat-pin:hover{background:#29394b}
 body[data-theme="dark"] .file-chip,body[data-theme="dark"] .status-pill,body[data-theme="dark"] .user-profile-id{background:#18222f;color:#e8edf5;border-color:#536477}
 body.high-contrast{filter:contrast(1.25)}
@@ -305,10 +300,13 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 
   <section class="chat">
     <header class="header">
-      <div style="min-width:0;flex:1">
-        <h1 id="chatTitle">Welcome to Chat: The Chat</h1>
-        <p id="chatSubtitle">Add a friend or create a group</p>
-        <div id="typingIndicator" role="status" aria-live="polite"></div>
+      <div class="header-title-wrap">
+        <div class="header-group-avatar" id="headerGroupAvatar" hidden></div>
+        <div style="min-width:0;flex:1">
+          <h1 id="chatTitle">Welcome to Chat: The Chat</h1>
+          <p id="chatSubtitle">Add a friend or create a group</p>
+          <div id="typingIndicator" role="status" aria-live="polite"></div>
+        </div>
       </div>
       <div class="header-actions">
         <div class="header-search-wrap" id="messageSearchWrap" hidden>
@@ -325,7 +323,6 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         <button id="settingsToggle" class="settings-icon" type="button" aria-label="Display and accessibility settings">⚙</button>
       </div>
     </header>
-    <div id="pinnedBar" class="pinbar" hidden></div>
     <div class="messages" id="messages">
       <div class="empty"><b>Welcome to Chat: The Chat</b>Add a friend using their Chat: The Chat ID, then start a conversation.</div>
     </div>
@@ -344,6 +341,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         <button id="emojiToggle" type="button">Emoji</button>
         <button id="attachButton" type="button">Image / File</button>
         <input id="fileInput" type="file" hidden>
+        <input id="groupIconInput" type="file" accept="image/*" hidden>
         <span id="fileName"></span>
         <button id="clearFileButton" class="mini" type="button" hidden>✕</button>
       </div>
@@ -527,7 +525,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.4.0</div>
+<div class="version-badge">v0.4.1</div>
 
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.46.1';
@@ -548,13 +546,16 @@ const openModal=id=>el(id).classList.add('open');
 const closeModal=id=>el(id).classList.remove('open');
 
 let session=null,profile=null,contacts=[],incomingRequests=[],outgoingRequests=[],chats=[],active=null;
-let chatsChannel=null,messagesChannel=null,pinsChannel=null,typingChannel=null,boardChannel=null,presenceChannel=null,moderationChannel=null,friendsChannel=null;
+let chatsChannel=null,messagesChannel=null,typingChannel=null,boardChannel=null,presenceChannel=null,moderationChannel=null,friendsChannel=null;
 let chatActivityChannel=null,chatRefreshTimer=null;
 let typingTimer=null,typingExpiryTimer=null,lastTypingSent=0,pendingFile=null;
 let enteringPromise=null,canManageAnnouncements=false,editingAnnouncementId=null;
 let canOpenAdminPanel=false,canManageGroups=false;
 let pinnedChatIds=new Set();
 let viewedProfileUserId=null;
+
+// Group Avatar Cache (chatId -> url)
+const groupAvatarCache=new Map();
 
 // Concurrency & Scroll-Preservation Locks
 let isLoadingMessages=false;
@@ -699,6 +700,48 @@ let activeEmojiCat='smileys';
 
 const BOARD_ID='nbchat-public-board';
 const BOARD_TOPIC='nbchat-public-board-live';
+
+/* --- Group Avatar Helpers --- */
+function getGroupAvatarUrl(chat){
+  if(!chat)return null;
+  if(chat.avatar_url)return chat.avatar_url;
+  if(groupAvatarCache.has(chat.id))return groupAvatarCache.get(chat.id);
+  try{
+    const local=localStorage.getItem(`Chat: The Chat-group-avatar:${chat.id}`)||'';
+    if(local){
+      groupAvatarCache.set(chat.id,local);
+      return local;
+    }
+  }catch{}
+  return null;
+}
+function setGroupAvatarUrl(chatId,url){
+  if(url)groupAvatarCache.set(chatId,url);
+  else groupAvatarCache.delete(chatId);
+  try{
+    if(url)localStorage.setItem(`Chat: The Chat-group-avatar:${chatId}`,url);
+    else localStorage.removeItem(`Chat: The Chat-group-avatar:${chatId}`);
+  }catch{}
+}
+function renderHeaderGroupAvatar(chat){
+  const box=el('headerGroupAvatar');
+  if(!chat||chat.kind!=='group'){
+    box.hidden=true;
+    box.replaceChildren();
+    return;
+  }
+  box.hidden=false;
+  box.replaceChildren();
+  const url=getGroupAvatarUrl(chat);
+  if(url){
+    const img=document.createElement('img');
+    img.src=url;
+    img.alt='';
+    box.appendChild(img);
+  }else{
+    box.textContent=(chat.name||'G')[0].toUpperCase();
+  }
+}
 
 /* --- Custom Status Message Helpers --- */
 function getStoredStatusMessage(userId,personObj=null){
@@ -1546,14 +1589,25 @@ function savePinnedChats(){
     localStorage.setItem(`Chat: The Chat-pinned-chats:${session.user.id}`,JSON.stringify([...pinnedChatIds]));
   }catch(error){
     console.warn('Could not save pinned chats:',error);
-    toast('Could not save pinned chats on this device.');
+    toast('Could not save starred chats on this device.');
   }
 }
+function sortChatsList(list){
+  return [...list].sort((a,b)=>{
+    const aPinned=pinnedChatIds.has(a.id);
+    const bPinned=pinnedChatIds.has(b.id);
+    if(aPinned!==bPinned)return aPinned?-1:1;
+    return new Date(b.last_activity||b.created_at||0).getTime()-new Date(a.last_activity||a.created_at||0).getTime();
+  });
+}
 function toggleChatPin(chatId){
-  if(pinnedChatIds.has(chatId))pinnedChatIds.delete(chatId);
-  else pinnedChatIds.add(chatId);
+  const nowStarred=!pinnedChatIds.has(chatId);
+  if(nowStarred)pinnedChatIds.add(chatId);
+  else pinnedChatIds.delete(chatId);
   savePinnedChats();
+  chats=sortChatsList(chats);
   renderChats();
+  toast(nowStarred?'Starred chat — pinned to the top!':'Unstarred chat.');
 }
 function scheduleChatRefresh(){
   clearTimeout(chatRefreshTimer);
@@ -2089,6 +2143,31 @@ function listen(){
         }
       }
     })
+    .on('broadcast',{event:'group-update'},({payload})=>{
+      if(!payload?.chat_id)return;
+      if(payload.avatar_url!==undefined){
+        setGroupAvatarUrl(payload.chat_id,payload.avatar_url);
+      }
+      chats=chats.map(c=>{
+        if(c.id!==payload.chat_id)return c;
+        return{
+          ...c,
+          name:payload.name!==undefined?payload.name:c.name,
+          avatar_url:payload.avatar_url!==undefined?payload.avatar_url:c.avatar_url
+        };
+      });
+      renderChats();
+      if(active?.id===payload.chat_id){
+        if(payload.name!==undefined){
+          active.name=payload.name;
+          el('chatTitle').textContent=chatLabel(active);
+        }
+        if(payload.avatar_url!==undefined){
+          active.avatar_url=payload.avatar_url;
+          renderHeaderGroupAvatar(active);
+        }
+      }
+    })
     .subscribe();
 
   clearInterval(muteCheckInterval);
@@ -2140,6 +2219,15 @@ function listen(){
           updateTabTitle();
         }
 
+        // Bump this chat's last_activity immediately so unstarred chats jump to the top right away
+        // while starred chats stay pinned above them
+        const idx=chats.findIndex(c=>c.id===msg.chat_id);
+        if(idx!==-1){
+          chats[idx]={...chats[idx],last_activity:msg.created_at||new Date().toISOString()};
+          chats=sortChatsList(chats);
+          renderChats();
+        }
+
         if(active?.id===msg.chat_id&&!document.hidden){
           markChatAsRead(msg.chat_id,msg.created_at);
         }else if(msg.sender_id!==session.user.id){
@@ -2189,10 +2277,15 @@ async function loadChats(){
   const result=await query;
   if(result.error){toast(result.error.message);return}
 
-  let updatedChats=(result.data||[]).map(chat=>({
-    ...chat,
-    chat_members:(chat.member_ids||[]).map(user_id=>({user_id,profiles:null}))
-  }));
+  let updatedChats=(result.data||[]).map(chat=>{
+    const resolvedGroupAvatar=chat.kind==='group'?getGroupAvatarUrl(chat):null;
+    if(chat.avatar_url)setGroupAvatarUrl(chat.id,chat.avatar_url);
+    return{
+      ...chat,
+      avatar_url:resolvedGroupAvatar,
+      chat_members:(chat.member_ids||[]).map(user_id=>({user_id,profiles:null}))
+    };
+  });
 
   const memberIds=[...new Set(updatedChats.flatMap(chat=>chat.member_ids||[]))];
   if(memberIds.length){
@@ -2246,20 +2339,18 @@ async function loadChats(){
   }));
   const activityById=new Map(activity.map(item=>[item.chatId,item.timestamp]));
 
-  chats=updatedChats
-    .map(chat=>({...chat,last_activity:activityById.get(chat.id)||chat.created_at||''}))
-    .sort((a,b)=>{
-      const aPinned=pinnedChatIds.has(a.id);
-      const bPinned=pinnedChatIds.has(b.id);
-      if(aPinned!==bPinned)return aPinned?-1:1;
-      return new Date(b.last_activity).getTime()-new Date(a.last_activity).getTime();
-    });
+  chats=sortChatsList(
+    updatedChats.map(chat=>({...chat,last_activity:activityById.get(chat.id)||chat.created_at||''}))
+  );
 
   renderChats();
   if(active?.kind==='group'){
     const refreshed=chats.find(chat=>chat.id===active.id);
     if(refreshed){
       active=refreshed;
+      el('chatTitle').textContent=chatLabel(active);
+      el('chatSubtitle').textContent=`${active.member_ids?.length||0} members`;
+      renderHeaderGroupAvatar(active);
       updateGroupControls();
     }else{
       resetToWelcome();
@@ -2283,8 +2374,9 @@ function renderChats(){
   const list=el('chatList');
   list.replaceChildren();
   chats.forEach(chat=>{
+    const isStarred=pinnedChatIds.has(chat.id);
     const row=document.createElement('div');
-    row.className='chat-list-row';
+    row.className='chat-list-row'+(isStarred?' starred-chat':'');
 
     const openButton=document.createElement('button');
     openButton.type='button';
@@ -2302,7 +2394,7 @@ function renderChats(){
       setAvatar(avatar,otherProfile,chatLabel(chat),{userId:other?.user_id,clickable:false});
       if(other?.user_id)applyUsernameStyle(label,other.user_id,otherProfile);
     }else{
-      setAvatar(avatar,null,(chat.name||'G')[0],{clickable:false});
+      setAvatar(avatar,{avatar_url:getGroupAvatarUrl(chat)},(chat.name||'G')[0],{clickable:false});
     }
 
     openButton.append(avatar,label);
@@ -2321,10 +2413,10 @@ function renderChats(){
     const pinButton=document.createElement('button');
     pinButton.type='button';
     pinButton.className='chat-pin';
-    pinButton.textContent=pinnedChatIds.has(chat.id)?'★':'☆';
-    pinButton.title=pinnedChatIds.has(chat.id)?'Unpin chat':'Pin chat';
+    pinButton.textContent=isStarred?'★':'☆';
+    pinButton.title=isStarred?'Unstar conversation':'Star conversation (pin to top)';
     pinButton.setAttribute('aria-label',pinButton.title);
-    pinButton.setAttribute('aria-pressed',String(pinnedChatIds.has(chat.id)));
+    pinButton.setAttribute('aria-pressed',String(isStarred));
     pinButton.onclick=event=>{
       event.stopPropagation();
       toggleChatPin(chat.id);
@@ -2715,8 +2807,8 @@ function resetToWelcome(){
   editingMessageId=null;
   clearMessageSearch();
   el('messageSearchWrap').hidden=true;
+  renderHeaderGroupAvatar(null);
   messagesChannel?.unsubscribe();
-  pinsChannel?.unsubscribe();
   typingChannel?.unsubscribe();
   clearInterval(typingExpiryTimer);
   clearTimeout(typingTimer);
@@ -2724,7 +2816,6 @@ function resetToWelcome(){
   el('manageGroupButton').hidden=true;
   el('leaveGroupButton').hidden=true;
   el('typingIndicator').textContent='';
-  el('pinnedBar').hidden=true;
   el('chatTitle').textContent='Welcome to Chat: The Chat';
   el('chatSubtitle').textContent='Add a friend or create a group';
   el('messageInput').value='';
@@ -2743,6 +2834,7 @@ async function selectChat(chat){
   markChatAsRead(chatId);
   renderChats();
 
+  renderHeaderGroupAvatar(active);
   el('chatTitle').textContent=chatLabel(active);
   if(active.kind==='group'){
     el('chatSubtitle').textContent=`${active.member_ids?.length||0} members`;
@@ -2751,7 +2843,6 @@ async function selectChat(chat){
     const otherStatus=other?.user_id?getStoredStatusMessage(other.user_id,other.profiles):'';
     el('chatSubtitle').textContent=otherStatus||'Direct message';
   }
-  el('pinnedBar').hidden=true;
   el('messageInput').disabled=false;
   el('sendButton').disabled=false;
   setComposerMode(false);
@@ -2759,7 +2850,6 @@ async function selectChat(chat){
   typingUsers.clear();
   renderTypingIndicator();
   messagesChannel?.unsubscribe();
-  pinsChannel?.unsubscribe();
   typingChannel?.unsubscribe();
   clearInterval(typingExpiryTimer);
 
@@ -2769,12 +2859,6 @@ async function selectChat(chat){
   messagesChannel=supabase.channel('messages-'+chatId)
     .on('postgres_changes',{
       event:'*',schema:'public',table:'messages',filter:`chat_id=eq.${chatId}`
-    },()=>loadMessages(false))
-    .subscribe();
-
-  pinsChannel=supabase.channel('pins-'+chatId)
-    .on('postgres_changes',{
-      event:'*',schema:'public',table:'message_pins',filter:`chat_id=eq.${chatId}`
     },()=>loadMessages(false))
     .subscribe();
 
@@ -2825,18 +2909,17 @@ async function selectBoard(){
   openReactionPickerFor=null;
   clearMessageSearch();
   el('messageSearchWrap').hidden=false;
+  renderHeaderGroupAvatar(null);
   renderChats();
   el('chatTitle').textContent='Public Board';
   el('chatSubtitle').textContent='Shared text-only chat for everyone';
   el('typingIndicator').textContent='';
   el('manageGroupButton').hidden=true;
   el('leaveGroupButton').hidden=true;
-  el('pinnedBar').hidden=true;
   el('messageInput').disabled=false;
   el('sendButton').disabled=false;
   setComposerMode(true);
   messagesChannel?.unsubscribe();
-  pinsChannel?.unsubscribe();
   typingChannel?.unsubscribe();
   clearInterval(typingExpiryTimer);
   typingUsers.clear();
@@ -3094,9 +3177,6 @@ async function loadMessages(forceScrollBottom=false){
       }));
     }
 
-    const pinResult=await supabase.from('message_pins').select('message_id')
-      .eq('chat_id',chatId).eq('user_id',session.user.id);
-    if(pinResult.error){toast(pinResult.error.message);return}
     if(active?.id!==chatId)return;
 
     await fetchReactionsForMessages(chatId,rows.map(r=>r.id));
@@ -3107,50 +3187,9 @@ async function loadMessages(forceScrollBottom=false){
       markChatAsRead(chatId);
     }
 
-    const pinned=new Set((pinResult.data||[]).map(row=>String(row.message_id)));
     const allMessages=rows.map(message=>({
       ...message,profiles:peopleById.get(message.sender_id)||null
     }));
-
-    // Render Starred / Pinned Messages Bar at the top
-    const pinnedMessages=allMessages.filter(message=>pinned.has(String(message.id))&&!parseMessagePayload(message.text).unsent);
-    const pinBar=el('pinnedBar');
-    pinBar.replaceChildren();
-    if(pinnedMessages.length){
-      pinBar.hidden=false;
-      const pHeader=document.createElement('div');
-      pHeader.className='pinbar-header';
-      pHeader.textContent=`★ Starred Messages (${pinnedMessages.length})`;
-
-      const pList=document.createElement('div');
-      pList.className='pinbar-list';
-      pinnedMessages.forEach(pm=>{
-        const parsedPm=parseMessagePayload(pm.text);
-        const item=document.createElement('div');
-        item.className='pinbar-item';
-
-        const jumpBtn=document.createElement('button');
-        jumpBtn.type='button';
-        jumpBtn.className='pinbar-jump';
-        const author=pm.profiles?.display_name||'Member';
-        const snippet=parsedPm.body||pm.attachment_name||'Attachment';
-        jumpBtn.textContent=`★ ${author}: ${snippet}`;
-        jumpBtn.title='Click to jump to this starred message';
-        jumpBtn.onclick=()=>scrollToMessage(pm.id);
-
-        const unstarBtn=document.createElement('button');
-        unstarBtn.type='button';
-        unstarBtn.className='mini';
-        unstarBtn.textContent='Unstar';
-        unstarBtn.onclick=()=>togglePin(pm,true);
-
-        item.append(jumpBtn,unstarBtn);
-        pList.appendChild(item);
-      });
-      pinBar.append(pHeader,pList);
-    }else{
-      pinBar.hidden=true;
-    }
 
     // Apply live search filter if active
     const q=messageSearchQuery.trim().toLowerCase();
@@ -3182,9 +3221,8 @@ async function loadMessages(forceScrollBottom=false){
     }
 
     for(const message of messages){
-      const isStarred=pinned.has(String(message.id));
       const article=document.createElement('article');
-      article.className='message'+(isStarred?' starred-msg':'');
+      article.className='message';
       article.dataset.messageId=String(message.id);
 
       const avatar=document.createElement('div');
@@ -3245,13 +3283,6 @@ async function loadMessages(forceScrollBottom=false){
       const time=document.createElement('time');
       time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
       meta.append(authorSpan,time);
-
-      if(isStarred){
-        const starTag=document.createElement('span');
-        starTag.className='star-indicator';
-        starTag.textContent='★ Starred';
-        meta.appendChild(starTag);
-      }
 
       if(parsed.edited){
         const editedSpan=document.createElement('span');
@@ -3360,13 +3391,7 @@ async function loadMessages(forceScrollBottom=false){
       replyBtn.textContent='Reply';
       replyBtn.onclick=()=>setReplyTarget(message,senderName,parsed.body);
 
-      const starBtn=document.createElement('button');
-      starBtn.className='mini';
-      starBtn.textContent=isStarred?'★ Unstar':'☆ Star';
-      starBtn.title=isStarred?'Unstar and unpin from top':'Star to pin message to the top';
-      starBtn.onclick=()=>togglePin(message,isStarred);
-
-      actionRow.append(replyBtn,starBtn);
+      actionRow.append(replyBtn);
 
       // Edit & Unsend buttons for the message sender
       if(message.sender_id===session.user.id){
@@ -3405,16 +3430,7 @@ async function loadMessages(forceScrollBottom=false){
     }
   }
 }
-async function togglePin(message,isPinned){
-  const result=isPinned
-    ?await supabase.from('message_pins').delete().eq('message_id',message.id).eq('user_id',session.user.id)
-    :await supabase.from('message_pins').insert({message_id:message.id,chat_id:active.id,user_id:session.user.id});
-  if(result.error)toast(result.error.message);
-  else{
-    toast(isPinned?'Unstarred message.':'Starred & pinned message to top!');
-    await loadMessages(false);
-  }
-}
+
 async function send(){
   if(!active)return;
   if(enforceMyMuteState()){
@@ -3482,6 +3498,15 @@ async function send(){
     clearTimeout(typingTimer);
     lastTypingSent=0;
     await announceTyping(false);
+
+    // Move this chat immediately to top of unstarred chats (or keep in starred section)
+    const idx=chats.findIndex(c=>c.id===active.id);
+    if(idx!==-1){
+      chats[idx]={...chats[idx],last_activity:new Date().toISOString()};
+      chats=sortChatsList(chats);
+      renderChats();
+    }
+
     await loadMessages(true);
     scheduleChatRefresh();
   }catch(error){
@@ -3783,6 +3808,54 @@ el('createGroup').onclick=async()=>{
   await selectChat(chats.find(chat=>chat.id===created.data.id)||created.data);
 };
 
+/* --- Group Icon Upload Handler (Leader & Admin) --- */
+el('groupIconInput').onchange=async()=>{
+  const file=el('groupIconInput').files[0];
+  el('groupIconInput').value='';
+  if(!file||!active||active.kind!=='group')return;
+
+  const isLeader=active.created_by===session.user.id;
+  if(!isLeader&&!canManageGroups){
+    toast('Only the group leader or an admin can change the group icon.');
+    return;
+  }
+  if(!file.type.startsWith('image/')||file.size>5*1024*1024){
+    toast('Choose an image no larger than 5 MB.');
+    return;
+  }
+
+  toast('Uploading group icon...');
+  const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
+  const path=`${session.user.id}/groups/${active.id}/${crypto.randomUUID()}.${ext}`;
+  const upload=await supabase.storage.from('nbchat-avatars').upload(path,file,{
+    contentType:file.type,upsert:true
+  });
+  if(upload.error){
+    toast(`Group icon upload failed: ${upload.error.message}`);
+    return;
+  }
+
+  const publicUrl=supabase.storage.from('nbchat-avatars').getPublicUrl(path).data.publicUrl;
+  setGroupAvatarUrl(active.id,publicUrl);
+
+  const dbUpdate=await supabase.from('chats').update({avatar_url:publicUrl}).eq('id',active.id);
+  if(dbUpdate.error){
+    console.warn('Optional chats.avatar_url update skipped:',dbUpdate.error.message);
+  }
+
+  await moderationChannel?.send({
+    type:'broadcast',
+    event:'group-update',
+    payload:{chat_id:active.id,avatar_url:publicUrl}
+  });
+
+  active.avatar_url=publicUrl;
+  chats=chats.map(c=>c.id===active.id?{...c,avatar_url:publicUrl}:c);
+  renderHeaderGroupAvatar(active);
+  renderChats();
+  toast('Group icon updated!');
+};
+
 async function manageActiveGroup(){
   if(!active||active.kind!=='group'){
     toast('Open a group chat to manage it.');
@@ -3798,7 +3871,13 @@ async function manageActiveGroup(){
 
   const useAdminRpc=!isLeader&&isAdmin;
   const action=prompt(
-    'Group management:\n1. Add a friend\n2. Remove a member\n3. Transfer leadership\n\nEnter 1, 2, or 3:'
+    'Group management:\n' +
+    '1. Add a friend\n' +
+    '2. Remove a member\n' +
+    '3. Transfer leadership\n' +
+    '4. Change group name\n' +
+    '5. Change group icon\n\n' +
+    'Enter 1, 2, 3, 4, or 5:'
   );
   if(action===null)return;
 
@@ -3899,8 +3978,47 @@ async function manageActiveGroup(){
       return;
     }
     toast('Leadership transferred.');
+  }else if(action==='4'){
+    const nextName=prompt('Enter new group name (1–50 characters):',active.name||'');
+    if(nextName===null)return;
+    const cleanName=nextName.trim();
+    if(!cleanName||cleanName.length>50){
+      toast('Group name must be 1–50 characters.');
+      return;
+    }
+
+    const res=await supabase.from('chats')
+      .update({name:cleanName})
+      .eq('id',active.id)
+      .select()
+      .maybeSingle();
+
+    if(res.error){
+      toast(`Could not rename group: ${res.error.message}`);
+      return;
+    }
+    if(!res.data){
+      toast('Database RLS blocked renaming this group (check chats UPDATE policy for leaders/admins).');
+      return;
+    }
+
+    active.name=cleanName;
+    el('chatTitle').textContent=cleanName;
+    chats=chats.map(c=>c.id===active.id?{...c,name:cleanName}:c);
+    renderChats();
+    renderHeaderGroupAvatar(active);
+
+    await moderationChannel?.send({
+      type:'broadcast',
+      event:'group-update',
+      payload:{chat_id:active.id,name:cleanName}
+    });
+    toast(`Group renamed to "${cleanName}"`);
+  }else if(action==='5'){
+    el('groupIconInput').click();
+    return;
   }else{
-    toast('Choose 1, 2, or 3.');
+    toast('Choose 1, 2, 3, 4, or 5.');
     return;
   }
 
@@ -4264,7 +4382,6 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     friendsChannel?.unsubscribe();
     moderationChannel?.unsubscribe();
     messagesChannel?.unsubscribe();
-    pinsChannel?.unsubscribe();
     typingChannel?.unsubscribe();
     chatsChannel?.unsubscribe();
     chatActivityChannel?.unsubscribe();
