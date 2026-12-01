@@ -1,8 +1,6 @@
 -- Nbchat admin controls and announcement storage.
--- Run after supabase.sql and admin-access.sql.
--- Bans block access to Nbchat data through RLS. This browser-only project
--- cannot disable Supabase Auth sign-in itself; use a trusted server/Edge
--- Function with the Auth Admin API if you need to prevent sign-in completely.
+-- Run after supabase.sql and admin-access.sql in Supabase SQL Editor.
+-- Safe to rerun. Bans block access to app data through RLS; they do not disable Auth sign-in.
 
 create table if not exists public.nbchat_permissions (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -35,46 +33,28 @@ alter table public.nbchat_permissions enable row level security;
 alter table public.nbchat_bans enable row level security;
 alter table public.nbchat_announcements enable row level security;
 
--- Root authority is pinned to the owner's Auth UUID and cannot be granted away.
+grant select, insert, update, delete on public.nbchat_permissions, public.nbchat_bans, public.nbchat_announcements to authenticated;
+grant usage, select on sequence public.nbchat_announcements_id_seq to authenticated;
+
 create or replace function public.is_nbchat_owner()
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select (select auth.uid()) = '3c2887d1-d53c-40c7-95a5-0489f2998984'::uuid;
-$$;
+returns boolean language sql stable security definer set search_path = ''
+as $$ select (select auth.uid()) = '3c2887d1-d53c-40c7-95a5-0489f2998984'::uuid $$;
 
 create or replace function public.has_nbchat_permission(required_permission text)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
+returns boolean language sql stable security definer set search_path = ''
 as $$
-  select public.is_nbchat_owner()
-    or exists (
-      select 1
-      from public.nbchat_permissions p
-      where p.user_id = (select auth.uid())
-        and required_permission = any(p.permissions)
-    );
+  select public.is_nbchat_owner() or exists (
+    select 1 from public.nbchat_permissions p
+    where p.user_id = (select auth.uid()) and required_permission = any(p.permissions)
+  )
 $$;
 
 create or replace function public.is_nbchat_banned()
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
+returns boolean language sql stable security definer set search_path = ''
 as $$
-  select not public.is_nbchat_owner()
-    and exists (
-      select 1
-      from public.nbchat_bans b
-      where b.user_id = (select auth.uid())
-    );
+  select not public.is_nbchat_owner() and exists (
+    select 1 from public.nbchat_bans b where b.user_id = (select auth.uid())
+  )
 $$;
 
 revoke all on function public.is_nbchat_owner() from public, anon;
@@ -84,52 +64,63 @@ grant execute on function public.is_nbchat_owner() to authenticated;
 grant execute on function public.has_nbchat_permission(text) to authenticated;
 grant execute on function public.is_nbchat_banned() to authenticated;
 
--- Only the owner can grant or revoke permissions. Users can inspect their own.
 drop policy if exists "Read own Nbchat permissions" on public.nbchat_permissions;
 drop policy if exists "Owner manages Nbchat permissions" on public.nbchat_permissions;
-create policy "Read own Nbchat permissions" on public.nbchat_permissions
-  for select to authenticated
+create policy "Read own Nbchat permissions" on public.nbchat_permissions for select to authenticated
   using (user_id = (select auth.uid()) or public.is_nbchat_owner());
-create policy "Owner manages Nbchat permissions" on public.nbchat_permissions
-  for all to authenticated
-  using (public.is_nbchat_owner())
-  with check (public.is_nbchat_owner());
+create policy "Owner manages Nbchat permissions" on public.nbchat_permissions for all to authenticated
+  using (public.is_nbchat_owner()) with check (public.is_nbchat_owner());
 
--- Users with manage_bans can ban/unban users and see the ban list.
 drop policy if exists "Admins manage Nbchat bans" on public.nbchat_bans;
-create policy "Admins manage Nbchat bans" on public.nbchat_bans
-  for all to authenticated
-  using (public.has_nbchat_permission('manage_bans'))
-  with check (public.has_nbchat_permission('manage_bans'));
+create policy "Admins manage Nbchat bans" on public.nbchat_bans for all to authenticated
+  using (public.has_nbchat_permission('manage_bans')) with check (public.has_nbchat_permission('manage_bans'));
 
--- All signed-in users can read published announcements; authorized admins manage them.
 drop policy if exists "Read published Nbchat announcements" on public.nbchat_announcements;
 drop policy if exists "Admins manage Nbchat announcements" on public.nbchat_announcements;
-create policy "Read published Nbchat announcements" on public.nbchat_announcements
-  for select to authenticated
+create policy "Read published Nbchat announcements" on public.nbchat_announcements for select to authenticated
   using (published or public.has_nbchat_permission('manage_announcements'));
-create policy "Admins manage Nbchat announcements" on public.nbchat_announcements
-  for all to authenticated
-  using (public.has_nbchat_permission('manage_announcements'))
-  with check (public.has_nbchat_permission('manage_announcements'));
+create policy "Admins manage Nbchat announcements" on public.nbchat_announcements for all to authenticated
+  using (public.has_nbchat_permission('manage_announcements')) with check (public.has_nbchat_permission('manage_announcements'));
 
--- Banned accounts may still authenticate with Supabase, but cannot access app data.
--- Restrictive policies are combined with existing per-user/chat-member policies.
-do $$
+-- Admin broadcast: fan out one message into every existing chat. Members can
+-- read it through the normal messages RLS policy; no browser-side privilege is trusted.
+create or replace function public.send_nbchat_global_message(message_text text)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
 declare
-  table_name text;
+  inserted_count integer;
+  clean_text text := btrim(message_text);
+begin
+  if not public.has_nbchat_permission('manage_announcements') then
+    raise exception 'Not authorized to send global messages' using errcode = '42501';
+  end if;
+  if clean_text is null or char_length(clean_text) < 1 or char_length(clean_text) > 2000 then
+    raise exception 'Global message must contain 1 to 2000 characters' using errcode = '22023';
+  end if;
+  insert into public.messages(chat_id, sender_id, text)
+    select c.id, (select auth.uid()), clean_text from public.chats c;
+  get diagnostics inserted_count = row_count;
+  return inserted_count;
+end;
+$$;
+revoke all on function public.send_nbchat_global_message(text) from public, anon;
+grant execute on function public.send_nbchat_global_message(text) to authenticated;
+
+-- Restrict banned users across the existing app tables.
+do $$
+declare table_name text;
 begin
   foreach table_name in array array['profiles', 'contacts', 'chats', 'chat_members', 'messages', 'message_pins'] loop
     execute format('drop policy if exists %I on public.%I', 'Block banned Nbchat users', table_name);
-    execute format(
-      'create policy %I on public.%I as restrictive for all to authenticated using (not public.is_nbchat_banned()) with check (not public.is_nbchat_banned())',
-      'Block banned Nbchat users', table_name
-    );
+    execute format('create policy %I on public.%I as restrictive for all to authenticated using (not public.is_nbchat_banned()) with check (not public.is_nbchat_banned())', 'Block banned Nbchat users', table_name);
   end loop;
 end $$;
 
 drop policy if exists "Block banned Nbchat storage access" on storage.objects;
-create policy "Block banned Nbchat storage access" on storage.objects
-  as restrictive for all to authenticated
-  using (not public.is_nbchat_banned())
-  with check (not public.is_nbchat_banned());
+create policy "Block banned Nbchat storage access" on storage.objects as restrictive for all to authenticated
+  using (not public.is_nbchat_banned()) with check (not public.is_nbchat_banned());
+
+notify pgrst, 'reload schema';
