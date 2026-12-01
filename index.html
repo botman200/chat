@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ghostchat</title>
+<title>Chat: The Chatchat</title>
 <link rel="icon" type="image/x-icon" href="./iconnb.ico">
 <style>
 *{box-sizing:border-box}
@@ -164,7 +164,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 <body>
 <main class="app" id="app" hidden>
   <aside class="sidebar">
-    <div class="brand">ghostchat</div>
+    <div class="brand">Chat: The Chatchat</div>
     <div class="actions">
       <button id="addContact">Add Contact</button>
       <button id="newGroup">New Group</button>
@@ -183,7 +183,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   <section class="chat">
     <header class="header">
       <div>
-        <h1 id="chatTitle">Welcome to ghostchat</h1>
+        <h1 id="chatTitle">Welcome to Chat: The Chatchat</h1>
         <p id="chatSubtitle">Add a contact or create a group</p>
         <div id="typingIndicator" role="status" aria-live="polite"></div>
       </div>
@@ -198,7 +198,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     </header>
     <div id="pinnedBar" class="pinbar" hidden></div>
     <div class="messages" id="messages">
-      <div class="empty"><b>Welcome to ghostchat</b>Add a contact using their ghostchat ID, then start a conversation.</div>
+      <div class="empty"><b>Welcome to Chat: The Chatchat</b>Add a contact using their Chat: The Chatchat ID, then start a conversation.</div>
     </div>
     <footer class="composer">
       <div class="input-wrap">
@@ -218,7 +218,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </main>
 
 <section class="modal open" id="authModal"><div class="card">
-  <h2>Sign in to ghostchat</h2><p>Use a valid email and password.</p>
+  <h2>Sign in to Chat: The Chatchat</h2><p>Use a valid email and password.</p>
   <input id="displayName" maxlength="40" placeholder="Display name (new accounts)">
   <input id="email" type="email" placeholder="Email address">
   <input id="password" type="password" placeholder="Password (6+ characters)">
@@ -230,7 +230,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <section class="modal" id="contactModal"><div class="card">
-  <h2>Add a contact</h2><p>Enter another user's ghostchat ID.</p>
+  <h2>Add a contact</h2><p>Enter another user's Chat: The Chatchat ID.</p>
   <input id="contactId" placeholder="User UUID"><div class="error" id="contactError"></div>
   <div class="row-actions"><button class="cancel" data-close="contactModal">Cancel</button><button class="primary" id="saveContact">Add contact</button></div>
 </div></section>
@@ -273,16 +273,16 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   </div>
   <label style="font-weight:bold;font-size:11px">About</label>
   <div class="user-profile-bio" id="viewProfileBio">No bio set.</div>
-  <label style="font-weight:bold;font-size:11px">ghostchat ID</label>
+  <label style="font-weight:bold;font-size:11px">Chat: The Chatchat ID</label>
   <div class="user-profile-id" id="viewProfileId"></div>
   <div class="row-actions" id="viewProfileActions"></div>
 </div></section>
 
 <section class="modal" id="announcementsModal"><div class="card announcement-card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-    <h2>ghostchat announcements</h2><button class="cancel" data-close="announcementsModal">Close</button>
+    <h2>Chat: The Chatchat announcements</h2><button class="cancel" data-close="announcementsModal">Close</button>
   </div>
-  <p>News and updates for the ghostchat community.</p>
+  <p>News and updates for the Chat: The Chatchat community.</p>
   <div id="announcementAdmin" hidden>
     <h3 id="announcementFormHeading">Publish an announcement</h3>
     <form id="announcementForm">
@@ -300,8 +300,8 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <section class="modal" id="adminPanelModal"><div class="card admin-panel-card">
-  <div class="admin-panel-heading"><h2>ghostchat Admin Panel</h2><button class="cancel" data-close="adminPanelModal">Close</button></div>
-  <iframe id="adminPanelFrame" class="admin-panel-frame" title="ghostchat admin panel" src="about:blank"></iframe>
+  <div class="admin-panel-heading"><h2>Chat: The Chatchat Admin Panel</h2><button class="cancel" data-close="adminPanelModal">Close</button></div>
+  <iframe id="adminPanelFrame" class="admin-panel-frame" title="Chat: The Chatchat admin panel" src="about:blank"></iframe>
 </div></section>
 
 <section class="modal" id="settingsModal"><div class="card settings-card">
@@ -404,14 +404,14 @@ function loadPinnedChats(){
   pinnedChatIds=new Set();
   if(!session)return;
   try{
-    const saved=JSON.parse(localStorage.getItem(`ghostchat-pinned-chats:${session.user.id}`)||'[]');
+    const saved=JSON.parse(localStorage.getItem(`Chat: The Chatchat-pinned-chats:${session.user.id}`)||'[]');
     if(Array.isArray(saved))pinnedChatIds=new Set(saved.filter(id=>typeof id==='string'));
   }catch(error){console.warn('Could not load pinned chats:',error)}
 }
 function savePinnedChats(){
   if(!session)return;
   try{
-    localStorage.setItem(`ghostchat-pinned-chats:${session.user.id}`,JSON.stringify([...pinnedChatIds]));
+    localStorage.setItem(`Chat: The Chatchat-pinned-chats:${session.user.id}`,JSON.stringify([...pinnedChatIds]));
   }catch(error){
     console.warn('Could not save pinned chats:',error);
     toast('Could not save pinned chats on this device.');
@@ -442,7 +442,7 @@ function applyDisplaySettings(){
   document.body.classList.toggle('high-contrast',el('contrastSetting').checked);
   document.body.classList.toggle('reduced-motion',el('motionSetting').checked);
   try{
-    localStorage.setItem('ghostchat-display-settings',JSON.stringify({
+    localStorage.setItem('Chat: The Chatchat-display-settings',JSON.stringify({
       theme,text:el('textSetting').value,contrast:el('contrastSetting').checked,
       reducedMotion:el('motionSetting').checked
     }));
@@ -485,9 +485,9 @@ async function openUserProfile(userId,fallbackPerson=null){
   viewedProfileUserId=userId;
   let person=profileCache.get(userId)||fallbackPerson||{id:userId};
   let localBio='';
-  try{localBio=localStorage.getItem(`ghostchat-bio:${userId}`)||''}catch{}
+  try{localBio=localStorage.getItem(`Chat: The Chatchat-bio:${userId}`)||''}catch{}
 
-  el('viewProfileName').textContent=person.display_name||'ghostchat Member';
+  el('viewProfileName').textContent=person.display_name||'Chat: The Chatchat Member';
   el('viewProfileBio').textContent=person.bio||localBio||'Loading profile...';
   el('viewProfileId').textContent=userId;
   setAvatar(el('viewProfileAvatar'),person,person.display_name||'G',{userId,clickable:false});
@@ -500,7 +500,7 @@ async function openUserProfile(userId,fallbackPerson=null){
     person={...res.data,bio:res.data.bio??localBio};
     profileCache.set(userId,person);
     if(viewedProfileUserId===userId){
-      el('viewProfileName').textContent=person.display_name||'ghostchat Member';
+      el('viewProfileName').textContent=person.display_name||'Chat: The Chatchat Member';
       el('viewProfileBio').textContent=person.bio||'No bio set.';
       setAvatar(el('viewProfileAvatar'),person,person.display_name||'G',{userId,clickable:false});
       renderUserProfileActions(userId,person);
@@ -584,13 +584,13 @@ async function loadProfile(){
   if(result.error)throw result.error;
   profile=result.data;
   if(!profile){
-    const name=el('displayName').value.trim().slice(0,40)||session.user.email?.split('@')[0]||'ghostchat member';
+    const name=el('displayName').value.trim().slice(0,40)||session.user.email?.split('@')[0]||'Chat: The Chatchat member';
     const inserted=await supabase.from('profiles').insert({id:session.user.id,display_name:name}).select().single();
     if(inserted.error)throw inserted.error;
     profile=inserted.data;
   }
   let localBio='';
-  try{localBio=localStorage.getItem(`ghostchat-bio:${session.user.id}`)||''}catch{}
+  try{localBio=localStorage.getItem(`Chat: The Chatchat-bio:${session.user.id}`)||''}catch{}
   profile={...profile,bio:profile.bio??localBio};
   profileCache.set(session.user.id,profile);
   el('myName').textContent=profile.display_name;
@@ -616,7 +616,7 @@ async function checkAdminPanelAccess(){
 }
 function listen(){
   presenceChannel?.unsubscribe();
-  presenceChannel=supabase.channel('ghostchat-presence',{
+  presenceChannel=supabase.channel('Chat: The Chatchat-presence',{
     config:{presence:{key:session.user.id}}
   });
   presenceChannel
@@ -931,13 +931,13 @@ function resetToWelcome(){
   el('leaveGroupButton').hidden=true;
   el('typingIndicator').textContent='';
   el('pinnedBar').hidden=true;
-  el('chatTitle').textContent='Welcome to ghostchat';
+  el('chatTitle').textContent='Welcome to Chat: The Chatchat';
   el('chatSubtitle').textContent='Add a contact or create a group';
   el('messageInput').value='';
   el('messageInput').disabled=true;
   el('sendButton').disabled=true;
   setComposerMode(false);
-  el('messages').innerHTML='<div class="empty"><b>Welcome to ghostchat</b>Select a chat or create a group.</div>';
+  el('messages').innerHTML='<div class="empty"><b>Welcome to Chat: The Chatchat</b>Select a chat or create a group.</div>';
 }
 async function selectChat(chat){
   active=chats.find(item=>item.id===chat.id)||chat;
@@ -1064,7 +1064,7 @@ async function loadBoard(){
 
     const authorSpan=document.createElement('span');
     authorSpan.className='author-link';
-    authorSpan.textContent=person?.display_name||'ghostchat member';
+    authorSpan.textContent=person?.display_name||'Chat: The Chatchat member';
     authorSpan.onclick=()=>openUserProfile(post.user_id,person);
 
     const time=document.createElement('time');
@@ -1450,7 +1450,7 @@ el('saveContact').onclick=async()=>{
   }
   const person=await supabase.from('profiles').select('id').eq('id',id).maybeSingle();
   if(person.error||!person.data){
-    showError('contactError','No ghostchat account found for that ID.');
+    showError('contactError','No Chat: The Chatchat account found for that ID.');
     return;
   }
   const result=await supabase.from('contacts').insert({
@@ -1710,7 +1710,7 @@ el('saveProfile').onclick=async()=>{
     }
 
     try{
-      localStorage.setItem(`ghostchat-bio:${session.user.id}`,bio);
+      localStorage.setItem(`Chat: The Chatchat-bio:${session.user.id}`,bio);
     }catch{}
 
     let result=await supabase.from('profiles').upsert({
@@ -1759,9 +1759,9 @@ el('saveProfile').onclick=async()=>{
 el('copyId').onclick=async()=>{
   try{
     await navigator.clipboard.writeText(session.user.id);
-    toast('Your ghostchat ID was copied');
+    toast('Your Chat: The Chatchat ID was copied');
   }catch{
-    prompt('Copy your ghostchat ID:',session.user.id);
+    prompt('Copy your Chat: The Chatchat ID:',session.user.id);
   }
 };
 document.querySelectorAll('[data-close]').forEach(button=>{
@@ -1908,7 +1908,7 @@ el('adminPanelModal').addEventListener('close',()=>{
 
 function settingsInit(){
   let prefs={};
-  try{prefs=JSON.parse(localStorage.getItem('ghostchat-display-settings')||'{}')}catch{}
+  try{prefs=JSON.parse(localStorage.getItem('Chat: The Chatchat-display-settings')||'{}')}catch{}
   el('themeSetting').value=['light','dark','system'].includes(prefs.theme)?prefs.theme:'system';
   el('textSetting').value=prefs.text==='large'?'large':'normal';
   el('contrastSetting').checked=!!prefs.contrast;
@@ -1990,7 +1990,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     setTimeout(()=>{
       if(session?.user?.id!==nextSession.user.id)return;
       enterApp().catch(error=>{
-        console.error('ghostchat enterApp error:',error);
+        console.error('Chat: The Chatchat enterApp error:',error);
         toast(`Unable to open app: ${error.message}`);
         showError('authError',`Unable to open app: ${error.message}`);
       });
