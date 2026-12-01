@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Nbchat announcements</title>
+  <style>
+    :root{font:16px system-ui,sans-serif;color-scheme:light dark}*{box-sizing:border-box}body{margin:0;background:#101827;color:#e8eef8}.wrap{max-width:760px;margin:0 auto;padding:24px 16px}.top,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.card{background:#1b2638;border:1px solid #344158;border-radius:14px;padding:18px;margin:14px 0}h1{font-size:1.55rem;margin:0}h2{font-size:1.15rem;margin:0 0 8px}p{line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}input,textarea,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #52627b}input,textarea{width:100%;margin:7px 0;background:#111b2b;color:inherit}textarea{min-height:120px;resize:vertical}button{background:#294b82;color:white;cursor:pointer}button.secondary{background:#354256}button.danger{background:#8c3341}.form{display:grid;gap:8px}.status{color:#b9c9df;min-height:1.4em}.meta{font-size:.85rem;color:#afbdd0}.hidden{display:none!important}.badge{font-size:.8rem;color:#ffcf77}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top"><div><h1>Nbchat announcements</h1><p class="meta">News and updates for the Nbchat community.</p></div><button id="signOut" class="secondary hidden" type="button">Sign out</button></header>
+    <section id="auth" class="card">
+      <h2>Sign in to view announcements</h2>
+      <form id="authForm" class="form"><input id="email" type="email" autocomplete="email" placeholder="Email" required><input id="password" type="password" autocomplete="current-password" placeholder="Password" required><button>Sign in</button></form>
+    </section>
+    <section id="admin" class="card hidden">
+      <div class="row"><h2>Admin: publish an announcement</h2><span class="badge">Authorized account only</span></div>
+      <form id="announcementForm" class="form"><input id="title" maxlength="120" placeholder="Headline" required><textarea id="body" maxlength="10000" placeholder="Write your announcement…" required></textarea><label><input id="publishNow" type="checkbox" checked style="width:auto"> Publish now</label><button>Save announcement</button></form>
+    </section>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="feed" aria-label="Published announcements"></section>
+  </main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.46.1';
+const supabase=createClient('https://ziwjlcsqazdftukrvmxk.supabase.co','sb_publishable_x8q6l2PeGLg9wS82ImWm_w_LFRPVHGg',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);let user=null,canManage=false;
+function report(message=''){ $('status').textContent=message }
+function makeButton(label,action,kind='secondary'){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=kind;b.onclick=action;return b}
+async function loadFeed(){
+  const query=supabase.from('nbchat_announcements').select('id,title,body,published,created_at').order('created_at',{ascending:false}).limit(100);
+  const {data,error}=canManage?await query:await query.eq('published',true);
+  if(error){report(`Could not load announcements: ${error.message}`);return}
+  const feed=$('feed');feed.replaceChildren();
+  if(!data?.length){const empty=document.createElement('p');empty.className='card';empty.textContent='There are no announcements yet.';feed.append(empty);return}
+  for(const item of data){
+    const article=document.createElement('article');article.className='card';
+    const heading=document.createElement('div');heading.className='row';
+    const title=document.createElement('h2');title.textContent=item.title;heading.append(title);
+    if(canManage&&!item.published){const draft=document.createElement('span');draft.className='badge';draft.textContent='Draft';heading.append(draft)}
+    const body=document.createElement('p');body.textContent=item.body;
+    const date=document.createElement('div');date.className='meta';date.textContent=new Date(item.created_at).toLocaleString();
+    article.append(heading,body,date);
+    if(canManage){
+      const actions=document.createElement('div');actions.className='row';actions.style.justifyContent='flex-start';actions.style.marginTop='12px';
+      actions.append(makeButton(item.published?'Unpublish':'Publish',async()=>{const {error}=await supabase.from('nbchat_announcements').update({published:!item.published,updated_at:new Date().toISOString()}).eq('id',item.id);if(error)report(error.message);else{report('Announcement updated.');await loadFeed()}},'secondary'));
+      actions.append(makeButton('Delete',async()=>{if(!confirm('Delete this announcement?'))return;const {error}=await supabase.from('nbchat_announcements').delete().eq('id',item.id);if(error)report(error.message);else{report('Announcement deleted.');await loadFeed()}},'danger'));
+      article.append(actions);
+    }
+    feed.append(article);
+  }
+}
+async function enter(session){
+  user=session?.user||null;const signed=!!user;$('auth').classList.toggle('hidden',signed);$('signOut').classList.toggle('hidden',!signed);$('admin').classList.add('hidden');$('feed').replaceChildren();
+  if(!signed){canManage=false;return}
+  const {data,error}=await supabase.rpc('has_nbchat_permission',{required_permission:'manage_announcements'});
+  if(error){report(`Admin check failed. Run the admin SQL setup first. (${error.message})`);canManage=false}
+  else{canManage=!!data;$('admin').classList.toggle('hidden',!canManage);report(canManage?'Admin announcement tools enabled.':'Signed in.');}
+  await loadFeed();
+}
+$('authForm').addEventListener('submit',async e=>{e.preventDefault();report('Signing in…');const {data,error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)report(error.message);else await enter(data.session)});
+$('announcementForm').addEventListener('submit',async e=>{e.preventDefault();if(!canManage||!user){report('You do not have permission to publish.');return}const title=$('title').value.trim(),body=$('body').value.trim();if(!title||!body)return;const {error}=await supabase.from('nbchat_announcements').insert({title,body,published:$('publishNow').checked,created_by:user.id});if(error){report(`Could not save announcement: ${error.message}`);return}$('announcementForm').reset();$('publishNow').checked=true;report('Announcement saved.');await loadFeed()});
+$('signOut').onclick=async()=>{await supabase.auth.signOut();location.reload()};
+supabase.auth.getSession().then(({data,error})=>{if(error)report(error.message);else enter(data.session)});
+supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>enter(session))});
+</script>
+</body>
+</html>
