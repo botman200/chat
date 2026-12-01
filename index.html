@@ -514,6 +514,34 @@ let mentionTriggerStart=-1;
 let unreadCounts=new Map();
 let lastReadTimestamps=new Map();
 
+// Tab Title Mention Counter
+const BASE_TITLE='Chat: The Chat';
+let unreadMentionCount=0;
+
+function updateTabTitle(){
+  document.title=unreadMentionCount>0?`(${unreadMentionCount}) ${BASE_TITLE}`:BASE_TITLE;
+}
+
+function clearTabMentions(){
+  if(unreadMentionCount>0){
+    unreadMentionCount=0;
+    updateTabTitle();
+  }
+}
+
+function messageMentionsMe(rawText){
+  const myName=(profile?.display_name||'').trim().toLowerCase();
+  if(!myName||!rawText)return false;
+  const parsed=parseMessagePayload(rawText);
+  if(parsed.unsent)return false;
+  const regex=/@\(([^()\r\n]{1,40})\)/g;
+  let match;
+  while((match=regex.exec(parsed.body))!==null){
+    if(match[1].trim().toLowerCase()===myName)return true;
+  }
+  return false;
+}
+
 // Mute State (userId -> expiry timestamp ms)
 const mutedUsersMap=new Map();
 let muteCheckInterval=null;
@@ -1182,12 +1210,16 @@ async function trackMyPresence(){
 
 window.addEventListener('focus',()=>{
   trackMyPresence();
+  clearTabMentions();
   if(active&&active.kind!=='board'){
     markChatAsRead(active.id);
   }
 });
 window.addEventListener('blur',trackMyPresence);
-document.addEventListener('visibilitychange',trackMyPresence);
+document.addEventListener('visibilitychange',()=>{
+  trackMyPresence();
+  if(!document.hidden)clearTabMentions();
+});
 
 function loadPinnedChats(){
   pinnedChatIds=new Set();
@@ -1688,6 +1720,12 @@ function listen(){
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
       const msg=payload.new;
       if(msg&&msg.chat_id){
+        const isTabInactive=document.hidden||!document.hasFocus();
+        if(msg.sender_id!==session.user.id&&isTabInactive&&messageMentionsMe(msg.text)){
+          unreadMentionCount+=1;
+          updateTabTitle();
+        }
+
         if(active?.id===msg.chat_id&&!document.hidden){
           markChatAsRead(msg.chat_id,msg.created_at);
         }else if(msg.sender_id!==session.user.id){
@@ -1702,7 +1740,12 @@ function listen(){
 
   boardChannel?.unsubscribe();
   boardChannel=supabase.channel(BOARD_TOPIC)
-    .on('broadcast',{event:'new-post'},()=>{
+    .on('broadcast',{event:'new-post'},({payload})=>{
+      const isTabInactive=document.hidden||!document.hasFocus();
+      if(payload?.user_id&&payload.user_id!==session.user.id&&isTabInactive&&messageMentionsMe(payload.body)){
+        unreadMentionCount+=1;
+        updateTabTitle();
+      }
       if(active?.kind==='board')loadBoard(false);
     })
     .subscribe();
@@ -2633,7 +2676,11 @@ async function send(){
 
       input.value='';
       await loadBoard(true);
-      const sent=await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
+      const sent=await boardChannel?.send({
+        type:'broadcast',
+        event:'new-post',
+        payload:{user_id:session.user.id,body:rawText}
+      });
       if(sent==='error')console.warn('Board post saved, but live update broadcast failed.');
       return;
     }
@@ -3374,6 +3421,8 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     unreadCounts.clear();
     lastReadTimestamps.clear();
     userStatuses.clear();
+    unreadMentionCount=0;
+    updateTabTitle();
     el('adminPanelToggle').hidden=true;
     el('adminGradientSection').hidden=true;
 
