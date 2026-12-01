@@ -6,10 +6,10 @@
 <title>Nbchat</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;height:100vh;background:#e7eef7;color:#111;font:13px Verdana,Arial,sans-serif}
+body{margin:0;height:100dvh;overflow:hidden;background:#e7eef7;color:#111;font:13px Verdana,Arial,sans-serif}
 button,input,textarea{font:inherit}button{cursor:pointer}
-.app{height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}
-.sidebar{position:relative;background:#dbe7f5;border-right:1px solid #7f9db9;padding:8px}
+.app{height:100dvh;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr)}
+.sidebar{position:relative;min-height:0;overflow:auto;background:#dbe7f5;border-right:1px solid #7f9db9;padding:8px 8px 64px}
 .brand{font-size:22px;font-weight:bold;color:#036;border-bottom:2px solid #31557a;padding:4px 2px 8px;margin-bottom:8px}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:10px}
 .actions button{height:28px}
@@ -20,15 +20,15 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .item span{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:1}
 .avatar{width:30px;height:30px;flex:none;border:1px solid #777;background:#b6cee8;display:grid;place-items:center;object-fit:cover;font-weight:bold;color:#036}
 .mini{font-size:10px;padding:3px}
-.profile{position:absolute;bottom:8px;left:8px;width:calc(100% - 16px);min-height:48px;border:1px solid #91a8c1;background:#eff4fa;display:flex;align-items:center;padding:4px;gap:5px}
+.profile{position:fixed;bottom:8px;left:8px;width:214px;min-height:48px;border:1px solid #91a8c1;background:#eff4fa;display:flex;align-items:center;padding:4px;gap:5px;z-index:2}
 .profile-text{min-width:0;flex:1}.profile-text b,.profile-text small{display:block;overflow:hidden;text-overflow:ellipsis}
 .profile-text small{font-size:10px;color:#555}
-.chat{min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.chat{min-width:0;min-height:0;height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
 .header{background:#f7f9fc;border-bottom:1px solid #91a8c1;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .header h1{font-size:17px;margin:0 0 3px}.header p{margin:0;color:#555}
 .header-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 #typingIndicator{font-size:11px;color:#777;min-height:14px}
-.messages{overflow:auto;padding:12px;background:#fff}
+.messages{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px;background:#fff}
 .empty{border:1px solid #b7c6d5;background:#f5f8fc;padding:16px;margin:10px auto;width:min(500px,90%);text-align:center;color:#555}
 .empty b{display:block;font-size:16px;color:#036;margin-bottom:5px}
 .message{display:flex;gap:8px;margin:0 0 12px;padding:7px;border-bottom:1px solid #e3e9ef}
@@ -39,7 +39,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .attachment{display:block;max-width:min(420px,100%);max-height:360px;margin-top:7px}
 .attachment img{max-width:100%;max-height:360px;border:1px solid #91a8c1}
 .pinbar{background:#fff6c7;border:1px solid #c8ae47;padding:6px 10px}
-.composer{border-top:1px solid #91a8c1;background:#e7eef7;padding:8px}
+.composer{min-height:0;border-top:1px solid #91a8c1;background:#e7eef7;padding:8px}
 .input-wrap{display:flex;align-items:flex-end;gap:5px}
 .input-wrap textarea{width:100%;min-height:35px;max-height:120px;resize:vertical;border:1px solid #7f9db9;padding:7px;background:#fff}
 .send{height:35px}.composer-tools{display:flex;gap:5px;margin-top:5px}
@@ -98,8 +98,9 @@ body:not(.high-contrast) :focus-visible{outline:2px solid #1769aa;outline-offset
 body.large-text{font-size:16px}
 body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 @media(max-width:680px){
-  .app{grid-template-columns:1fr}.sidebar{display:none}.chat{height:100vh}
-  .header-actions{gap:3px}.header-actions button{font-size:11px;padding:5px}
+  .app{grid-template-columns:1fr}.sidebar{display:none}.chat{height:100dvh}
+  .header{align-items:flex-start}.header-actions{gap:3px}.header-actions button{font-size:11px;padding:5px}
+  .profile{display:none}
 }
 </style>
 </head>
@@ -107,10 +108,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 <main class="app" id="app" hidden>
   <aside class="sidebar">
     <div class="brand">Nbchat</div>
-    <div class="actions">
-      <button id="addContact">Add Contact</button>
-      <button id="newGroup">New Group</button>
-    </div>
+    <div class="actions"><button id="addContact">Add Contact</button><button id="newGroup">New Group</button></div>
     <div class="label">Chats</div><nav class="list" id="chatList"></nav>
     <div class="label">Contacts</div><nav class="list" id="contactList"></nav>
     <div class="profile">
@@ -132,6 +130,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
       <div class="header-actions">
         <button id="adminPanelToggle" type="button" hidden>Admin Panel</button>
         <button id="manageGroupButton" type="button" hidden>Manage Group</button>
+        <button id="leaveGroupButton" type="button" hidden>Leave Group</button>
         <button id="boardButton" type="button">Public Board</button>
         <button id="announcementsToggle" type="button">Announcements</button>
         <button id="settingsToggle" class="settings-icon" type="button" aria-label="Display and accessibility settings">⚙</button>
@@ -146,7 +145,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         <textarea id="messageInput" placeholder="Choose a chat" disabled></textarea>
         <button class="send" id="sendButton" disabled>Send</button>
       </div>
-      <div class="composer-tools" id="composerTools">
+      <div class="composer-tools">
         <button id="emojiToggle" type="button">Emoji</button>
         <button id="attachButton" type="button">Image / File</button>
         <input id="fileInput" type="file" hidden>
@@ -262,6 +261,13 @@ const emojis=['😀','😂','😍','🥳','😎','😭','👍','👎','❤️','
 const BOARD_ID='nbchat-public-board';
 const BOARD_TOPIC='nbchat-public-board-live';
 
+function scrollMessagesToLatest(){
+  const box=el('messages');
+  requestAnimationFrame(()=>{
+    box.scrollTop=box.scrollHeight;
+    requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight});
+  });
+}
 function applyDisplaySettings(){
   const theme=el('themeSetting').value;
   const dark=theme==='dark'||(theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
@@ -332,15 +338,16 @@ async function loadChats(){
   const memberships=await supabase.from('chat_members').select('chat_id').eq('user_id',session.user.id);
   if(memberships.error){toast(memberships.error.message);return}
   const ids=(memberships.data||[]).map(row=>row.chat_id);
-  if(!ids.length){chats=[];renderChats();return}
-
+  if(!ids.length){
+    chats=[];renderChats();
+    if(active?.kind==='group'&&!active.member_ids?.includes(session.user.id))resetToWelcome();
+    return;
+  }
   const result=await supabase.from('chats').select('*').in('id',ids).order('created_at',{ascending:false});
   if(result.error){toast(result.error.message);return}
   chats=(result.data||[]).map(chat=>({
-    ...chat,
-    chat_members:(chat.member_ids||[]).map(user_id=>({user_id,profiles:null}))
+    ...chat,chat_members:(chat.member_ids||[]).map(user_id=>({user_id,profiles:null}))
   }));
-
   const memberIds=[...new Set(chats.flatMap(chat=>chat.member_ids||[]))];
   if(memberIds.length){
     const people=await supabase.from('profiles').select('id,display_name,avatar_url').in('id',memberIds);
@@ -355,6 +362,7 @@ async function loadChats(){
   if(active?.kind==='group'){
     const refreshed=chats.find(chat=>chat.id===active.id);
     if(refreshed){active=refreshed;updateGroupControls()}
+    else resetToWelcome();
   }
 }
 function chatLabel(chat){
@@ -396,7 +404,6 @@ function renderContacts(){
     openButton.style.flex='1';openButton.style.textAlign='left';
     openButton.textContent=person.nickname||person.display_name;
     openButton.onclick=()=>openDirect(person);
-
     const nick=document.createElement('button');nick.className='mini';nick.textContent='Nick';nick.title='Set nickname';
     nick.onclick=async()=>{
       const value=prompt('Nickname for '+person.display_name,person.nickname||'');
@@ -434,17 +441,29 @@ function setComposerMode(boardMode){
   el('emojiToggle').hidden=boardMode;
   el('fileName').hidden=boardMode;
   el('emojiPanel').classList.remove('open');
-  if(boardMode){
-    pendingFile=null;el('fileInput').value='';el('fileName').textContent='';
-  }
+  if(boardMode){pendingFile=null;el('fileInput').value='';el('fileName').textContent=''}
 }
 function updateGroupControls(){
-  el('manageGroupButton').hidden=!(active?.kind==='group'&&active.created_by===session.user.id);
+  const member=active?.kind==='group'&&(active.member_ids||[]).includes(session.user.id);
+  el('manageGroupButton').hidden=!(member&&active.created_by===session.user.id);
+  el('leaveGroupButton').hidden=!member;
 }
 function renderTypingIndicator(){
   const names=[...typingUsers.values()].map(item=>item.name||'Someone');
   el('typingIndicator').textContent=names.length
     ?`${names.join(', ')} ${names.length===1?'is':'are'} typing…`:'';
+}
+function resetToWelcome(){
+  active=null;
+  messagesChannel?.unsubscribe();pinsChannel?.unsubscribe();typingChannel?.unsubscribe();
+  clearInterval(typingExpiryTimer);clearTimeout(typingTimer);typingUsers.clear();
+  el('manageGroupButton').hidden=true;el('leaveGroupButton').hidden=true;
+  el('typingIndicator').textContent='';el('pinnedBar').hidden=true;
+  el('chatTitle').textContent='Welcome to Nbchat';
+  el('chatSubtitle').textContent='Add a contact or create a group';
+  el('messageInput').value='';el('messageInput').disabled=true;
+  el('sendButton').disabled=true;setComposerMode(false);
+  el('messages').innerHTML='<div class="empty"><b>Welcome to Nbchat</b>Select a chat or create a group.</div>';
 }
 async function selectChat(chat){
   active=chats.find(item=>item.id===chat.id)||chat;
@@ -470,13 +489,12 @@ async function selectChat(chat){
       if(payload.typing){
         const member=active?.chat_members?.find(item=>item.user_id===payload.user_id);
         typingUsers.set(payload.user_id,{
-          name:member?.profiles?.display_name||'Someone',
-          expires:Date.now()+4000
+          name:member?.profiles?.display_name||'Someone',expires:Date.now()+4000
         });
       }else typingUsers.delete(payload.user_id);
       renderTypingIndicator();
-    })
-    .subscribe();
+    }).subscribe();
+
   typingExpiryTimer=setInterval(()=>{
     if(active?.id!==chatId)return;
     for(const[id,item]of typingUsers)if(item.expires<Date.now())typingUsers.delete(id);
@@ -488,24 +506,19 @@ async function selectBoard(){
   el('chatTitle').textContent='Public Board';
   el('chatSubtitle').textContent='Shared text-only chat for everyone';
   el('typingIndicator').textContent='';
-  el('manageGroupButton').hidden=true;
-  el('pinnedBar').hidden=true;
-  el('messageInput').disabled=false;
-  el('sendButton').disabled=false;
+  el('manageGroupButton').hidden=true;el('leaveGroupButton').hidden=true;
+  el('pinnedBar').hidden=true;el('messageInput').disabled=false;el('sendButton').disabled=false;
   setComposerMode(true);
   messagesChannel?.unsubscribe();pinsChannel?.unsubscribe();typingChannel?.unsubscribe();
-  clearInterval(typingExpiryTimer);
+  clearInterval(typingExpiryTimer);typingUsers.clear();
   await loadBoard();
 }
 async function loadBoard(){
   if(active?.kind!=='board')return;
   const result=await supabase.from('public_board_posts')
-    .select('id,user_id,body,created_at').order('created_at',{ascending:true}).limit(500);
-  if(result.error){
-    toast(`Could not load the public board: ${result.error.message}`);
-    return;
-  }
-  const posts=result.data||[];
+    .select('id,user_id,body,created_at').order('created_at',{ascending:false}).limit(500);
+  if(result.error){toast(`Could not load the public board: ${result.error.message}`);return}
+  const posts=(result.data||[]).reverse();
   const ids=[...new Set(posts.map(post=>post.user_id).filter(Boolean))];
   let peopleById=new Map();
   if(ids.length){
@@ -513,6 +526,7 @@ async function loadBoard(){
     if(people.error){toast(people.error.message);return}
     peopleById=new Map((people.data||[]).map(person=>[person.id,person]));
   }
+  if(active?.kind!=='board')return;
   const box=el('messages');box.replaceChildren();
   if(!posts.length){
     const empty=document.createElement('div');empty.className='empty';
@@ -533,7 +547,7 @@ async function loadBoard(){
     const body=document.createElement('div');body.className='bubble';body.textContent=post.body;
     content.append(meta,body);article.append(avatar,content);box.appendChild(article);
   }
-  box.scrollTop=box.scrollHeight;
+  scrollMessagesToLatest();
 }
 async function announceTyping(isTyping=true){
   if(!active||active.kind==='board'||!typingChannel)return;
@@ -541,8 +555,7 @@ async function announceTyping(isTyping=true){
   if(isTyping&&now-lastTypingSent<1200)return;
   if(isTyping)lastTypingSent=now;
   const result=await typingChannel.send({
-    type:'broadcast',event:'typing',
-    payload:{user_id:session.user.id,typing:isTyping}
+    type:'broadcast',event:'typing',payload:{user_id:session.user.id,typing:isTyping}
   });
   if(result==='error')console.warn('Could not send typing status');
 }
@@ -561,6 +574,7 @@ async function loadMessages(){
   }
   const pinResult=await supabase.from('message_pins').select('message_id').eq('chat_id',chatId).eq('user_id',session.user.id);
   if(pinResult.error){toast(pinResult.error.message);return}
+  if(active?.id!==chatId)return;
   const pinned=new Set((pinResult.data||[]).map(row=>String(row.message_id)));
   const messages=rows.map(message=>({...message,profiles:peopleById.get(message.sender_id)||null}));
   const box=el('messages');box.replaceChildren();
@@ -568,6 +582,12 @@ async function loadMessages(){
   el('pinnedBar').hidden=!pinnedMessages.length;
   el('pinnedBar').textContent=pinnedMessages.length?'Pinned: '+pinnedMessages.map(message=>message.text).join(' · '):'';
 
+  if(!messages.length){
+    const empty=document.createElement('div');empty.className='empty';
+    const heading=document.createElement('b');heading.textContent=chatLabel(active);
+    empty.append(heading,document.createTextNode('No messages yet. Send the first message.'));
+    box.appendChild(empty);
+  }
   for(const message of messages){
     const article=document.createElement('article');article.className='message';
     const avatar=document.createElement('div');setAvatar(avatar,message.profiles,message.profiles?.display_name||'M');
@@ -597,13 +617,12 @@ async function loadMessages(){
     pin.onclick=()=>togglePin(message,pinned.has(String(message.id)));
     content.appendChild(pin);article.append(avatar,content);box.appendChild(article);
   }
-  box.scrollTop=box.scrollHeight;
+  scrollMessagesToLatest();
 }
 async function togglePin(message,isPinned){
-  const query=supabase.from('message_pins');
   const result=isPinned
-    ?await query.delete().eq('message_id',message.id).eq('user_id',session.user.id)
-    :await query.insert({message_id:message.id,chat_id:active.id,user_id:session.user.id});
+    ?await supabase.from('message_pins').delete().eq('message_id',message.id).eq('user_id',session.user.id)
+    :await supabase.from('message_pins').insert({message_id:message.id,chat_id:active.id,user_id:session.user.id});
   if(result.error)toast(result.error.message);else await loadMessages();
 }
 async function send(){
@@ -615,19 +634,17 @@ async function send(){
     if(active.kind==='board'){
       if(!text){toast('The Public Board only accepts text posts.');return}
       if(text.length>2000){toast('Board posts are limited to 2,000 characters.');return}
-      const result=await supabase.from('public_board_posts').insert({
-        user_id:session.user.id,body:text
-      });
+      const result=await supabase.from('public_board_posts').insert({user_id:session.user.id,body:text});
       if(result.error)throw result.error;
       input.value='';
       await loadBoard();
       const sent=await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
-      if(sent==='error')console.warn('Board post was saved but live update broadcast failed.');
+      if(sent==='error')console.warn('Board post saved, but live update broadcast failed.');
       return;
     }
 
-    let path=null;
     const file=pendingFile;
+    let path=null;
     if(file){
       const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'upload';
       path=`${session.user.id}/${active.id}/${crypto.randomUUID()}-${safe}`;
@@ -668,12 +685,9 @@ emojis.forEach(emoji=>{
 el('attachButton').onclick=()=>el('fileInput').click();
 el('fileInput').onchange=()=>{
   const file=el('fileInput').files[0];if(!file)return;
-  if(file.size>20*1024*1024){
-    toast('Maximum attachment size is 20 MB');el('fileInput').value='';return;
-  }
+  if(file.size>20*1024*1024){toast('Maximum attachment size is 20 MB');el('fileInput').value='';return}
   pendingFile=file;el('fileName').textContent=file.name;
 };
-
 el('boardButton').onclick=selectBoard;
 
 el('signIn').onclick=async()=>{
@@ -738,13 +752,11 @@ el('createGroup').onclick=async()=>{
   const selected=[...el('contactPicker').querySelectorAll('input:checked')].map(input=>input.value);
   if(!name){showError('groupError','Enter a group name.');return}
   if(!selected.length){showError('groupError','Select at least one contact.');return}
-
   const members=[...new Set([session.user.id,...selected])];
   const created=await supabase.from('chats').insert({
     kind:'group',name:name.slice(0,50),member_ids:members,created_by:session.user.id
   }).select().single();
   if(created.error){showError('groupError',created.error.message);return}
-
   const inserted=await supabase.from('chat_members').insert(
     members.map(user_id=>({chat_id:created.data.id,user_id}))
   );
@@ -760,9 +772,7 @@ async function manageActiveGroup(){
   if(!active||active.kind!=='group'||active.created_by!==session.user.id){
     toast('Only the group leader can manage this group.');return;
   }
-  const action=prompt(
-    'Group management:\n1. Add a contact\n2. Remove a member\n3. Transfer leadership\n\nEnter 1, 2, or 3:'
-  );
+  const action=prompt('Group management:\n1. Add a contact\n2. Remove a member\n3. Transfer leadership\n\nEnter 1, 2, or 3:');
   if(action===null)return;
 
   if(action==='1'){
@@ -781,9 +791,7 @@ async function manageActiveGroup(){
   }else if(action==='2'){
     const members=(active.chat_members||[]).filter(member=>member.user_id!==active.created_by);
     if(!members.length){toast('There are no members to remove.');return}
-    const options=members.map((member,index)=>
-      `${index+1}. ${member.profiles?.display_name||member.user_id}`
-    ).join('\n');
+    const options=members.map((member,index)=>`${index+1}. ${member.profiles?.display_name||member.user_id}`).join('\n');
     const answer=prompt(`Choose a member number to remove:\n\n${options}`);if(answer===null)return;
     const member=members[Number(answer.trim())-1];
     if(!member){toast('Choose a valid member number.');return}
@@ -795,9 +803,7 @@ async function manageActiveGroup(){
   }else if(action==='3'){
     const candidates=(active.chat_members||[]).filter(member=>member.user_id!==session.user.id);
     if(!candidates.length){toast('There are no other members to become leader.');return}
-    const options=candidates.map((member,index)=>
-      `${index+1}. ${member.profiles?.display_name||member.user_id}`
-    ).join('\n');
+    const options=candidates.map((member,index)=>`${index+1}. ${member.profiles?.display_name||member.user_id}`).join('\n');
     const answer=prompt(`Choose the new leader:\n\n${options}`);if(answer===null)return;
     const member=candidates[Number(answer.trim())-1];
     if(!member){toast('Choose a valid member number.');return}
@@ -813,6 +819,16 @@ async function manageActiveGroup(){
   if(refreshed)await selectChat(refreshed);
 }
 el('manageGroupButton').onclick=manageActiveGroup;
+
+el('leaveGroupButton').onclick=async()=>{
+  if(!active||active.kind!=='group')return;
+  if(!confirm('Leave this group? If you are the leader, leadership will transfer to another member.'))return;
+  const result=await supabase.rpc('nbchat_leave_group',{target_chat_id:active.id});
+  if(result.error){toast(`Could not leave group: ${result.error.message}`);return}
+  resetToWelcome();
+  await loadChats();
+  toast('You left the group.');
+};
 
 el('profileSettings').onclick=()=>{
   el('profileName').value=profile?.display_name||'';el('avatarInput').value='';
@@ -965,7 +981,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
   if(!nextSession){
     session=null;canOpenAdminPanel=false;el('adminPanelToggle').hidden=true;
     messagesChannel?.unsubscribe();pinsChannel?.unsubscribe();typingChannel?.unsubscribe();
-    boardChannel?.unsubscribe();clearInterval(typingExpiryTimer);
+    boardChannel?.unsubscribe();clearInterval(typingExpiryTimer);clearTimeout(typingTimer);
     return;
   }
   session=nextSession;
