@@ -114,20 +114,6 @@ button.mini:active:not(:disabled){padding:3px 4px 1px 6px}
 .chat>#groupMembersSidebar{grid-column:2;grid-row:3 / 5}
 .chat>.composer{grid-column:1;grid-row:4}
 .chat.dragging .messages{outline:3px dashed #2b5b8c;outline-offset:-6px}
-.custom-emoji{height:22px;width:22px;object-fit:contain;vertical-align:middle}
-.game-card{display:inline-block;border:2px groove #91a8c1;background:#f5f8fc;padding:8px 10px;margin-top:2px}
-.game-title{font-weight:bold;color:#036;margin-bottom:4px}
-.game-status{font-size:12px;margin-bottom:6px}
-.ttt-grid{display:grid;grid-template-columns:repeat(3,48px);gap:3px}
-.ttt-cell{width:48px;height:48px;font-size:22px;padding:0}
-.ttt-cell:disabled{opacity:1;cursor:default}
-.ttt-cell.win{background:#bbf7d0}
-.rps-row{display:flex;gap:6px;align-items:center}
-.rps-row button{font-size:22px;padding:4px 10px}
-body[data-theme="dark"] .game-card{background:#18222f;border-color:#536477}
-body[data-theme="dark"] .game-title{color:#a9d2ff}
-body[data-theme="dark"] .ttt-cell.win{background:#14532d}
-.chat.dragging .messages{outline:3px dashed #2b5b8c;outline-offset:-6px}
 
 .header{background:#f7f9fc;border-bottom:2px groove #91a8c1;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .header-title-wrap{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
@@ -756,22 +742,6 @@ let canOpenAdminPanel=false,canManageGroups=false;
 let pinnedChatIds=new Set();
 let viewedProfileUserId=null;
 let showMembersSidebar=true;
-let messageLimit=50,boardLimit=50,scrollAnchor=null;
-const customEmojis=new Map();
-let useEmojiTable=true;
-function makeLoadOlderBtn(box,onMore){
-  const b=document.createElement('button');
-  b.type='button';b.className='mini';b.textContent='load older';
-  b.style.cssText='display:block;margin:0 auto 10px';
-  b.onclick=()=>{b.disabled=true;scrollAnchor={h:box.scrollHeight,t:box.scrollTop};onMore()};
-  return b;
-}
-function applyScrollAnchor(box){
-  if(!scrollAnchor)return false;
-  box.scrollTop=box.scrollHeight-scrollAnchor.h+scrollAnchor.t;
-  scrollAnchor=null;
-  return true;
-}
 let messageLimit=50,boardLimit=50,scrollAnchor=null;
 function makeLoadOlderBtn(box,onMore){
   const b=document.createElement('button');
@@ -1866,7 +1836,7 @@ function renderFormattedText(container,text){
 
   while((match=regex.exec(text))!==null){
     if(match.index>lastIndex){
-      appendTextWithEmojis(container,text.slice(lastIndex,match.index));
+      container.appendChild(document.createTextNode(text.slice(lastIndex,match.index)));
     }
     const mentionedName=match[1];
     const span=document.createElement('span');
@@ -1894,7 +1864,7 @@ function renderFormattedText(container,text){
   }
 
   if(lastIndex<text.length){
-    appendTextWithEmojis(container,text.slice(lastIndex));
+    container.appendChild(document.createTextNode(text.slice(lastIndex)));
   }
   return hasMentionedMe;
 }
@@ -3308,8 +3278,6 @@ function resetToWelcome(){
 }
 async function selectChat(chat){
   messageLimit=50;
-  messageLimit=50;
-  loadCustomEmojis().then(ch=>{if(ch&&active)loadMessages(false)});
   active=chats.find(item=>item.id===chat.id)||chat;
   const chatId=active.id;
   editingMessageId=null;
@@ -3393,7 +3361,6 @@ async function selectChat(chat){
 }
 async function selectBoard(){
   boardLimit=50;
-  boardLimit=50;
   active={id:BOARD_ID,kind:'board',name:'Public Board'};
   editingMessageId=null;
   openReactionPickerFor=null;
@@ -3470,7 +3437,6 @@ async function loadBoard(forceScrollBottom=false){
     }
 
     const frag=document.createDocumentFragment();
-    if(hasMore&&!q)frag.appendChild(makeLoadOlderBtn(box,()=>{boardLimit+=50;loadBoard(false)}));
     if(hasMore&&!q)frag.appendChild(makeLoadOlderBtn(box,()=>{boardLimit+=50;loadBoard(false)}));
     if(!posts.length){
       const empty=document.createElement('div');
@@ -3711,7 +3677,6 @@ async function loadMessages(forceScrollBottom=false){
     const frag=document.createDocumentFragment();
 
     if(hasMore&&!q)frag.appendChild(makeLoadOlderBtn(box,()=>{messageLimit+=50;loadMessages(false)}));
-    if(hasMore&&!q)frag.appendChild(makeLoadOlderBtn(box,()=>{messageLimit+=50;loadMessages(false)}));
     if(!messages.length){
       const empty=document.createElement('div');
       empty.className='empty';
@@ -3721,10 +3686,7 @@ async function loadMessages(forceScrollBottom=false){
       frag.appendChild(empty);
     }
 
-    const gameMoves=collectGameMoves(allMessages);
     for(const message of messages){
-      if(isMoveMessage(message.text))continue;
-      if(isGameMessage(message.text)){frag.appendChild(buildGameArticle(message,gameMoves));continue}
       const article=document.createElement('article');
       article.className='message';
       article.dataset.messageId=String(message.id);
@@ -3943,7 +3905,6 @@ async function send(){
   const input=el('messageInput');
   const rawText=input.value.trim();
   if(!rawText&&!pendingFile)return;
-  if(rawText&&await handleSlashCommand(rawText))return;
   el('sendButton').disabled=true;
   closeMentionMenu();
 
@@ -4052,13 +4013,6 @@ function renderEmojiLibrary(searchFilter=''){
     toolbar.appendChild(btn);
   });
 
-  const cBtn=document.createElement('button');
-  cBtn.type='button';
-  cBtn.className='emoji-cat-btn'+(!q&&activeEmojiCat==='custom'?' active':'');
-  cBtn.textContent='⭐ Custom';
-  cBtn.onclick=()=>{activeEmojiCat='custom';renderEmojiLibrary('')};
-  toolbar.appendChild(cBtn);
-
   const searchBox=document.createElement('input');
   searchBox.type='search';
   searchBox.className='emoji-search';
@@ -4076,7 +4030,6 @@ function renderEmojiLibrary(searchFilter=''){
       });
     });
   }else{
-    if(activeEmojiCat==='custom'){renderCustomEmojiGrid(grid);return}
     const cat=EMOJI_CATEGORIES.find(c=>c.id===activeEmojiCat)||EMOJI_CATEGORIES[0];
     list=cat.items;
   }
@@ -4176,321 +4129,6 @@ el('clearFileButton').onclick=()=>{
   el('clearFileButton').hidden=true;
 };
 el('boardButton').onclick=selectBoard;
-
-/* paste + drag images */
-function setPendingFile(file){
-  if(!file)return;
-  if(!active){toast('open a chat first');return}
-  if(active.kind==='board'){toast('board is text only');return}
-  if(file.size>20*1024*1024){toast('max 20 MB');return}
-  pendingFile=file;
-  el('fileName').textContent=file.name;
-  el('clearFileButton').hidden=false;
-  el('messageInput').focus();
-}
-el('messageInput').addEventListener('paste',e=>{
-  if(e.clipboardData.getData('text/plain'))return;
-  const item=[...(e.clipboardData?.items||[])].find(i=>i.kind==='file');
-  const f=item?.getAsFile();
-  if(!f)return;
-  e.preventDefault();
-  const ext=(f.type.split('/')[1]||'png').replace(/[^a-z0-9]/gi,'');
-  const generic=f.type.startsWith('image/')&&(!f.name||/^image\./i.test(f.name));
-  setPendingFile(generic?new File([f],`pasted-${Date.now()}.${ext}`,{type:f.type}):f);
-});
-const chatPane=document.querySelector('.chat');
-let dragDepth=0;
-const hasFiles=e=>!!e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
-chatPane.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth++;chatPane.classList.add('dragging')});
-chatPane.addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault()});
-chatPane.addEventListener('dragleave',()=>{dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)chatPane.classList.remove('dragging')});
-chatPane.addEventListener('drop',e=>{
-  if(!hasFiles(e))return;
-  e.preventDefault();dragDepth=0;chatPane.classList.remove('dragging');
-  const files=e.dataTransfer.files;
-  if(files.length>1)toast('one file at a time, took the first');
-  setPendingFile(files[0]);
-});
-['dragover','drop'].forEach(t=>window.addEventListener(t,e=>{if(hasFiles(e))e.preventDefault()}));
-
-/* custom emojis (type :name: in a message) */
-function saveLocalEmojis(){
-  try{localStorage.setItem('Chat: The Chat-custom-emojis',JSON.stringify(Object.fromEntries(customEmojis)))}catch{}
-}
-async function loadCustomEmojis(){
-  const before=customEmojis.size;
-  try{
-    const saved=JSON.parse(localStorage.getItem('Chat: The Chat-custom-emojis')||'{}');
-    for(const[k,v]of Object.entries(saved))customEmojis.set(k,v);
-  }catch{}
-  if(useEmojiTable){
-    const r=await supabase.from('custom_emojis').select('name,url');
-    if(r.error)useEmojiTable=false;
-    else{
-      for(const row of r.data||[])customEmojis.set(row.name,row.url);
-      saveLocalEmojis();
-    }
-  }
-  return customEmojis.size!==before;
-}
-function appendTextWithEmojis(container,str){
-  const re=/:([a-z0-9_]{1,20}):/g;
-  let last=0,m;
-  while((m=re.exec(str))!==null){
-    const url=customEmojis.get(m[1]);
-    if(!url)continue;
-    if(m.index>last)container.appendChild(document.createTextNode(str.slice(last,m.index)));
-    const img=document.createElement('img');
-    img.src=url;img.alt=`:${m[1]}:`;img.title=`:${m[1]}:`;img.className='custom-emoji';
-    container.appendChild(img);
-    last=re.lastIndex;
-  }
-  if(last<str.length)container.appendChild(document.createTextNode(str.slice(last)));
-}
-function renderCustomEmojiGrid(grid){
-  const add=document.createElement('button');
-  add.type='button';add.textContent='＋ add';add.title='add a custom emoji';add.style.fontSize='12px';
-  add.onclick=addCustomEmoji;
-  grid.appendChild(add);
-  for(const[name,url]of customEmojis){
-    const b=document.createElement('button');
-    b.type='button';b.title=`:${name}:`;
-    const img=document.createElement('img');
-    img.src=url;img.alt=name;img.className='custom-emoji';
-    b.appendChild(img);
-    b.onclick=()=>{
-      const input=el('messageInput');
-      input.setRangeText(`:${name}: `,input.selectionStart,input.selectionEnd,'end');
-      input.focus();
-    };
-    grid.appendChild(b);
-  }
-  if(!customEmojis.size){
-    const n=document.createElement('div');
-    n.style.cssText='grid-column:1/-1;font-size:12px;color:#64748b';
-    n.textContent='no custom emojis yet. add one, then type :name: in a message.';
-    grid.appendChild(n);
-  }
-}
-function addCustomEmoji(){
-  const inp=document.createElement('input');
-  inp.type='file';inp.accept='image/*';
-  inp.onchange=async()=>{
-    const f=inp.files[0];
-    if(!f)return;
-    if(!f.type.startsWith('image/')||f.size>256*1024){toast('image only, under 256 KB');return}
-    const raw=prompt('emoji name (letters and numbers):',f.name.replace(/\.[^.]+$/,''));
-    if(raw===null)return;
-    const name=raw.toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20);
-    if(!name){toast('invalid name');return}
-    if(customEmojis.has(name)){toast('name already taken');return}
-    const ext=(f.name.split('.').pop()||'png').replace(/[^a-z0-9]/gi,'').toLowerCase()||'png';
-    const path=`${session.user.id}/emoji/${name}-${Date.now()}.${ext}`;
-    const up=await supabase.storage.from('nbchat-avatars').upload(path,f,{contentType:f.type,upsert:true});
-    if(up.error){toast(`upload failed: ${up.error.message}`);return}
-    const url=supabase.storage.from('nbchat-avatars').getPublicUrl(path).data.publicUrl;
-    if(useEmojiTable){
-      const ins=await supabase.from('custom_emojis').insert({name,url,created_by:session.user.id});
-      if(ins.error){
-        if(ins.error.code==='23505'){toast('name already taken');return}
-        useEmojiTable=false;
-        toast('saved on this device only (shared table not set up)');
-      }
-    }else toast('saved on this device only');
-    customEmojis.set(name,url);
-    saveLocalEmojis();
-    renderEmojiLibrary('');
-    if(active)loadMessages(false);
-  };
-  inp.click();
-}
-
-/* minigames: /ttt /rps /roll /flip /8ball */
-const GAME_PREFIX='[[game:',MOVE_PREFIX='[[move:';
-const isGameMessage=t=>String(t||'').startsWith(GAME_PREFIX);
-const isMoveMessage=t=>String(t||'').startsWith(MOVE_PREFIX);
-const EIGHT=['yes.','no.','maybe.','ask again later.','definitely.','not a chance.','looks good.','unclear, try again.'];
-const TTT_LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-const RPS_ICON={rock:'✊',paper:'✋',scissors:'✌️'};
-
-async function postChatMessage(text){
-  const r=await supabase.from('messages').insert({chat_id:active.id,sender_id:session.user.id,text});
-  if(r.error){toast(`send failed: ${r.error.message}`);return false}
-  return true;
-}
-async function handleSlashCommand(text){
-  const m=text.match(/^\/(ttt|rps|roll|flip|8ball)\b\s*(.*)$/i);
-  if(!m)return false;
-  if(active.kind==='board'){toast('commands work in chats, not the board');return true}
-  const cmd=m[1].toLowerCase(),arg=m[2].trim();
-  const me=profile?.display_name||'Someone';
-  let out;
-  if(cmd==='ttt')out=`${GAME_PREFIX}ttt]]`;
-  else if(cmd==='rps')out=`${GAME_PREFIX}rps]]`;
-  else if(cmd==='flip')out=`🪙 ${me} flipped ${Math.random()<0.5?'heads':'tails'}`;
-  else if(cmd==='roll'){
-    const n=Math.min(1000,Math.max(2,parseInt(arg,10)||20));
-    out=`🎲 ${me} rolled ${1+Math.floor(Math.random()*n)} (1-${n})`;
-  }else{
-    const answer=EIGHT[Math.floor(Math.random()*EIGHT.length)];
-    out='🎱 '+me+(arg?' asked "'+arg.slice(0,100)+'"':' asked')+': '+answer;
-  }
-  if(await postChatMessage(out)){
-    el('messageInput').value='';
-    await loadMessages(true);
-    scheduleChatRefresh();
-  }
-  return true;
-}
-async function sendMove(gameId,data){
-  if(enforceMyMuteState()){toast('you are muted');return}
-  if(await postChatMessage(`${MOVE_PREFIX}${gameId}:${data}]]`)){
-    await loadMessages(false);
-    scheduleChatRefresh();
-  }
-}
-function collectGameMoves(all){
-  const map=new Map();
-  for(const m of all){
-    if(!isMoveMessage(m.text))continue;
-    const mm=String(m.text).match(/^\[\[move:([^:\]]+):([^\]]*)\]\]$/);
-    if(!mm)continue;
-    if(!map.has(mm[1]))map.set(mm[1],[]);
-    map.get(mm[1]).push({by:m.sender_id,data:mm[2]});
-  }
-  return map;
-}
-function computeTtt(hostId,moves){
-  const board=Array(9).fill(null);
-  let oId=null,turn='X',winner=null,line=null;
-  for(const mv of moves){
-    if(winner)break;
-    const cell=parseInt(mv.data,10);
-    if(!(cell>=0&&cell<=8)||board[cell])continue;
-    let mark;
-    if(turn==='X'){
-      if(mv.by!==hostId)continue;
-      mark='X';
-    }else{
-      if(oId&&mv.by!==oId)continue;
-      if(!oId){if(mv.by===hostId)continue;oId=mv.by}
-      mark='O';
-    }
-    board[cell]=mark;
-    for(const l of TTT_LINES){
-      if(l.every(i=>board[i]===mark)){winner=mark;line=l;break}
-    }
-    turn=turn==='X'?'O':'X';
-  }
-  return{board,oId,turn,winner,line,draw:!winner&&board.every(Boolean)};
-}
-function computeRps(hostId,moves){
-  let h=null,o=null,oId=null;
-  for(const mv of moves){
-    if(!RPS_ICON[mv.data])continue;
-    if(mv.by===hostId){if(!h)h=mv.data}
-    else if(!oId||mv.by===oId){if(!o){o=mv.data;oId=mv.by}}
-  }
-  let result=null;
-  if(h&&o){
-    if(h===o)result='draw';
-    else result=((h==='rock'&&o==='scissors')||(h==='paper'&&o==='rock')||(h==='scissors'&&o==='paper'))?'host':'opp';
-  }
-  return{h,o,oId,result};
-}
-function buildGameArticle(message,gameMoves){
-  const type=String(message.text).slice(GAME_PREFIX.length,-2);
-  const hostId=message.sender_id;
-  const moves=gameMoves.get(String(message.id))||[];
-  const me=session.user.id;
-  const nameOf=id=>id?(profileCache.get(id)?.display_name||'player'):null;
-
-  const article=document.createElement('article');
-  article.className='message';
-  article.dataset.messageId=String(message.id);
-  const avatar=document.createElement('div');
-  setAvatar(avatar,message.profiles,message.profiles?.display_name||'M',{userId:hostId});
-  const content=document.createElement('div');
-  content.className='message-content';
-  const meta=document.createElement('div');
-  meta.className='meta';
-  const who=document.createElement('span');
-  who.className='author-link';
-  who.textContent=message.profiles?.display_name||'Member';
-  applyUsernameStyle(who,hostId,message.profiles);
-  who.onclick=()=>openUserProfile(hostId,message.profiles);
-  const time=document.createElement('time');
-  time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-  meta.append(who,time);
-
-  const card=document.createElement('div');
-  card.className='game-card';
-  const title=document.createElement('div');
-  title.className='game-title';
-  const status=document.createElement('div');
-  status.className='game-status';
-
-  if(type==='ttt'){
-    title.textContent='❌⭕ tic-tac-toe';
-    const g=computeTtt(hostId,moves);
-    const xName=nameOf(hostId),oName=nameOf(g.oId);
-    if(g.winner)status.textContent=(g.winner==='X'?xName:(oName||'player'))+' wins!';
-    else if(g.draw)status.textContent="it's a draw";
-    else if(g.turn==='X')status.textContent=xName+"'s turn (❌)";
-    else status.textContent=oName?oName+"'s turn (⭕)":'waiting for an opponent (⭕)';
-    const grid=document.createElement('div');
-    grid.className='ttt-grid';
-    const over=!!g.winner||g.draw;
-    const myTurn=g.turn==='X'?me===hostId:(g.oId?me===g.oId:me!==hostId);
-    g.board.forEach((v,i)=>{
-      const b=document.createElement('button');
-      b.type='button';
-      b.className='ttt-cell'+(g.line&&g.line.includes(i)?' win':'');
-      b.textContent=v==='X'?'❌':v==='O'?'⭕':'';
-      b.disabled=over||!!v||!myTurn;
-      b.onclick=()=>sendMove(message.id,i);
-      grid.appendChild(b);
-    });
-    card.append(title,status,grid);
-  }else if(type==='rps'){
-    title.textContent='✊✋✌️ rock paper scissors';
-    const g=computeRps(hostId,moves);
-    const hName=nameOf(hostId),oName=nameOf(g.oId)||'opponent';
-    if(g.result){
-      let verdict='draw';
-      if(g.result==='host')verdict=hName+' wins!';
-      else if(g.result==='opp')verdict=oName+' wins!';
-      status.textContent=hName+' '+RPS_ICON[g.h]+' vs '+RPS_ICON[g.o]+' '+oName+' — '+verdict;
-      card.append(title,status);
-    }else{
-      status.textContent=hName+': '+(g.h?'ready':'waiting')+' · '+oName+': '+(g.o?'ready':'waiting');
-      const row=document.createElement('div');
-      row.className='rps-row';
-      const isHost=me===hostId;
-      const mine=isHost?g.h:(g.oId===me?g.o:null);
-      const blocked=!!mine||(!isHost&&!!g.oId&&g.oId!==me);
-      for(const k of ['rock','paper','scissors']){
-        const b=document.createElement('button');
-        b.type='button';b.textContent=RPS_ICON[k];b.title=k;b.disabled=blocked;
-        b.onclick=()=>sendMove(message.id,k);
-        row.appendChild(b);
-      }
-      if(mine){
-        const note=document.createElement('small');
-        note.textContent='you picked '+RPS_ICON[mine];
-        row.appendChild(note);
-      }
-      card.append(title,status,row);
-    }
-  }else{
-    card.textContent='unknown game';
-  }
-
-  content.append(meta,card,buildReactionsBar(message.id));
-  article.append(avatar,content);
-  return article;
-}
-
 
 function setPendingFile(file){
   if(!file)return;
