@@ -113,6 +113,7 @@ button.mini:active:not(:disabled){padding:3px 4px 1px 6px}
 .chat>#messages{grid-column:1;grid-row:3}
 .chat>#groupMembersSidebar{grid-column:2;grid-row:3 / 5}
 .chat>.composer{grid-column:1;grid-row:4}
+.chat.dragging .messages{outline:3px dashed #2b5b8c;outline-offset:-6px}
 
 .header{background:#f7f9fc;border-bottom:2px groove #91a8c1;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .header-title-wrap{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
@@ -464,7 +465,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     <div class="profile">
       <div class="avatar status-online" id="myAvatar">G</div>
       <div class="profile-text"><b id="myName"></b><small id="myStatusLine"></small></div>
-      <button class="mini" id="profileSettings" title="Profile settings">Edit</button>
+      <button class="mini" id="profileSettings" title="edit profile">Edit</button>
       <button class="mini" id="copyId" title="Copy ID">ID</button>
       <button class="mini" id="signOut" title="Sign out">Out</button>
     </div>
@@ -475,15 +476,15 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
       <div class="header-title-wrap">
         <div class="header-group-avatar" id="headerGroupAvatar" hidden></div>
         <div style="min-width:0;flex:1">
-          <h1 id="chatTitle">Welcome to Chat: The Chat</h1>
-          <p id="chatSubtitle">Add a friend or create a group</p>
+          <h1 id="chatTitle">hey, welcome</h1>
+          <p id="chatSubtitle">add a friend or make a group</p>
           <div id="typingIndicator" role="status" aria-live="polite"></div>
         </div>
       </div>
       <div class="header-actions">
         <div class="header-search-wrap" id="messageSearchWrap" hidden>
           <span>🔍</span>
-          <input id="messageSearchInput" type="search" placeholder="Search messages..." aria-label="Search messages">
+          <input id="messageSearchInput" type="search" placeholder="search..." aria-label="Search messages">
           <span class="search-count" id="messageSearchCount"></span>
           <button type="button" class="mini" id="clearSearchBtn" hidden title="Clear search">✕</button>
         </div>
@@ -492,8 +493,8 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         <button id="manageGroupButton" type="button" hidden>Manage Group</button>
         <button id="leaveGroupButton" type="button" hidden>Leave Group</button>
         <button id="boardButton" type="button">Public Board</button>
-        <button id="announcementsToggle" type="button">Announcements</button>
-        <button id="settingsToggle" class="settings-icon" type="button" aria-label="Display and accessibility settings">⚙</button>
+        <button id="announcementsToggle" type="button">News</button>
+        <button id="settingsToggle" class="settings-icon" type="button" aria-label="settings">⚙</button>
       </div>
     </header>
 
@@ -504,7 +505,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     </div>
 
     <div class="messages" id="messages">
-      <div class="empty"><b>Welcome to Chat: The Chat</b>Add a friend using their Chat: The Chat ID, then start a conversation.</div>
+      <div class="empty"><b>hey, welcome</b>open a friend's profile, copy their id, add them.</div>
     </div>
 
     <!-- Classic IRC / AIM Group Member List Sidebar -->
@@ -517,11 +518,11 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
       <div id="mentionMenu" class="mention-menu"></div>
       <div id="muteBanner" class="mute-banner" hidden></div>
       <div id="replyBanner" class="reply-banner" hidden>
-        <span class="reply-banner-text" id="replyBannerText">Replying to...</span>
+        <span class="reply-banner-text" id="replyBannerText">replying to...</span>
         <button id="cancelReplyButton" class="mini" type="button" title="Cancel reply">✕</button>
       </div>
       <div class="input-wrap">
-        <textarea id="messageInput" placeholder="Choose a chat" disabled></textarea>
+        <textarea id="messageInput" placeholder="pick a chat" disabled></textarea>
         <button class="send primary" id="sendButton" disabled>Send</button>
       </div>
       <div class="composer-tools">
@@ -541,44 +542,44 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </main>
 
 <section class="modal open" id="authModal"><div class="card">
-  <h2>Sign in to Chat: The Chat</h2><p>Use a valid email and password.</p>
-  <input id="displayName" maxlength="40" placeholder="Display name (new accounts)">
-  <input id="email" type="email" placeholder="Email address">
-  <input id="password" type="password" placeholder="Password (6+ characters)">
+  <h2>sign in</h2><p>email + password, that's it.</p>
+  <input id="displayName" maxlength="40" placeholder="name (new accounts only)">
+  <input id="email" type="email" placeholder="email">
+  <input id="password" type="password" placeholder="password (6+ chars)">
   <div class="error" id="authError"></div>
   <div class="row-actions">
     <button class="primary" id="signIn" type="button">Sign in</button>
-    <button class="primary" id="signUp" type="button">Create account</button>
+    <button class="primary" id="signUp" type="button">Sign up</button>
   </div>
 </div></section>
 
 <section class="modal" id="contactModal"><div class="card">
-  <h2>Add a friend</h2><p>Enter another user's Chat: The Chat ID to send a friend request.</p>
-  <input id="contactId" placeholder="User UUID"><div class="error" id="contactError"></div>
+  <h2>Add a friend</h2><p>paste their id to send a request.</p>
+  <input id="contactId" placeholder="their id"><div class="error" id="contactError"></div>
   <div class="row-actions"><button class="cancel" data-close="contactModal">Cancel</button><button class="primary" id="saveContact">Send request</button></div>
 </div></section>
 
 <section class="modal" id="groupModal"><div class="card">
-  <h2>Create a group chat</h2>
-  <input id="groupName" maxlength="50" placeholder="Group name">
-  <p>Select one or more friends to add.</p>
+  <h2>make a group</h2>
+  <input id="groupName" maxlength="50" placeholder="group name">
+  <p>pick who's in.</p>
   <div id="contactPicker"></div><div class="error" id="groupError"></div>
   <div class="row-actions"><button class="cancel" data-close="groupModal">Cancel</button><button class="primary" id="createGroup">Create</button></div>
 </div></section>
 
 <section class="modal" id="profileModal"><div class="card">
-  <h2>Profile settings</h2>
-  <label>Username</label>
-  <input id="profileName" maxlength="40" placeholder="Your display name">
+  <h2>your profile</h2>
+  <label>name</label>
+  <input id="profileName" maxlength="40" placeholder="your name">
 
-  <label>Status / Away Message</label>
-  <input id="profileStatusMsg" maxlength="60" placeholder="What are you up to? (e.g., Drinking tea, AFK, Gaming)">
+  <label>status</label>
+  <input id="profileStatusMsg" maxlength="60" placeholder="what's up? (afk, gaming, etc.)">
 
-  <label>Global Username Color</label>
+  <label>name color</label>
   <div class="color-picker-box">
     <div class="color-picker-top">
       <div>
-        <span style="font-size:11px;color:#555;display:block">Live Preview:</span>
+        <span style="font-size:11px;color:#555;display:block">preview:</span>
         <span id="colorPreviewName" class="color-preview-name">Username</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
@@ -588,7 +589,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     </div>
 
     <div class="color-wheel-layout">
-      <div class="wheel-wrap" id="wheelWrap" title="Click or drag on the RGB wheel">
+      <div class="wheel-wrap" id="wheelWrap" title="click or drag">
         <canvas id="rgbWheelCanvas" width="128" height="128"></canvas>
         <div class="wheel-cursor" id="wheelCursor" style="left:64px;top:64px"></div>
       </div>
@@ -607,7 +608,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     <!-- Admin-Exclusive Gradient Name Color Changer -->
     <div class="admin-gradient-box" id="adminGradientSection" hidden>
       <div class="admin-gradient-title">
-        <span>★ Admin Gradient Name Color</span>
+        <span>★ admin gradient</span>
         <label style="font-size:11px;font-weight:normal;display:flex;align-items:center;gap:4px;cursor:pointer">
           <input type="checkbox" id="enableGradientToggle" style="width:auto;height:auto;margin:0"> Enable Gradient
         </label>
@@ -627,18 +628,18 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     </div>
   </div>
 
-  <label>About / Bio</label>
-  <textarea id="profileBio" maxlength="300" placeholder="Tell others a bit about yourself..."></textarea>
-  <label>Profile picture</label>
+  <label>bio</label>
+  <textarea id="profileBio" maxlength="300" placeholder="say something about you..."></textarea>
+  <label>pfp</label>
   <input id="avatarInput" type="file" accept="image/*">
   <div class="error" id="profileError"></div>
-  <div class="row-actions"><button class="cancel" data-close="profileModal">Cancel</button><button class="primary" id="saveProfile">Save profile</button></div>
+  <div class="row-actions"><button class="cancel" data-close="profileModal">Cancel</button><button class="primary" id="saveProfile">Save</button></div>
 </div></section>
 
 <!-- User Profile Viewer Modal -->
 <section class="modal" id="userProfileModal"><div class="card">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <h2>User Profile</h2>
+    <h2>profile</h2>
     <button class="cancel" type="button" data-close="userProfileModal">Close</button>
   </div>
   <div class="user-profile-header">
@@ -655,14 +656,14 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
       <div class="custom-status-line" id="viewProfileStatusMsg" hidden></div>
     </div>
   </div>
-  <label style="font-weight:bold;font-size:11px">About</label>
-  <div class="user-profile-bio" id="viewProfileBio">No bio set.</div>
-  <label style="font-weight:bold;font-size:11px">Chat: The Chat ID</label>
+  <label style="font-weight:bold;font-size:11px">bio</label>
+  <div class="user-profile-bio" id="viewProfileBio">no bio</div>
+  <label style="font-weight:bold;font-size:11px">id</label>
   <div class="user-profile-id" id="viewProfileId"></div>
 
   <!-- Admin Moderation Section (Force Rename & Mute) -->
   <div class="admin-mod-box" id="adminUserModBox" hidden>
-    <div class="admin-mod-title">★ Admin Moderation Controls</div>
+    <div class="admin-mod-title">★ admin stuff</div>
     <div id="adminUserMuteStatus" style="font-size:11px;margin-bottom:8px;color:#7f1d1d"></div>
     <div class="admin-mod-actions" id="adminUserModActions"></div>
   </div>
@@ -672,18 +673,18 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 
 <section class="modal" id="announcementsModal"><div class="card announcement-card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-    <h2>Chat: The Chat announcements</h2><button class="cancel" data-close="announcementsModal">Close</button>
+    <h2>news</h2><button class="cancel" data-close="announcementsModal">Close</button>
   </div>
-  <p>News and updates for the Chat: The Chat community.</p>
+  <p>updates and stuff.</p>
   <div id="announcementAdmin" hidden>
-    <h3 id="announcementFormHeading">Publish an announcement</h3>
+    <h3 id="announcementFormHeading">post an update</h3>
     <form id="announcementForm">
       <input id="announcementTitle" maxlength="120" placeholder="Headline" required>
-      <textarea id="announcementBody" maxlength="10000" placeholder="Write your announcement…" required></textarea>
-      <label><input id="announcementPublished" type="checkbox" checked style="width:auto;height:auto"> Publish now</label>
+      <textarea id="announcementBody" maxlength="10000" placeholder="what's the news…" required></textarea>
+      <label><input id="announcementPublished" type="checkbox" checked style="width:auto;height:auto"> post now</label>
       <div class="row-actions">
         <button type="button" class="cancel" id="cancelAnnouncementEdit" hidden>Cancel edit</button>
-        <button class="primary" id="saveAnnouncement">Save announcement</button>
+        <button class="primary" id="saveAnnouncement">Save</button>
       </div>
     </form><hr>
   </div>
@@ -692,19 +693,19 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <section class="modal" id="adminPanelModal"><div class="card admin-panel-card">
-  <div class="admin-panel-heading"><h2>Chat: The Chat Admin Panel</h2><button class="cancel" data-close="adminPanelModal">Close</button></div>
+  <div class="admin-panel-heading"><h2>admin panel</h2><button class="cancel" data-close="adminPanelModal">Close</button></div>
   <iframe id="adminPanelFrame" class="admin-panel-frame" title="Chat: The Chat admin panel" src="about:blank"></iframe>
 </div></section>
 
 <section class="modal" id="settingsModal"><div class="card settings-card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-    <h2>Display & accessibility</h2><button class="cancel" type="button" data-close="settingsModal">Close</button>
+    <h2>settings</h2><button class="cancel" type="button" data-close="settingsModal">Close</button>
   </div>
-  <p>These preferences are saved on this device.</p>
-  <div class="setting-row"><div><label for="themeSetting">Color theme</label><p class="setting-help">Light, dark, or follow your device.</p></div>
-    <select id="themeSetting"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Device setting</option></select>
+  <p>saved on this device.</p>
+  <div class="setting-row"><div><label for="themeSetting">Color theme</label><p class="setting-help">light, dark, or auto.</p></div>
+    <select id="themeSetting"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Auto</option></select>
   </div>
-  <div class="setting-row"><div><label for="textSetting">Text size</label><p class="setting-help">Increase text size.</p></div>
+  <div class="setting-row"><div><label for="textSetting">Text size</label><p class="setting-help">bigger text.</p></div>
     <select id="textSetting"><option value="normal">Normal</option><option value="large">Larger</option></select>
   </div>
   <div class="setting-row"><div><label for="contrastSetting">High contrast</label></div><input id="contrastSetting" type="checkbox"></div>
@@ -741,6 +742,20 @@ let canOpenAdminPanel=false,canManageGroups=false;
 let pinnedChatIds=new Set();
 let viewedProfileUserId=null;
 let showMembersSidebar=true;
+let messageLimit=50,boardLimit=50,scrollAnchor=null;
+function makeLoadOlderBtn(box,onMore){
+  const b=document.createElement('button');
+  b.type='button';b.className='mini';b.textContent='load older';
+  b.style.cssText='display:block;margin:0 auto 10px';
+  b.onclick=()=>{b.disabled=true;scrollAnchor={h:box.scrollHeight,t:box.scrollTop};onMore()};
+  return b;
+}
+function applyScrollAnchor(box){
+  if(!scrollAnchor)return false;
+  box.scrollTop=box.scrollHeight-scrollAnchor.h+scrollAnchor.t;
+  scrollAnchor=null;
+  return true;
+}
 
 // Group Avatar & Custom WOTD Cache
 const groupAvatarCache=new Map();
@@ -931,7 +946,7 @@ function updateCozyBanner(){
     editBtn.hidden=false;
     editBtn.onclick=async()=>{
       const current=getRoomWotd(active.id);
-      const wordInput=prompt('Set Word of the Day for this room (leave blank to reset to daily word):',current.word||'');
+      const wordInput=prompt('new word of the day? (blank = daily word)',current.word||'');
       if(wordInput===null)return;
       const cleanWord=wordInput.trim();
       if(!cleanWord){
@@ -940,10 +955,10 @@ function updateCozyBanner(){
         await moderationChannel?.send({
           type:'broadcast',event:'wotd-update',payload:{room_id:active.id,wotd:null}
         });
-        toast('Reset to daily Word of the Day.');
+        toast('back to the daily word.');
         return;
       }
-      const defInput=prompt(`Definition or note for "${cleanWord}":`,current.def||'');
+      const defInput=prompt(`what does "${cleanWord}" mean?`,current.def||'');
       if(defInput===null)return;
       const nextWotd={word:cleanWord.slice(0,40),pos:'',def:defInput.trim().slice(0,160)};
       saveRoomWotd(active.id,nextWotd);
@@ -951,7 +966,7 @@ function updateCozyBanner(){
       await moderationChannel?.send({
         type:'broadcast',event:'wotd-update',payload:{room_id:active.id,wotd:nextWotd}
       });
-      toast('Updated Word of the Day!');
+      toast('word updated!');
     };
   }
 }
@@ -1249,7 +1264,7 @@ function enforceMyMuteState(){
 
   if(expiry>Date.now()){
     banner.hidden=false;
-    banner.textContent=`You are muted by an admin (${formatRemainingMute(expiry)} remaining). You cannot send messages right now.`;
+    banner.textContent=`you're muted (${formatRemainingMute(expiry)} left), can't send rn.`;
     if(active){
       input.disabled=true;
       sendBtn.disabled=true;
@@ -1753,7 +1768,7 @@ function setReplyTarget(message,senderName,cleanBody){
     senderName:senderName||'Member',
     text:cleanBody||message.attachment_name||'Attachment'
   };
-  el('replyBannerText').textContent=`Replying to ${replyingTo.senderName}: ${replyingTo.text.slice(0,60)}`;
+  el('replyBannerText').textContent=`replying to ${replyingTo.senderName}: ${replyingTo.text.slice(0,60)}`;
   el('replyBanner').hidden=false;
   el('messageInput').focus();
 }
@@ -1766,7 +1781,7 @@ function clearReplyTarget(){
 async function saveEditedMessage(message,parsed,newBody){
   const trimmed=newBody.trim();
   if(!trimmed){
-    toast('Message cannot be empty. Use Unsend to remove it.');
+    toast('can\'t be empty, use Unsend instead.');
     return;
   }
   if(trimmed===parsed.body){
@@ -1780,7 +1795,7 @@ async function saveEditedMessage(message,parsed,newBody){
     .eq('id',message.id)
     .eq('sender_id',session.user.id);
   if(res.error){
-    toast(`Could not edit message: ${res.error.message}`);
+    toast(`edit failed: ${res.error.message}`);
     return;
   }
   editingMessageId=null;
@@ -1788,7 +1803,7 @@ async function saveEditedMessage(message,parsed,newBody){
 }
 
 async function unsendMessage(message,senderName){
-  if(!confirm('Unsend this message? Everyone in the chat will see that you unsent it.'))return;
+  if(!confirm('unsend this? everyone will see you did.'))return;
   const actorName=profile?.display_name||senderName||'Someone';
   const payload=`${UNSENT_PREFIX}${actorName}]]`;
   const res=await supabase.from('messages')
@@ -1801,7 +1816,7 @@ async function unsendMessage(message,senderName){
     .eq('id',message.id)
     .eq('sender_id',session.user.id);
   if(res.error){
-    toast(`Could not unsend message: ${res.error.message}`);
+    toast(`unsend failed: ${res.error.message}`);
     return;
   }
   if(editingMessageId===String(message.id))editingMessageId=null;
@@ -2018,7 +2033,7 @@ function savePinnedChats(){
     localStorage.setItem(`Chat: The Chat-pinned-chats:${session.user.id}`,JSON.stringify([...pinnedChatIds]));
   }catch(error){
     console.warn('Could not save pinned chats:',error);
-    toast('Could not save starred chats on this device.');
+    toast('couldn\'t save stars here.');
   }
 }
 function sortChatsList(list){
@@ -2036,7 +2051,7 @@ function toggleChatPin(chatId){
   savePinnedChats();
   chats=sortChatsList(chats);
   renderChats();
-  toast(nowStarred?'Starred chat — pinned to the top!':'Unstarred chat.');
+  toast(nowStarred?'starred, pinned up top':'unstarred');
 }
 function scheduleChatRefresh(){
   clearTimeout(chatRefreshTimer);
@@ -2150,13 +2165,13 @@ async function openUserProfile(userId,fallbackPerson=null){
       }else{
         statusLineEl.hidden=true;
       }
-      el('viewProfileBio').textContent=person.bio||'No bio set.';
+      el('viewProfileBio').textContent=person.bio||'no bio';
       setAvatar(el('viewProfileAvatar'),person,person.display_name||'G',{userId,clickable:false});
       renderUserProfileActions(userId,person);
       renderAdminModerationControls(userId,person);
     }
   }else if(viewedProfileUserId===userId){
-    el('viewProfileBio').textContent=person.bio||localBio||'No bio set.';
+    el('viewProfileBio').textContent=person.bio||localBio||'no bio';
   }
 }
 
@@ -2178,8 +2193,8 @@ function renderAdminModerationControls(userId,person){
   modBox.hidden=false;
   modActions.replaceChildren();
   muteStatus.textContent=isMuted
-    ?`Currently muted (${formatRemainingMute(expiry)} remaining).`
-    :'User is currently unmuted.';
+    ?`muted (${formatRemainingMute(expiry)} left).`
+    :'not muted.';
 
   const renameBtn=document.createElement('button');
   renameBtn.type='button';
@@ -2187,11 +2202,11 @@ function renderAdminModerationControls(userId,person){
   renameBtn.textContent='Force Rename';
   renameBtn.onclick=async()=>{
     const currentName=person.display_name||'Member';
-    const nextName=prompt(`Enter new forced display name for ${currentName} (1–40 chars):`,currentName);
+    const nextName=prompt(`new name for ${currentName} (1–40 chars):`,currentName);
     if(nextName===null)return;
     const cleanName=nextName.trim();
     if(!cleanName||cleanName.length>40){
-      toast('Display name must be 1–40 characters.');
+      toast('name needs 1–40 chars.');
       return;
     }
     renameBtn.disabled=true;
@@ -2212,7 +2227,7 @@ function renderAdminModerationControls(userId,person){
     }
 
     if(updateErr){
-      toast(`Force rename failed: ${updateErr}`);
+      toast(`rename failed: ${updateErr}`);
       renameBtn.disabled=false;
       return;
     }
@@ -2227,7 +2242,7 @@ function renderAdminModerationControls(userId,person){
       payload:{user_id:userId,display_name:cleanName}
     });
 
-    toast(`Renamed user to "${cleanName}"`);
+    toast(`renamed to "${cleanName}"`);
     await loadContacts();
     await loadChats();
     if(active)await loadMessages(false);
@@ -2254,20 +2269,20 @@ function renderAdminModerationControls(userId,person){
 
       const updatedPerson={...person,muted_until:null};
       profileCache.set(userId,updatedPerson);
-      toast(`${person.display_name||'User'} has been unmuted.`);
+      toast(`unmuted ${person.display_name||'user'}.`);
       renderAdminModerationControls(userId,updatedPerson);
       return;
     }
 
     const choice=prompt(
       `Mute ${person.display_name||'this user'} for how long?\n`+
-      `1. 10 minutes\n2. 1 hour\n3. 24 hours\n4. 7 days\n\nEnter 1, 2, 3, or 4:`
+      `1. 10 minutes\n2. 1 hour\n3. 24 hours\n4. 7 days\n\npick 1-4:`
     );
     if(choice===null)return;
     const durations={'1':10*60*1000,'2':60*60*1000,'3':24*60*60*1000,'4':7*24*60*60*1000};
     const ms=durations[choice.trim()];
     if(!ms){
-      toast('Choose 1, 2, 3, or 4.');
+      toast('pick 1-4.');
       return;
     }
 
@@ -2286,7 +2301,7 @@ function renderAdminModerationControls(userId,person){
 
     const updatedPerson={...person,muted_until:untilIso};
     profileCache.set(userId,updatedPerson);
-    toast(`Muted ${person.display_name||'user'} for ${formatRemainingMute(untilMs)}.`);
+    toast(`muted ${person.display_name||'user'} for ${formatRemainingMute(untilMs)}.`);
     renderAdminModerationControls(userId,updatedPerson);
   };
   modActions.appendChild(muteBtn);
@@ -2304,7 +2319,7 @@ function renderUserProfileActions(userId,person){
   copyBtn.onclick=async()=>{
     try{
       await navigator.clipboard.writeText(userId);
-      toast('User ID copied');
+      toast('id copied');
     }catch{
       prompt('Copy User ID:',userId);
     }
@@ -2315,7 +2330,7 @@ function renderUserProfileActions(userId,person){
     const editBtn=document.createElement('button');
     editBtn.type='button';
     editBtn.className='primary';
-    editBtn.textContent='Edit My Profile';
+    editBtn.textContent='Edit Profile';
     editBtn.onclick=()=>{
       closeModal('userProfileModal');
       el('profileSettings').click();
@@ -2334,7 +2349,7 @@ function renderUserProfileActions(userId,person){
     unfriendBtn.className='cancel';
     unfriendBtn.textContent='Remove Friend';
     unfriendBtn.onclick=async()=>{
-      if(!confirm(`Remove ${person?.display_name||'this user'} from your friends?`))return;
+      if(!confirm(`unfriend ${person?.display_name||'this user'}?`))return;
       unfriendBtn.disabled=true;
       await removeFriend(userId);
       renderUserProfileActions(userId,person);
@@ -2344,7 +2359,7 @@ function renderUserProfileActions(userId,person){
     const acceptBtn=document.createElement('button');
     acceptBtn.type='button';
     acceptBtn.className='primary';
-    acceptBtn.textContent='Accept Friend Request';
+    acceptBtn.textContent='Accept';
     acceptBtn.onclick=async()=>{
       acceptBtn.disabled=true;
       await acceptFriendRequest(userId);
@@ -2355,7 +2370,7 @@ function renderUserProfileActions(userId,person){
     const cancelBtn=document.createElement('button');
     cancelBtn.type='button';
     cancelBtn.className='cancel';
-    cancelBtn.textContent='Cancel Friend Request';
+    cancelBtn.textContent='Cancel Request';
     cancelBtn.onclick=async()=>{
       cancelBtn.disabled=true;
       await cancelOutgoingFriendRequest(userId);
@@ -2379,7 +2394,7 @@ function renderUserProfileActions(userId,person){
   const dmBtn=document.createElement('button');
   dmBtn.type='button';
   dmBtn.className='primary';
-  dmBtn.textContent='💬 Direct Message';
+  dmBtn.textContent='💬 DM';
   dmBtn.onclick=async()=>{
     dmBtn.disabled=true;
     dmBtn.textContent='Opening chat...';
@@ -2393,9 +2408,9 @@ function renderUserProfileActions(userId,person){
       closeModal('userProfileModal');
       if(!enforceMyMuteState())el('messageInput').focus();
     }catch(err){
-      toast(err?.message||'Could not start direct message.');
+      toast(err?.message||'couldn\'t open dm.');
       dmBtn.disabled=false;
-      dmBtn.textContent='💬 Direct Message';
+      dmBtn.textContent='💬 DM';
     }
   };
   actions.appendChild(dmBtn);
@@ -2505,9 +2520,9 @@ function listen(){
     .on('broadcast',{event:'friend-sync'},({payload})=>{
       if(payload?.target_id===session.user.id||payload?.from_id===session.user.id){
         if(payload?.event_type==='request'&&payload?.target_id===session.user.id){
-          toast('You received a new friend request!');
+          toast('new friend request!');
         }else if(payload?.event_type==='accepted'&&payload?.target_id===session.user.id){
-          toast('Your friend request was accepted!');
+          toast('they accepted!');
         }
         loadContacts();
       }
@@ -2534,7 +2549,7 @@ function listen(){
       if(payload.user_id===session.user.id){
         profile={...profile,display_name:payload.display_name};
         el('myName').textContent=payload.display_name;
-        toast(`An admin changed your display name to "${payload.display_name}".`);
+        toast(`an admin renamed you to "${payload.display_name}".`);
       }
       renderChats();
       renderContacts();
@@ -2551,8 +2566,8 @@ function listen(){
       if(payload.user_id===session.user.id){
         profile={...profile,muted_until:until?new Date(until).toISOString():null};
         enforceMyMuteState();
-        if(until>Date.now())toast(`You have been muted by an admin (${formatRemainingMute(until)}).`);
-        else toast('You have been unmuted by an admin.');
+        if(until>Date.now())toast(`you got muted (${formatRemainingMute(until)}).`);
+        else toast('you got unmuted.');
       }
       if(viewedProfileUserId===payload.user_id&&el('userProfileModal').classList.contains('open')){
         renderAdminModerationControls(payload.user_id,profileCache.get(payload.user_id)||{id:payload.user_id});
@@ -2569,7 +2584,7 @@ function listen(){
       if(active?.kind==='direct'){
         const other=active.chat_members?.find(m=>m.user_id!==session.user.id);
         if(other?.user_id===payload.user_id){
-          el('chatSubtitle').textContent=payload.status_message||'Direct message';
+          el('chatSubtitle').textContent=payload.status_message||'dm';
           updateCozyBanner();
         }
       }
@@ -2852,7 +2867,7 @@ function renderChats(){
     pinButton.type='button';
     pinButton.className='chat-pin';
     pinButton.textContent=isStarred?'★':'☆';
-    pinButton.title=isStarred?'Unstar conversation':'Star conversation (pin to top)';
+    pinButton.title=isStarred?'unstar':'star it (pins to top)';
     pinButton.setAttribute('aria-label',pinButton.title);
     pinButton.setAttribute('aria-pressed',String(isStarred));
     pinButton.onclick=event=>{
@@ -2868,12 +2883,12 @@ function renderChats(){
 /* --- Mutual Friends & Friend Requests System --- */
 async function sendFriendRequest(targetUserId){
   if(!targetUserId||targetUserId===session.user.id){
-    toast("Enter another user's UUID.");
+    toast('paste someone else\'s id.');
     return false;
   }
   const person=await supabase.from('profiles').select('id').eq('id',targetUserId).maybeSingle();
   if(person.error||!person.data){
-    toast('No Chat: The Chat account found for that ID.');
+    toast('no one with that id.');
     return false;
   }
   const result=await supabase.from('contacts').upsert(
@@ -2890,7 +2905,7 @@ async function sendFriendRequest(targetUserId){
     payload:{from_id:session.user.id,target_id:targetUserId,event_type:'request'}
   });
   await loadContacts();
-  toast('Friend request sent!');
+  toast('request sent!');
   return true;
 }
 
@@ -2909,7 +2924,7 @@ async function acceptFriendRequest(requesterId){
     payload:{from_id:session.user.id,target_id:requesterId,event_type:'accepted'}
   });
   await loadContacts();
-  toast('Friend request accepted!');
+  toast('added!');
 }
 
 async function declineFriendRequest(requesterId){
@@ -2927,7 +2942,7 @@ async function declineFriendRequest(requesterId){
     payload:{from_id:session.user.id,target_id:requesterId,event_type:'declined'}
   });
   await loadContacts();
-  toast('Friend request declined.');
+  toast('declined.');
 }
 
 async function cancelOutgoingFriendRequest(targetId){
@@ -2945,7 +2960,7 @@ async function cancelOutgoingFriendRequest(targetId){
     payload:{from_id:session.user.id,target_id:targetId,event_type:'cancelled'}
   });
   await loadContacts();
-  toast('Friend request cancelled.');
+  toast('request canceled.');
 }
 
 async function removeFriend(friendId){
@@ -2963,7 +2978,7 @@ async function removeFriend(friendId){
     payload:{from_id:session.user.id,target_id:friendId,event_type:'removed'}
   });
   await loadContacts();
-  toast('Friend removed.');
+  toast('removed.');
 }
 
 async function loadContacts(){
@@ -3043,13 +3058,13 @@ function renderContacts(){
       const yesBtn=document.createElement('button');
       yesBtn.className='mini primary';
       yesBtn.textContent='✓';
-      yesBtn.title='Accept friend request';
+      yesBtn.title='accept';
       yesBtn.onclick=()=>acceptFriendRequest(person.id);
 
       const noBtn=document.createElement('button');
       noBtn.className='mini';
       noBtn.textContent='✕';
-      noBtn.title='Decline friend request';
+      noBtn.title='decline';
       noBtn.onclick=()=>declineFriendRequest(person.id);
 
       row.append(avatar,nameWrap,yesBtn,noBtn);
@@ -3138,7 +3153,7 @@ function renderContacts(){
       const cancelBtn=document.createElement('button');
       cancelBtn.className='mini';
       cancelBtn.textContent='Cancel';
-      cancelBtn.title='Cancel pending request';
+      cancelBtn.title='cancel';
       cancelBtn.onclick=()=>cancelOutgoingFriendRequest(person.id);
 
       row.append(avatar,nameSpan,cancelBtn);
@@ -3153,7 +3168,7 @@ function renderContacts(){
 async function openDirect(person){
   if(!person?.id||!session)return;
   if(person.id===session.user.id){
-    toast('You cannot start a direct message with yourself.');
+    toast('you can\'t dm yourself lol');
     return;
   }
 
@@ -3201,7 +3216,7 @@ async function openDirect(person){
   await selectChat(chat);
 }
 function setComposerMode(boardMode){
-  el('messageInput').placeholder=boardMode?'Write a text-only public message…':'Message (type @ to mention)';
+  el('messageInput').placeholder=boardMode?'say something to everyone…':'message (@ to tag)';
   el('attachButton').hidden=boardMode;
   el('emojiToggle').hidden=boardMode;
   el('fileName').hidden=boardMode;
@@ -3253,15 +3268,16 @@ function resetToWelcome(){
   el('manageGroupButton').hidden=true;
   el('leaveGroupButton').hidden=true;
   el('typingIndicator').textContent='';
-  el('chatTitle').textContent='Welcome to Chat: The Chat';
-  el('chatSubtitle').textContent='Add a friend or create a group';
+  el('chatTitle').textContent='hey, welcome';
+  el('chatSubtitle').textContent='add a friend or make a group';
   el('messageInput').value='';
   el('messageInput').disabled=true;
   el('sendButton').disabled=true;
   setComposerMode(false);
-  el('messages').innerHTML='<div class="empty"><b>Welcome to Chat: The Chat</b>Select a chat or create a group.</div>';
+  el('messages').innerHTML='<div class="empty"><b>hey, welcome</b>pick a chat or make a group.</div>';
 }
 async function selectChat(chat){
+  messageLimit=50;
   active=chats.find(item=>item.id===chat.id)||chat;
   const chatId=active.id;
   editingMessageId=null;
@@ -3281,7 +3297,7 @@ async function selectChat(chat){
   }else{
     const other=active.chat_members?.find(m=>m.user_id!==session.user.id);
     const otherStatus=other?.user_id?getStoredStatusMessage(other.user_id,other.profiles):'';
-    el('chatSubtitle').textContent=otherStatus||'Direct message';
+    el('chatSubtitle').textContent=otherStatus||'dm';
   }
   el('messageInput').disabled=false;
   el('sendButton').disabled=false;
@@ -3344,6 +3360,7 @@ async function selectChat(chat){
   },1000);
 }
 async function selectBoard(){
+  boardLimit=50;
   active={id:BOARD_ID,kind:'board',name:'Public Board'};
   editingMessageId=null;
   openReactionPickerFor=null;
@@ -3354,7 +3371,7 @@ async function selectBoard(){
   updateCozyBanner();
   renderChats();
   el('chatTitle').textContent='Public Board';
-  el('chatSubtitle').textContent='Shared text-only chat for everyone';
+  el('chatSubtitle').textContent='text only, everyone can see';
   el('typingIndicator').textContent='';
   el('manageGroupButton').hidden=true;
   el('leaveGroupButton').hidden=true;
@@ -3382,13 +3399,15 @@ async function loadBoard(forceScrollBottom=false){
 
     const result=await supabase.from('public_board_posts')
       .select('id,user_id,body,created_at')
-      .order('created_at',{ascending:false}).limit(500);
+      .order('created_at',{ascending:false}).limit(boardLimit+1);
     if(result.error){
-      toast(`Could not load the public board: ${result.error.message}`);
+      toast(`board won't load: ${result.error.message}`);
       return;
     }
 
-    let posts=(result.data||[]).reverse();
+    const fetchedPosts=result.data||[];
+    const hasMore=fetchedPosts.length>boardLimit;
+    let posts=fetchedPosts.slice(0,boardLimit).reverse();
     const ids=[...new Set(posts.map(post=>post.user_id).filter(Boolean))];
     let peopleById=new Map();
     if(ids.length){
@@ -3418,12 +3437,13 @@ async function loadBoard(forceScrollBottom=false){
     }
 
     const frag=document.createDocumentFragment();
+    if(hasMore&&!q)frag.appendChild(makeLoadOlderBtn(box,()=>{boardLimit+=50;loadBoard(false)}));
     if(!posts.length){
       const empty=document.createElement('div');
       empty.className='empty';
       const heading=document.createElement('b');
-      heading.textContent=q?'No matching posts':'Public Board';
-      empty.append(heading,document.createTextNode(q?'Try a different search keyword.':'No posts yet. Start the conversation.'));
+      heading.textContent=q?'nothing found':'Public Board';
+      empty.append(heading,document.createTextNode(q?'try something else.':'nothing yet, post something.'));
       frag.appendChild(empty);
     }
 
@@ -3495,7 +3515,7 @@ async function loadBoard(forceScrollBottom=false){
           unsendBtn.className='mini';
           unsendBtn.textContent='Unsend';
           unsendBtn.onclick=async()=>{
-            if(!confirm('Unsend this post?'))return;
+            if(!confirm('unsend this?'))return;
             const actorName=profile?.display_name||'Someone';
             const res=await supabase.from('public_board_posts')
               .update({body:`${UNSENT_PREFIX}${actorName}]]`})
@@ -3518,8 +3538,10 @@ async function loadBoard(forceScrollBottom=false){
     }
 
     box.replaceChildren(frag);
-    if(wasNearBottom)box.scrollTop=box.scrollHeight;
-    else box.scrollTop=prevScrollTop;
+    if(!applyScrollAnchor(box)){
+      if(wasNearBottom)box.scrollTop=box.scrollHeight;
+      else box.scrollTop=prevScrollTop;
+    }
   }finally{
     isLoadingBoard=false;
     if(reloadBoardQueued){
@@ -3574,7 +3596,7 @@ function scrollToMessage(messageId){
   }
   const target=document.querySelector(`.message[data-message-id="${CSS.escape(String(messageId))}"]`);
   if(!target){
-    toast('Original message not found.');
+    toast('can\'t find that message.');
     return;
   }
   target.scrollIntoView({behavior:'smooth',block:'center'});
@@ -3602,10 +3624,12 @@ async function loadMessages(forceScrollBottom=false){
     const prevScrollTop=box.scrollTop;
 
     const result=await supabase.from('messages').select('*')
-      .eq('chat_id',chatId).order('created_at',{ascending:true});
+      .eq('chat_id',chatId).order('created_at',{ascending:false}).limit(messageLimit+1);
     if(result.error){toast(result.error.message);return}
 
-    const rows=result.data||[];
+    const fetched=result.data||[];
+    const hasMore=fetched.length>messageLimit;
+    const rows=fetched.slice(0,messageLimit).reverse();
     const senderIds=[...new Set(rows.map(message=>message.sender_id).filter(Boolean))];
     let peopleById=new Map();
     if(senderIds.length){
@@ -3652,12 +3676,13 @@ async function loadMessages(forceScrollBottom=false){
 
     const frag=document.createDocumentFragment();
 
+    if(hasMore&&!q)frag.appendChild(makeLoadOlderBtn(box,()=>{messageLimit+=50;loadMessages(false)}));
     if(!messages.length){
       const empty=document.createElement('div');
       empty.className='empty';
       const heading=document.createElement('b');
-      heading.textContent=q?'No matching messages':chatLabel(active);
-      empty.append(heading,document.createTextNode(q?'Try searching for a different keyword or username.':'No messages yet. Send the first message.'));
+      heading.textContent=q?'nothing found':chatLabel(active);
+      empty.append(heading,document.createTextNode(q?'try something else.':'nothing yet, say hi.'));
       frag.appendChild(empty);
     }
 
@@ -3701,7 +3726,7 @@ async function loadMessages(forceScrollBottom=false){
       if(parsed.reply){
         const quote=document.createElement('div');
         quote.className='reply-quote';
-        quote.title='Jump to replied message';
+        quote.title='jump to it';
         const qAuthor=document.createElement('b');
         qAuthor.textContent=`↳ ${parsed.reply.author}:`;
         const qSnippet=document.createElement('span');
@@ -3857,7 +3882,7 @@ async function loadMessages(forceScrollBottom=false){
     }
 
     box.replaceChildren(frag);
-    if(!editingMessageId){
+    if(!applyScrollAnchor(box)&&!editingMessageId){
       if(wasNearBottom)box.scrollTop=box.scrollHeight;
       else box.scrollTop=prevScrollTop;
     }
@@ -3873,7 +3898,7 @@ async function loadMessages(forceScrollBottom=false){
 async function send(){
   if(!active)return;
   if(enforceMyMuteState()){
-    toast('You are currently muted and cannot send messages.');
+    toast('you\'re muted, can\'t send.');
     return;
   }
 
@@ -3885,8 +3910,8 @@ async function send(){
 
   try{
     if(active.kind==='board'){
-      if(!rawText){toast('The Public Board only accepts text posts.');return}
-      if(rawText.length>2000){toast('Board posts are limited to 2,000 characters.');return}
+      if(!rawText){toast('board is text only.');return}
+      if(rawText.length>2000){toast('board posts max 2,000 chars.');return}
 
       const result=await supabase.from('public_board_posts')
         .insert({user_id:session.user.id,body:rawText});
@@ -3948,7 +3973,7 @@ async function send(){
     await loadMessages(true);
     scheduleChatRefresh();
   }catch(error){
-    toast(`Could not send: ${error.message}`);
+    toast(`send failed: ${error.message}`);
   }finally{
     if(!enforceMyMuteState())el('sendButton').disabled=false;
   }
@@ -4089,7 +4114,7 @@ el('fileInput').onchange=()=>{
   const file=el('fileInput').files[0];
   if(!file)return;
   if(file.size>20*1024*1024){
-    toast('Maximum attachment size is 20 MB');
+    toast('max 20 MB');
     el('fileInput').value='';
     return;
   }
@@ -4105,12 +4130,47 @@ el('clearFileButton').onclick=()=>{
 };
 el('boardButton').onclick=selectBoard;
 
+function setPendingFile(file){
+  if(!file)return;
+  if(!active){toast('open a chat first');return}
+  if(active.kind==='board'){toast('board is text only');return}
+  if(file.size>20*1024*1024){toast('max 20 MB');return}
+  pendingFile=file;
+  el('fileName').textContent=file.name;
+  el('clearFileButton').hidden=false;
+  el('messageInput').focus();
+}
+el('messageInput').addEventListener('paste',e=>{
+  if(e.clipboardData.getData('text/plain'))return;
+  const item=[...(e.clipboardData?.items||[])].find(i=>i.kind==='file');
+  const f=item?.getAsFile();
+  if(!f)return;
+  e.preventDefault();
+  const ext=(f.type.split('/')[1]||'png').replace(/[^a-z0-9]/gi,'');
+  const generic=f.type.startsWith('image/')&&(!f.name||/^image\./i.test(f.name));
+  setPendingFile(generic?new File([f],`pasted-${Date.now()}.${ext}`,{type:f.type}):f);
+});
+const chatPane=document.querySelector('.chat');
+let dragDepth=0;
+const hasFiles=e=>!!e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+chatPane.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth++;chatPane.classList.add('dragging')});
+chatPane.addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault()});
+chatPane.addEventListener('dragleave',()=>{dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)chatPane.classList.remove('dragging')});
+chatPane.addEventListener('drop',e=>{
+  if(!hasFiles(e))return;
+  e.preventDefault();dragDepth=0;chatPane.classList.remove('dragging');
+  const files=e.dataTransfer.files;
+  if(files.length>1)toast('one file at a time, took the first');
+  setPendingFile(files[0]);
+});
+['dragover','drop'].forEach(t=>window.addEventListener(t,e=>{if(hasFiles(e))e.preventDefault()}));
+
 el('signIn').onclick=async()=>{
   showError('authError','');
   const email=el('email').value.trim();
   const password=el('password').value;
   if(!email||!password){
-    showError('authError','Enter your email address and password.');
+    showError('authError','need email + password.');
     return;
   }
 
@@ -4124,7 +4184,7 @@ el('signIn').onclick=async()=>{
     session=result.data.session;
     if(session)await enterApp();
   }catch(error){
-    showError('authError',error.message||'Sign-in failed. Please try again.');
+    showError('authError',error.message||'didn\'t work, try again.');
   }finally{
     el('signIn').disabled=false;
   }
@@ -4135,7 +4195,7 @@ el('signUp').onclick=async()=>{
   const email=el('email').value.trim();
   const password=el('password').value;
   if(!email||password.length<6){
-    showError('authError','Enter a valid email and password of at least 6 characters.');
+    showError('authError','need a real email + 6+ char password.');
     return;
   }
 
@@ -4151,13 +4211,13 @@ el('signUp').onclick=async()=>{
       return;
     }
     if(!result.data.session){
-      showError('authError','Account created. Check your email to confirm it.');
+      showError('authError','done! check your email to confirm.');
       return;
     }
     session=result.data.session;
     await enterApp();
   }catch(error){
-    showError('authError',error.message||'Account creation failed. Please try again.');
+    showError('authError',error.message||'didn\'t work, try again.');
   }finally{
     el('signUp').disabled=false;
   }
@@ -4177,12 +4237,12 @@ el('saveContact').onclick=async()=>{
   const id=el('contactId').value.trim();
   showError('contactError','');
   if(!id||id===session.user.id){
-    showError('contactError',"Enter another user's UUID.");
+    showError('contactError','paste someone else\'s id.');
     return;
   }
   const ok=await sendFriendRequest(id);
   if(ok)closeModal('contactModal');
-  else showError('contactError','Could not send friend request. Check the User UUID.');
+  else showError('contactError','didn\'t work, check the id.');
 };
 
 el('newGroup').onclick=async()=>{
@@ -4194,7 +4254,7 @@ el('newGroup').onclick=async()=>{
 
   if(!contacts.length){
     const message=document.createElement('p');
-    message.textContent='No friends yet. Add friends first, then create a group.';
+    message.textContent='no friends yet, add some first.';
     picker.appendChild(message);
   }else{
     contacts.forEach(person=>{
@@ -4214,11 +4274,11 @@ el('createGroup').onclick=async()=>{
   const name=el('groupName').value.trim();
   const selected=[...el('contactPicker').querySelectorAll('input:checked')].map(input=>input.value);
   if(!name){
-    showError('groupError','Enter a group name.');
+    showError('groupError','name the group.');
     return;
   }
   if(!selected.length){
-    showError('groupError','Select at least one friend.');
+    showError('groupError','pick at least one friend.');
     return;
   }
 
@@ -4238,7 +4298,7 @@ el('createGroup').onclick=async()=>{
     members.map(user_id=>({chat_id:created.data.id,user_id}))
   );
   if(inserted.error){
-    showError('groupError',`Group created but member setup failed: ${inserted.error.message}`);
+    showError('groupError',`group made but adding people failed: ${inserted.error.message}`);
     return;
   }
   closeModal('groupModal');
@@ -4254,22 +4314,22 @@ el('groupIconInput').onchange=async()=>{
 
   const isLeader=active.created_by===session.user.id;
   if(!isLeader&&!canManageGroups){
-    toast('Only the group leader or an admin can change the group icon.');
+    toast('only the leader or an admin can do that.');
     return;
   }
   if(!file.type.startsWith('image/')||file.size>5*1024*1024){
-    toast('Choose an image no larger than 5 MB.');
+    toast('image only, 5 MB max.');
     return;
   }
 
-  toast('Uploading group icon...');
+  toast('uploading icon...');
   const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
   const path=`${session.user.id}/groups/${active.id}/${crypto.randomUUID()}.${ext}`;
   const upload=await supabase.storage.from('nbchat-avatars').upload(path,file,{
     contentType:file.type,upsert:true
   });
   if(upload.error){
-    toast(`Group icon upload failed: ${upload.error.message}`);
+    toast(`icon upload failed: ${upload.error.message}`);
     return;
   }
 
@@ -4291,31 +4351,31 @@ el('groupIconInput').onchange=async()=>{
   chats=chats.map(c=>c.id===active.id?{...c,avatar_url:publicUrl}:c);
   renderHeaderGroupAvatar(active);
   renderChats();
-  toast('Group icon updated!');
+  toast('icon updated!');
 };
 
 async function manageActiveGroup(){
   if(!active||active.kind!=='group'){
-    toast('Open a group chat to manage it.');
+    toast('open a group first.');
     return;
   }
 
   const isLeader=active.created_by===session.user.id;
   const isAdmin=canManageGroups;
   if(!isLeader&&!isAdmin){
-    toast('Only the group leader or an admin can manage this group.');
+    toast('only the leader or an admin can do that.');
     return;
   }
 
   const useAdminRpc=!isLeader&&isAdmin;
   const action=prompt(
-    'Group management:\n' +
-    '1. Add a friend\n' +
-    '2. Remove a member\n' +
-    '3. Transfer leadership\n' +
-    '4. Change group name\n' +
-    '5. Change group icon\n\n' +
-    'Enter 1, 2, 3, 4, or 5:'
+    'group stuff:\n' +
+    '1. add friend\n' +
+    '2. kick someone\n' +
+    '3. pass leader\n' +
+    '4. rename\n' +
+    '5. change icon\n\n' +
+    'pick 1-5:'
   );
   if(action===null)return;
 
@@ -4323,17 +4383,17 @@ async function manageActiveGroup(){
     await loadContacts();
     const available=contacts.filter(person=>!(active.member_ids||[]).includes(person.id));
     if(!available.length){
-      toast('No friends are available to add.');
+      toast('no friends to add.');
       return;
     }
     const options=available.map((person,index)=>
       `${index+1}. ${person.nickname||person.display_name}`
     ).join('\n');
-    const answer=prompt(`Choose a friend number:\n\n${options}`);
+    const answer=prompt(`pick a friend #:\n\n${options}`);
     if(answer===null)return;
     const person=available[Number(answer.trim())-1];
     if(!person){
-      toast('Choose a valid friend number.');
+      toast('not a valid number.');
       return;
     }
 
@@ -4351,21 +4411,21 @@ async function manageActiveGroup(){
       toast(result.error.message);
       return;
     }
-    toast(`${person.display_name} added to the group.`);
+    toast(`added ${person.display_name}.`);
   }else if(action==='2'){
     const members=(active.chat_members||[]).filter(member=>member.user_id!==active.created_by);
     if(!members.length){
-      toast('There are no members to remove.');
+      toast('nobody to kick.');
       return;
     }
     const options=members.map((member,index)=>
       `${index+1}. ${member.profiles?.display_name||member.user_id}`
     ).join('\n');
-    const answer=prompt(`Choose a member number to remove:\n\n${options}`);
+    const answer=prompt(`pick who to kick:\n\n${options}`);
     if(answer===null)return;
     const member=members[Number(answer.trim())-1];
     if(!member){
-      toast('Choose a valid member number.');
+      toast('not a valid number.');
       return;
     }
 
@@ -4383,21 +4443,21 @@ async function manageActiveGroup(){
       toast(result.error.message);
       return;
     }
-    toast('Member removed.');
+    toast('kicked.');
   }else if(action==='3'){
     const candidates=(active.chat_members||[]).filter(member=>member.user_id!==active.created_by);
     if(!candidates.length){
-      toast('There are no other members to become leader.');
+      toast('no one else to lead.');
       return;
     }
     const options=candidates.map((member,index)=>
       `${index+1}. ${member.profiles?.display_name||member.user_id}`
     ).join('\n');
-    const answer=prompt(`Choose the new leader:\n\n${options}`);
+    const answer=prompt(`pick the new leader:\n\n${options}`);
     if(answer===null)return;
     const member=candidates[Number(answer.trim())-1];
     if(!member){
-      toast('Choose a valid member number.');
+      toast('not a valid number.');
       return;
     }
 
@@ -4415,13 +4475,13 @@ async function manageActiveGroup(){
       toast(result.error.message);
       return;
     }
-    toast('Leadership transferred.');
+    toast('leader changed.');
   }else if(action==='4'){
-    const nextName=prompt('Enter new group name (1–50 characters):',active.name||'');
+    const nextName=prompt('new group name (1–50 chars):',active.name||'');
     if(nextName===null)return;
     const cleanName=nextName.trim();
     if(!cleanName||cleanName.length>50){
-      toast('Group name must be 1–50 characters.');
+      toast('name needs 1–50 chars.');
       return;
     }
 
@@ -4432,7 +4492,7 @@ async function manageActiveGroup(){
       .maybeSingle();
 
     if(res.error){
-      toast(`Could not rename group: ${res.error.message}`);
+      toast(`rename failed: ${res.error.message}`);
       return;
     }
     if(!res.data){
@@ -4451,12 +4511,12 @@ async function manageActiveGroup(){
       event:'group-update',
       payload:{chat_id:active.id,name:cleanName}
     });
-    toast(`Group renamed to "${cleanName}"`);
+    toast(`renamed to "${cleanName}"`);
   }else if(action==='5'){
     el('groupIconInput').click();
     return;
   }else{
-    toast('Choose 1, 2, 3, 4, or 5.');
+    toast('pick 1-5.');
     return;
   }
 
@@ -4469,16 +4529,16 @@ el('manageGroupButton').onclick=manageActiveGroup;
 
 el('leaveGroupButton').onclick=async()=>{
   if(!active||active.kind!=='group')return;
-  if(!confirm('Leave this group? If you are the leader, leadership will transfer to another member.'))return;
+  if(!confirm('leave? if you lead, someone else takes over.'))return;
 
   const result=await supabase.rpc('nbchat_leave_group',{target_chat_id:active.id});
   if(result.error){
-    toast(`Could not leave group: ${result.error.message}`);
+    toast(`couldn't leave: ${result.error.message}`);
     return;
   }
   resetToWelcome();
   await loadChats();
-  toast('You left the group.');
+  toast('you left.');
 };
 
 el('profileSettings').onclick=()=>{
@@ -4498,7 +4558,7 @@ el('saveProfile').onclick=async()=>{
   const bio=el('profileBio').value.trim();
   const chosenStyle=buildCurrentStyleString();
   if(!name||name.length>40){
-    showError('profileError','Username must be 1–40 characters.');
+    showError('profileError','name needs 1–40 chars.');
     return;
   }
 
@@ -4512,7 +4572,7 @@ el('saveProfile').onclick=async()=>{
 
     if(file){
       if(!file.type.startsWith('image/')||file.size>5*1024*1024){
-        showError('profileError','Choose an image no larger than 5 MB.');
+        showError('profileError','image only, 5 MB max.');
         return;
       }
       const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
@@ -4521,7 +4581,7 @@ el('saveProfile').onclick=async()=>{
         contentType:file.type,upsert:true
       });
       if(upload.error){
-        showError('profileError','Avatar upload failed: '+upload.error.message);
+        showError('profileError','pfp upload failed: '+upload.error.message);
         return;
       }
       avatarUrl=supabase.storage.from('nbchat-avatars').getPublicUrl(path).data.publicUrl;
@@ -4585,20 +4645,20 @@ el('saveProfile').onclick=async()=>{
     await loadContacts();
     await loadChats();
     if(active)await loadMessages(false);
-    toast('Profile saved');
+    toast('saved!');
   }catch(err){
-    showError('profileError',err.message||'Failed to save profile.');
+    showError('profileError',err.message||'didn\'t save, try again.');
   }finally{
     saveBtn.disabled=false;
-    saveBtn.textContent='Save profile';
+    saveBtn.textContent='Save';
   }
 };
 el('copyId').onclick=async()=>{
   try{
     await navigator.clipboard.writeText(session.user.id);
-    toast('Your Chat: The Chat ID was copied');
+    toast('id copied');
   }catch{
-    prompt('Copy your Chat: The Chat ID:',session.user.id);
+    prompt('copy your id:',session.user.id);
   }
 };
 document.querySelectorAll('[data-close]').forEach(button=>{
@@ -4607,12 +4667,12 @@ document.querySelectorAll('[data-close]').forEach(button=>{
 
 function setAnnouncementEditMode(item=null){
   editingAnnouncementId=item?.id||null;
-  el('announcementFormHeading').textContent=item?'Edit announcement':'Publish an announcement';
+  el('announcementFormHeading').textContent=item?'edit update':'post an update';
   el('announcementTitle').value=item?.title||'';
   el('announcementBody').value=item?.body||'';
   el('announcementPublished').checked=item?!!item.published:true;
   el('cancelAnnouncementEdit').hidden=!item;
-  el('saveAnnouncement').textContent=item?'Save changes':'Save announcement';
+  el('saveAnnouncement').textContent=item?'Save changes':'Save';
 }
 async function loadAnnouncements(){
   const list=el('announcementList');
@@ -4626,11 +4686,11 @@ async function loadAnnouncements(){
 
   const result=await query;
   if(result.error){
-    el('announcementStatus').textContent=`Could not load announcements: ${result.error.message}`;
+    el('announcementStatus').textContent=`couldn't load news: ${result.error.message}`;
     return;
   }
 
-  el('announcementStatus').textContent=result.data?.length?'':'No announcements have been published yet.';
+  el('announcementStatus').textContent=result.data?.length?'':'no news yet.';
   for(const item of result.data||[]){
     const card=document.createElement('article');
     card.className='announcement-item';
@@ -4670,7 +4730,7 @@ async function loadAnnouncements(){
       remove.type='button';
       remove.textContent='Delete';
       remove.onclick=async()=>{
-        if(!confirm('Delete this announcement?'))return;
+        if(!confirm('delete this?'))return;
         const result=await supabase.from('nbchat_announcements').delete().eq('id',item.id);
         if(result.error)el('announcementStatus').textContent=result.error.message;
         else await loadAnnouncements();
@@ -4703,7 +4763,7 @@ el('announcementsToggle').onclick=async()=>{
 el('announcementForm').onsubmit=async event=>{
   event.preventDefault();
   if(!canManageAnnouncements){
-    el('announcementStatus').textContent='You are not authorized to manage announcements.';
+    el('announcementStatus').textContent='admins only.';
     return;
   }
 
@@ -4726,14 +4786,14 @@ el('announcementForm').onsubmit=async event=>{
   }
 
   setAnnouncementEditMode();
-  el('announcementStatus').textContent='Announcement saved.';
+  el('announcementStatus').textContent='saved!';
   await loadAnnouncements();
 };
 el('cancelAnnouncementEdit').onclick=()=>setAnnouncementEditMode();
 
 el('adminPanelToggle').onclick=()=>{
   if(!canOpenAdminPanel){
-    toast('Admin access required');
+    toast('admins only.');
     return;
   }
   el('adminPanelFrame').src='admin-panel.html?v=0.4.2&embedded=1';
@@ -4839,8 +4899,8 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
       if(session?.user?.id!==nextSession.user.id)return;
       enterApp().catch(error=>{
         console.error('Chat: The Chat enterApp error:',error);
-        toast(`Unable to open app: ${error.message}`);
-        showError('authError',`Unable to open app: ${error.message}`);
+        toast(`couldn't open app: ${error.message}`);
+        showError('authError',`couldn't open app: ${error.message}`);
       });
     },0);
   }
