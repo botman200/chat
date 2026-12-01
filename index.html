@@ -4736,7 +4736,7 @@ el('adminPanelToggle').onclick=()=>{
     toast('Admin access required');
     return;
   }
-  el('adminPanelFrame').src='admin-panel.html?embedded=1';
+  el('adminPanelFrame').src='admin-panel.html?v=0.4.2&embedded=1';
   openModal('adminPanelModal');
 };
 el('adminPanelModal').addEventListener('close',()=>{
