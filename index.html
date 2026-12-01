@@ -285,7 +285,8 @@ let session=null,profile=null,contacts=[],chats=[],active=null;
 let chatsChannel=null,messagesChannel=null,pinsChannel=null,typingChannel=null,boardChannel=null;
 let chatActivityChannel=null,chatRefreshTimer=null;
 let typingTimer=null,typingExpiryTimer=null,lastTypingSent=0,pendingFile=null;
-let enteringPromise=null,canManageAnnouncements=false,editingAnnouncementId=null,canOpenAdminPanel=false;
+let enteringPromise=null,canManageAnnouncements=false,editingAnnouncementId=null;
+let canOpenAdminPanel=false,canManageGroups=false;
 let pinnedChatIds=new Set();
 const typingUsers=new Map();
 const emojis=['😀','😂','😍','🥳','😎','😭','👍','👎','❤️','🔥','🎉','🙏','😊','🤔','👋','💯'];
@@ -355,7 +356,8 @@ function setAvatar(node,person,name='N'){
     const img=document.createElement('img');img.className='avatar';img.alt='';img.src=person.avatar_url;
     node.appendChild(img);
   }else{
-    node.className='avatar';node.textContent=name?.[0]?.toUpperCase()||'N';
+    node.className='avatar';
+    node.textContent=name?.[0]?.toUpperCase()||'N';
   }
 }
 async function loadProfile(){
@@ -374,11 +376,19 @@ async function loadProfile(){
 }
 async function checkAdminPanelAccess(){
   canOpenAdminPanel=false;
+  canManageGroups=false;
   el('adminPanelToggle').hidden=true;
-  const result=await supabase.rpc('has_nbchat_permission',{required_permission:'manage_announcements'});
-  if(result.error){console.warn('Admin permission check failed:',result.error.message);return}
+  const result=await supabase.rpc('has_nbchat_permission',{
+    required_permission:'manage_announcements'
+  });
+  if(result.error){
+    console.warn('Admin permission check failed:',result.error.message);
+    return;
+  }
   canOpenAdminPanel=!!result.data;
+  canManageGroups=!!result.data;
   el('adminPanelToggle').hidden=!canOpenAdminPanel;
+  updateGroupControls();
 }
 function listen(){
   chatsChannel?.unsubscribe();
@@ -406,7 +416,6 @@ function listen(){
 }
 async function loadChats(){
   if(!session)return;
-
   const memberships=await supabase.from('chat_members')
     .select('chat_id').eq('user_id',session.user.id);
   if(memberships.error){toast(memberships.error.message);return}
@@ -447,10 +456,7 @@ async function loadChats(){
       .eq('chat_id',chat.id)
       .order('created_at',{ascending:false})
       .limit(1);
-    return {
-      chatId:chat.id,
-      timestamp:latest.data?.[0]?.created_at||chat.created_at||''
-    };
+    return {chatId:chat.id,timestamp:latest.data?.[0]?.created_at||chat.created_at||''};
   }));
   const activityById=new Map(activity.map(item=>[item.chatId,item.timestamp]));
 
@@ -466,8 +472,12 @@ async function loadChats(){
   renderChats();
   if(active?.kind==='group'){
     const refreshed=chats.find(chat=>chat.id===active.id);
-    if(refreshed){active=refreshed;updateGroupControls()}
-    else resetToWelcome();
+    if(refreshed){
+      active=refreshed;
+      updateGroupControls();
+    }else{
+      resetToWelcome();
+    }
   }
 }
 function chatLabel(chat){
@@ -527,9 +537,7 @@ async function loadContacts(){
   }
 
   contacts=rows.map(row=>({
-    ...(byId.get(row.contact_id)||{}),
-    id:row.contact_id,
-    nickname:row.nickname
+    ...(byId.get(row.contact_id)||{}),id:row.contact_id,nickname:row.nickname
   })).filter(person=>person.display_name);
   renderContacts();
   renderChats();
@@ -583,7 +591,6 @@ async function openDirect(person){
       }).select().single();
       if(created.error){toast(created.error.message);return}
       chat=created.data;
-
       const joined=await supabase.from('chat_members').insert(
         pair.map(user_id=>({chat_id:chat.id,user_id}))
       );
@@ -607,9 +614,12 @@ function setComposerMode(boardMode){
   }
 }
 function updateGroupControls(){
-  const member=active?.kind==='group'&&(active.member_ids||[]).includes(session.user.id);
-  el('manageGroupButton').hidden=!(member&&active.created_by===session.user.id);
-  el('leaveGroupButton').hidden=!member;
+  const isGroup=active?.kind==='group';
+  const isMember=isGroup&&(active.member_ids||[]).includes(session?.user?.id);
+  const isLeader=isGroup&&active.created_by===session?.user?.id;
+  el('manageGroupButton').hidden=!(isMember&&(isLeader||canManageGroups));
+  el('manageGroupButton').textContent=canManageGroups&&!isLeader?'Admin: Manage Group':'Manage Group';
+  el('leaveGroupButton').hidden=!isMember;
 }
 function renderTypingIndicator(){
   const names=[...typingUsers.values()].map(item=>item.name||'Someone');
@@ -1136,10 +1146,19 @@ el('createGroup').onclick=async()=>{
 };
 
 async function manageActiveGroup(){
-  if(!active||active.kind!=='group'||active.created_by!==session.user.id){
-    toast('Only the group leader can manage this group.');
+  if(!active||active.kind!=='group'){
+    toast('Open a group chat to manage it.');
     return;
   }
+
+  const isLeader=active.created_by===session.user.id;
+  const isAdmin=canManageGroups;
+  if(!isLeader&&!isAdmin){
+    toast('Only the group leader or an admin can manage this group.');
+    return;
+  }
+
+  const useAdminRpc=!isLeader&&isAdmin;
   const action=prompt(
     'Group management:\n1. Add a contact\n2. Remove a member\n3. Transfer leadership\n\nEnter 1, 2, or 3:'
   );
@@ -1162,9 +1181,17 @@ async function manageActiveGroup(){
       toast('Choose a valid contact number.');
       return;
     }
-    const result=await supabase.rpc('nbchat_add_group_member',{
-      target_chat_id:active.id,target_user_id:person.id
-    });
+
+    const result=useAdminRpc
+      ?await supabase.rpc('nbchat_admin_manage_group',{
+          target_chat_id:active.id,
+          operation:'add',
+          target_user_id:person.id
+        })
+      :await supabase.rpc('nbchat_add_group_member',{
+          target_chat_id:active.id,
+          target_user_id:person.id
+        });
     if(result.error){
       toast(result.error.message);
       return;
@@ -1186,16 +1213,24 @@ async function manageActiveGroup(){
       toast('Choose a valid member number.');
       return;
     }
-    const result=await supabase.rpc('nbchat_remove_group_member',{
-      target_chat_id:active.id,target_user_id:member.user_id
-    });
+
+    const result=useAdminRpc
+      ?await supabase.rpc('nbchat_admin_manage_group',{
+          target_chat_id:active.id,
+          operation:'remove',
+          target_user_id:member.user_id
+        })
+      :await supabase.rpc('nbchat_remove_group_member',{
+          target_chat_id:active.id,
+          target_user_id:member.user_id
+        });
     if(result.error){
       toast(result.error.message);
       return;
     }
     toast('Member removed.');
   }else if(action==='3'){
-    const candidates=(active.chat_members||[]).filter(member=>member.user_id!==session.user.id);
+    const candidates=(active.chat_members||[]).filter(member=>member.user_id!==active.created_by);
     if(!candidates.length){
       toast('There are no other members to become leader.');
       return;
@@ -1210,9 +1245,17 @@ async function manageActiveGroup(){
       toast('Choose a valid member number.');
       return;
     }
-    const result=await supabase.rpc('nbchat_transfer_group_leadership',{
-      target_chat_id:active.id,target_user_id:member.user_id
-    });
+
+    const result=useAdminRpc
+      ?await supabase.rpc('nbchat_admin_manage_group',{
+          target_chat_id:active.id,
+          operation:'transfer',
+          target_user_id:member.user_id
+        })
+      :await supabase.rpc('nbchat_transfer_group_leadership',{
+          target_chat_id:active.id,
+          target_user_id:member.user_id
+        });
     if(result.error){
       toast(result.error.message);
       return;
@@ -1503,6 +1546,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
   if(!nextSession){
     session=null;
     canOpenAdminPanel=false;
+    canManageGroups=false;
     pinnedChatIds=new Set();
     el('adminPanelToggle').hidden=true;
 
@@ -1520,7 +1564,6 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
   }
 
   session=nextSession;
-
   if(event==='SIGNED_IN'||event==='INITIAL_SESSION'){
     setTimeout(()=>{
       if(session?.user?.id!==nextSession.user.id)return;
