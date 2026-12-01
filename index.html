@@ -63,11 +63,18 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .message.flash-highlight{background:#dbeafe}
 .message .avatar{width:34px;height:34px}
 .message-content{min-width:0;flex:1}
-.meta{font-weight:bold;color:#036;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.meta{font-weight:bold;color:#036;margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .meta .author-link{cursor:pointer}
 .meta .author-link:hover{text-decoration:underline}
 .meta time{font-weight:normal;color:#777;font-size:10px}
+.edited-tag{font-weight:normal;color:#64748b;font-size:10px;font-style:italic}
 .bubble{white-space:pre-wrap;overflow-wrap:anywhere}
+.unsent-bubble{font-style:italic;color:#64748b;padding:2px 0}
+
+/* Inline Message Editor */
+.inline-edit-box{margin-top:4px}
+.inline-edit-box textarea{width:100%;min-height:48px;border:1px solid #7f9db9;padding:5px;background:#fff;resize:vertical}
+.inline-edit-actions{display:flex;gap:5px;margin-top:4px}
 
 /* Custom Username Colors & Admin Gradient Text */
 .gradient-username{background-clip:text;-webkit-background-clip:text;color:transparent !important;-webkit-text-fill-color:transparent;font-weight:bold}
@@ -90,6 +97,16 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .gradient-stop-btn{flex:1;padding:5px;border:1px solid #7f9db9;background:#eef4fb;font-size:11px;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:6px}
 .gradient-stop-btn.active{border:2px solid #036;background:#dbe7f5}
 .stop-swatch{width:14px;height:14px;border:1px solid #333;display:inline-block}
+
+/* Admin Moderation Controls & Mute Banner */
+.admin-mod-box{margin-top:12px;padding:10px;border:1px solid #dc2626;background:#fef2f2}
+.admin-mod-title{font-weight:bold;color:#991b1b;font-size:11px;margin-bottom:8px;text-transform:uppercase}
+.admin-mod-actions{display:flex;gap:6px;flex-wrap:wrap}
+.btn-danger{background:#dc2626 !important;color:#fff !important;border:1px solid #991b1b !important}
+.btn-danger:hover{background:#b91c1c !important}
+.mute-badge{display:inline-block;background:#fef2f2;color:#b91c1c;border:1px solid #f87171;font-size:10px;font-weight:bold;padding:2px 6px;margin-left:6px}
+.mute-banner{background:#fef2f2;border:1px solid #dc2626;border-bottom:0;color:#991b1b;padding:5px 8px;font-size:11px;font-weight:bold}
+.mute-banner[hidden]{display:none}
 
 /* Quoted Replies & Mentions */
 .reply-quote{display:flex;align-items:center;gap:6px;background:#f1f5f9;border-left:3px solid #31557a;padding:3px 7px;margin-bottom:5px;font-size:11px;color:#475569;cursor:pointer;max-width:100%}
@@ -175,7 +192,7 @@ body[data-theme="dark"]{background:#141a22;color:#e8edf5}
 body[data-theme="dark"] .sidebar,body[data-theme="dark"] .composer{background:#202a36;border-color:#536477}
 body[data-theme="dark"] .brand,body[data-theme="dark"] .card h2,body[data-theme="dark"] .empty b,body[data-theme="dark"] .announcement-item h3,body[data-theme="dark"] .meta,body[data-theme="dark"] #typingIndicator,body[data-theme="dark"] .admin-gradient-title{color:#a9d2ff}
 body[data-theme="dark"] .header,body[data-theme="dark"] .profile,body[data-theme="dark"] .card,body[data-theme="dark"] .announcement-item{background:#202a36;color:#e8edf5;border-color:#536477}
-body[data-theme="dark"] .messages,body[data-theme="dark"] .list,body[data-theme="dark"] .item,body[data-theme="dark"] .input-wrap textarea,body[data-theme="dark"] .emoji-panel,body[data-theme="dark"] .emoji-panel button,body[data-theme="dark"] .user-profile-bio,body[data-theme="dark"] .mention-menu,body[data-theme="dark"] .mention-item,body[data-theme="dark"] .color-picker-box{background:#111820;color:#e8edf5;border-color:#344252}
+body[data-theme="dark"] .messages,body[data-theme="dark"] .list,body[data-theme="dark"] .item,body[data-theme="dark"] .input-wrap textarea,body[data-theme="dark"] .emoji-panel,body[data-theme="dark"] .emoji-panel button,body[data-theme="dark"] .user-profile-bio,body[data-theme="dark"] .mention-menu,body[data-theme="dark"] .mention-item,body[data-theme="dark"] .color-picker-box,body[data-theme="dark"] .inline-edit-box textarea{background:#111820;color:#e8edf5;border-color:#344252}
 body[data-theme="dark"] .item{border-color:#344252}
 body[data-theme="dark"] .item:hover,body[data-theme="dark"] .item.active,body[data-theme="dark"] .mention-item:hover,body[data-theme="dark"] .mention-item.selected{background:#29394b}
 body[data-theme="dark"] .label{background:#344a63}
@@ -187,6 +204,8 @@ body[data-theme="dark"] button{background:#29394b;color:#f2f6fb;border-color:#71
 body[data-theme="dark"] button.primary{background:#205b91}
 body[data-theme="dark"] .gradient-stop-btn{background:#18222f;border-color:#536477}
 body[data-theme="dark"] .gradient-stop-btn.active{background:#29394b;border-color:#a9d2ff}
+body[data-theme="dark"] .admin-mod-box,body[data-theme="dark"] .mute-banner{background:#3b1818;border-color:#ef4444;color:#fecaca}
+body[data-theme="dark"] .admin-mod-title{color:#fca5a5}
 body[data-theme="dark"] .pinbar{background:#51451d;color:#fff1b8;border-color:#ad9442}
 body[data-theme="dark"] .version-badge{background:#202a36;color:#d7e1ed;border-color:#536477}
 body[data-theme="dark"] .toast{background:#343016;color:#fff1b8;border-color:#ad9442}
@@ -256,10 +275,11 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     </header>
     <div id="pinnedBar" class="pinbar" hidden></div>
     <div class="messages" id="messages">
-      <div class="empty"><b>Welcome to Chat: The Chat</b>add a contact using their ID, then start a convo</div>
+      <div class="empty"><b>Welcome to Chat: The Chat</b>Add a contact using their Chat: The Chat ID, then start a conversation.</div>
     </div>
     <footer class="composer">
       <div id="mentionMenu" class="mention-menu"></div>
+      <div id="muteBanner" class="mute-banner" hidden></div>
       <div id="replyBanner" class="reply-banner" hidden>
         <span class="reply-banner-text" id="replyBannerText">Replying to...</span>
         <button id="cancelReplyButton" class="mini" type="button" title="Cancel reply">✕</button>
@@ -381,7 +401,10 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   <div class="user-profile-header">
     <div class="avatar" id="viewProfileAvatar">G</div>
     <div style="min-width:0;flex:1">
-      <h3 id="viewProfileName" style="margin:0 0 6px;color:#036">User</h3>
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:6px">
+        <h3 id="viewProfileName" style="margin:0;color:#036">User</h3>
+        <span class="mute-badge" id="viewProfileMuteBadge" hidden>MUTED</span>
+      </div>
       <span class="status-pill" id="viewProfileStatus">
         <span class="status-dot offline" id="viewProfileStatusDot"></span>
         <span id="viewProfileStatusText">Offline</span>
@@ -392,6 +415,14 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   <div class="user-profile-bio" id="viewProfileBio">No bio set.</div>
   <label style="font-weight:bold;font-size:11px">Chat: The Chat ID</label>
   <div class="user-profile-id" id="viewProfileId"></div>
+
+  <!-- Admin Moderation Section (Force Rename & Mute) -->
+  <div class="admin-mod-box" id="adminUserModBox" hidden>
+    <div class="admin-mod-title">★ Admin Moderation Controls</div>
+    <div id="adminUserMuteStatus" style="font-size:11px;margin-bottom:8px;color:#7f1d1d"></div>
+    <div class="admin-mod-actions" id="adminUserModActions"></div>
+  </div>
+
   <div class="row-actions" id="viewProfileActions"></div>
 </div></section>
 
@@ -437,7 +468,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.3.1</div>
+<div class="version-badge">v0.3.2</div>
 
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.46.1';
@@ -458,7 +489,7 @@ const openModal=id=>el(id).classList.add('open');
 const closeModal=id=>el(id).classList.remove('open');
 
 let session=null,profile=null,contacts=[],chats=[],active=null;
-let chatsChannel=null,messagesChannel=null,pinsChannel=null,typingChannel=null,boardChannel=null,presenceChannel=null;
+let chatsChannel=null,messagesChannel=null,pinsChannel=null,typingChannel=null,boardChannel=null,presenceChannel=null,moderationChannel=null;
 let chatActivityChannel=null,chatRefreshTimer=null;
 let typingTimer=null,typingExpiryTimer=null,lastTypingSent=0,pendingFile=null;
 let enteringPromise=null,canManageAnnouncements=false,editingAnnouncementId=null;
@@ -466,8 +497,9 @@ let canOpenAdminPanel=false,canManageGroups=false;
 let pinnedChatIds=new Set();
 let viewedProfileUserId=null;
 
-// Reply & Mention State
+// Reply, Edit & Mention State
 let replyingTo=null;
+let editingMessageId=null;
 let mentionCandidates=[];
 let selectedMentionIndex=0;
 let mentionTriggerStart=-1;
@@ -475,6 +507,10 @@ let mentionTriggerStart=-1;
 // Unread Message Counts
 let unreadCounts=new Map();
 let lastReadTimestamps=new Map();
+
+// Mute State (userId -> expiry timestamp ms)
+const mutedUsersMap=new Map();
+let muteCheckInterval=null;
 
 // Global Username Color & Admin Gradient State
 let colorPickerState={
@@ -485,7 +521,7 @@ let colorPickerState={
   angle:90,
   isCustom:false
 };
-const nameStylesCache=new Map(); // userId -> styleString
+const nameStylesCache=new Map();
 
 const typingUsers=new Map();
 const userStatuses=new Map();
@@ -494,6 +530,77 @@ const profileCache=new Map();
 const emojis=['😀','😂','😍','🥳','😎','😭','👍','👎','❤️','🔥','🎉','🙏','😊','🤔','👋','💯'];
 const BOARD_ID='nbchat-public-board';
 const BOARD_TOPIC='nbchat-public-board-live';
+
+/* --- Mute & Moderation Helpers --- */
+function loadLocalMutes(){
+  try{
+    const raw=JSON.parse(localStorage.getItem('Chat: The Chat-muted-users')||'{}');
+    const now=Date.now();
+    for(const[uid,until]of Object.entries(raw)){
+      const ts=Number(until);
+      if(ts>now)mutedUsersMap.set(uid,ts);
+    }
+  }catch{}
+}
+function saveLocalMutes(){
+  try{
+    const obj={};
+    const now=Date.now();
+    for(const[uid,until]of mutedUsersMap.entries()){
+      if(until>now)obj[uid]=until;
+    }
+    localStorage.setItem('Chat: The Chat-muted-users',JSON.stringify(obj));
+  }catch{}
+}
+function getMuteExpiry(userId,personObj=null){
+  let expiry=mutedUsersMap.get(userId)||0;
+  if(personObj?.muted_until){
+    const dbTs=new Date(personObj.muted_until).getTime();
+    if(dbTs>expiry){
+      expiry=dbTs;
+      mutedUsersMap.set(userId,dbTs);
+    }
+  }
+  if(expiry&&expiry<=Date.now()){
+    mutedUsersMap.delete(userId);
+    saveLocalMutes();
+    return 0;
+  }
+  return expiry;
+}
+function formatRemainingMute(expiry){
+  const diff=Math.max(0,expiry-Date.now());
+  const mins=Math.ceil(diff/60000);
+  if(mins<60)return `${mins}m`;
+  const hrs=Math.floor(mins/60);
+  const rem=mins%60;
+  return rem?`${hrs}h ${rem}m`:`${hrs}h`;
+}
+function enforceMyMuteState(){
+  if(!session)return false;
+  const expiry=getMuteExpiry(session.user.id,profile);
+  const banner=el('muteBanner');
+  const input=el('messageInput');
+  const sendBtn=el('sendButton');
+
+  if(expiry>Date.now()){
+    banner.hidden=false;
+    banner.textContent=`You are muted by an admin (${formatRemainingMute(expiry)} remaining). You cannot send messages right now.`;
+    if(active){
+      input.disabled=true;
+      sendBtn.disabled=true;
+    }
+    return true;
+  }else{
+    banner.hidden=true;
+    banner.textContent='';
+    if(active){
+      input.disabled=false;
+      sendBtn.disabled=false;
+    }
+    return false;
+  }
+}
 
 /* --- Color Conversion & Username Styling Engine --- */
 function hsvToHex(h,s,v){
@@ -611,7 +718,6 @@ function syncColorPickerUI(){
   el('satVal').textContent=`${activeObj.s}%`;
   el('briVal').textContent=`${activeObj.v}%`;
 
-  // Position wheel cursor
   const r=64;
   const rad=(activeObj.h*Math.PI)/180;
   const dist=(activeObj.s/100)*r;
@@ -788,29 +894,46 @@ function formatUnreadCount(count){
   return count>99?'99+':String(count);
 }
 
-/* --- Reply Encoding / Decoding --- */
+/* --- Reply, Edit & Unsend Encoding / Decoding --- */
 const REPLY_PREFIX='[[reply:';
-function encodeMessagePayload(text,replyObj){
-  if(!replyObj)return text;
+const UNSENT_PREFIX='[[unsent:';
+const EDITED_SUFFIX=' [[edited]]';
+
+function encodeMessagePayload(text,replyObj,isEdited=false){
+  let result=text;
+  if(isEdited&&!result.endsWith(EDITED_SUFFIX)){
+    result+=EDITED_SUFFIX;
+  }
+  if(!replyObj)return result;
   const meta=JSON.stringify({
     id:replyObj.id,
     author:String(replyObj.senderName||'Member').slice(0,40),
     snippet:String(replyObj.text||'Attachment').replace(/\s+/g,' ').trim().slice(0,90)
   });
-  return `${REPLY_PREFIX}${meta}]]\n${text}`;
+  return `${REPLY_PREFIX}${meta}]]\n${result}`;
 }
 function parseMessagePayload(rawText){
-  const str=String(rawText||'');
+  let str=String(rawText||'');
+  if(str.startsWith(UNSENT_PREFIX)&&str.endsWith(']]')){
+    const user=str.slice(UNSENT_PREFIX.length,-2)||'Someone';
+    return{reply:null,body:`${user} unsent a message`,unsent:true,edited:false};
+  }
+  let reply=null;
   if(str.startsWith(REPLY_PREFIX)){
     const endIdx=str.indexOf(']]\n');
     if(endIdx!==-1){
       try{
-        const meta=JSON.parse(str.slice(REPLY_PREFIX.length,endIdx));
-        return{reply:meta,body:str.slice(endIdx+3)};
+        reply=JSON.parse(str.slice(REPLY_PREFIX.length,endIdx));
+        str=str.slice(endIdx+3);
       }catch{}
     }
   }
-  return{reply:null,body:str};
+  let edited=false;
+  if(str.endsWith(EDITED_SUFFIX)){
+    edited=true;
+    str=str.slice(0,-EDITED_SUFFIX.length);
+  }
+  return{reply,body:str,unsent:false,edited};
 }
 function setReplyTarget(message,senderName,cleanBody){
   replyingTo={
@@ -826,6 +949,52 @@ function clearReplyTarget(){
   replyingTo=null;
   el('replyBanner').hidden=true;
   el('replyBannerText').textContent='';
+}
+
+async function saveEditedMessage(message,parsed,newBody){
+  const trimmed=newBody.trim();
+  if(!trimmed){
+    toast('Message cannot be empty. Use Unsend to remove it.');
+    return;
+  }
+  if(trimmed===parsed.body){
+    editingMessageId=null;
+    await loadMessages();
+    return;
+  }
+  const encoded=encodeMessagePayload(trimmed,parsed.reply,true);
+  const res=await supabase.from('messages')
+    .update({text:encoded})
+    .eq('id',message.id)
+    .eq('sender_id',session.user.id);
+  if(res.error){
+    toast(`Could not edit message: ${res.error.message}`);
+    return;
+  }
+  editingMessageId=null;
+  await loadMessages();
+}
+
+async function unsendMessage(message,senderName){
+  if(!confirm('Unsend this message? Everyone in the chat will see that you unsent it.'))return;
+  const actorName=profile?.display_name||senderName||'Someone';
+  const payload=`${UNSENT_PREFIX}${actorName}]]`;
+  const res=await supabase.from('messages')
+    .update({
+      text:payload,
+      attachment_path:null,
+      attachment_name:null,
+      attachment_type:null
+    })
+    .eq('id',message.id)
+    .eq('sender_id',session.user.id);
+  if(res.error){
+    toast(`Could not unsend message: ${res.error.message}`);
+    return;
+  }
+  if(editingMessageId===String(message.id))editingMessageId=null;
+  await loadMessages();
+  scheduleChatRefresh();
 }
 
 /* --- Discord-Style @(username) Mention Rendering & Autocomplete --- */
@@ -1087,7 +1256,7 @@ function setAvatar(node,person,name='G',options={}){
   }
 }
 
-/* --- User Profile Viewer --- */
+/* --- User Profile Viewer & Admin Moderation --- */
 function updateViewedProfileStatus(userId){
   const status=getUserStatus(userId);
   const dot=el('viewProfileStatusDot');
@@ -1110,6 +1279,7 @@ async function openUserProfile(userId,fallbackPerson=null){
   setAvatar(el('viewProfileAvatar'),person,person.display_name||'G',{userId,clickable:false});
   updateViewedProfileStatus(userId);
   renderUserProfileActions(userId,person);
+  renderAdminModerationControls(userId,person);
   openModal('userProfileModal');
 
   const res=await supabase.from('profiles').select('*').eq('id',userId).maybeSingle();
@@ -1123,14 +1293,153 @@ async function openUserProfile(userId,fallbackPerson=null){
       el('viewProfileBio').textContent=person.bio||'No bio set.';
       setAvatar(el('viewProfileAvatar'),person,person.display_name||'G',{userId,clickable:false});
       renderUserProfileActions(userId,person);
+      renderAdminModerationControls(userId,person);
     }
   }else if(viewedProfileUserId===userId){
     el('viewProfileBio').textContent=person.bio||localBio||'No bio set.';
   }
 }
+
+function renderAdminModerationControls(userId,person){
+  const modBox=el('adminUserModBox');
+  const modActions=el('adminUserModActions');
+  const muteStatus=el('adminUserMuteStatus');
+  const muteBadge=el('viewProfileMuteBadge');
+
+  const expiry=getMuteExpiry(userId,person);
+  const isMuted=expiry>Date.now();
+  muteBadge.hidden=!isMuted;
+
+  if(!canOpenAdminPanel||!session||userId===session.user.id){
+    modBox.hidden=true;
+    return;
+  }
+
+  modBox.hidden=false;
+  modActions.replaceChildren();
+  muteStatus.textContent=isMuted
+    ?`Currently muted (${formatRemainingMute(expiry)} remaining).`
+    :'User is currently unmuted.';
+
+  // 1. Force Rename Button
+  const renameBtn=document.createElement('button');
+  renameBtn.type='button';
+  renameBtn.className='mini';
+  renameBtn.textContent='Force Rename';
+  renameBtn.onclick=async()=>{
+    const currentName=person.display_name||'Member';
+    const nextName=prompt(`Enter new forced display name for ${currentName} (1–40 chars):`,currentName);
+    if(nextName===null)return;
+    const cleanName=nextName.trim();
+    if(!cleanName||cleanName.length>40){
+      toast('Display name must be 1–40 characters.');
+      return;
+    }
+    renameBtn.disabled=true;
+
+    // Try admin RPC first if defined, then direct profile update
+    let updateErr=null;
+    const rpcRes=await supabase.rpc('nbchat_admin_force_rename',{
+      target_user_id:userId,
+      new_display_name:cleanName
+    });
+    if(rpcRes.error){
+      const directRes=await supabase.from('profiles')
+        .update({display_name:cleanName})
+        .eq('id',userId)
+        .select()
+        .maybeSingle();
+      if(directRes.error)updateErr=directRes.error.message;
+      else if(!directRes.data)updateErr='Database RLS blocked direct profile update (add nbchat_admin_force_rename RPC or admin update policy).';
+    }
+
+    if(updateErr){
+      toast(`Force rename failed: ${updateErr}`);
+      renameBtn.disabled=false;
+      return;
+    }
+
+    const updatedPerson={...person,display_name:cleanName};
+    profileCache.set(userId,updatedPerson);
+    el('viewProfileName').textContent=cleanName;
+
+    await moderationChannel?.send({
+      type:'broadcast',
+      event:'force-rename',
+      payload:{user_id:userId,display_name:cleanName}
+    });
+
+    toast(`Renamed user to "${cleanName}"`);
+    await loadContacts();
+    await loadChats();
+    if(active)await loadMessages();
+    renderAdminModerationControls(userId,updatedPerson);
+  };
+  modActions.appendChild(renameBtn);
+
+  // 2. Mute / Unmute Button
+  const muteBtn=document.createElement('button');
+  muteBtn.type='button';
+  muteBtn.className='mini btn-danger';
+  muteBtn.textContent=isMuted?'Unmute User':'Mute User';
+  muteBtn.onclick=async()=>{
+    if(isMuted){
+      muteBtn.disabled=true;
+      mutedUsersMap.delete(userId);
+      saveLocalMutes();
+
+      await supabase.from('profiles').update({muted_until:null}).eq('id',userId);
+      await moderationChannel?.send({
+        type:'broadcast',
+        event:'mute-update',
+        payload:{user_id:userId,muted_until:0}
+      });
+
+      const updatedPerson={...person,muted_until:null};
+      profileCache.set(userId,updatedPerson);
+      toast(`${person.display_name||'User'} has been unmuted.`);
+      renderAdminModerationControls(userId,updatedPerson);
+      return;
+    }
+
+    const choice=prompt(
+      `Mute ${person.display_name||'this user'} for how long?\n`+
+      `1. 10 minutes\n2. 1 hour\n3. 24 hours\n4. 7 days\n\nEnter 1, 2, 3, or 4:`
+    );
+    if(choice===null)return;
+    const durations={'1':10*60*1000,'2':60*60*1000,'3':24*60*60*1000,'4':7*24*60*60*1000};
+    const ms=durations[choice.trim()];
+    if(!ms){
+      toast('Choose 1, 2, 3, or 4.');
+      return;
+    }
+
+    muteBtn.disabled=true;
+    const untilMs=Date.now()+ms;
+    const untilIso=new Date(untilMs).toISOString();
+    mutedUsersMap.set(userId,untilMs);
+    saveLocalMutes();
+
+    // Sync to DB if muted_until column exists, plus broadcast live to the target user
+    await supabase.from('profiles').update({muted_until:untilIso}).eq('id',userId);
+    await moderationChannel?.send({
+      type:'broadcast',
+      event:'mute-update',
+      payload:{user_id:userId,muted_until:untilMs}
+    });
+
+    const updatedPerson={...person,muted_until:untilIso};
+    profileCache.set(userId,updatedPerson);
+    toast(`Muted ${person.display_name||'user'} for ${formatRemainingMute(untilMs)}.`);
+    renderAdminModerationControls(userId,updatedPerson);
+  };
+  modActions.appendChild(muteBtn);
+}
+
 function renderUserProfileActions(userId,person){
   const actions=el('viewProfileActions');
   actions.replaceChildren();
+  actions.style.flexWrap='wrap';
 
   const copyBtn=document.createElement('button');
   copyBtn.type='button';
@@ -1163,7 +1472,7 @@ function renderUserProfileActions(userId,person){
   if(!isContact){
     const addBtn=document.createElement('button');
     addBtn.type='button';
-    addBtn.className='primary';
+    addBtn.className='cancel';
     addBtn.textContent='Add Contact';
     addBtn.onclick=async()=>{
       addBtn.disabled=true;
@@ -1186,14 +1495,24 @@ function renderUserProfileActions(userId,person){
   const dmBtn=document.createElement('button');
   dmBtn.type='button';
   dmBtn.className='primary';
-  dmBtn.textContent='Message';
+  dmBtn.textContent='💬 Direct Message';
   dmBtn.onclick=async()=>{
-    closeModal('userProfileModal');
-    await openDirect({
-      id:userId,
-      display_name:person?.display_name||'User',
-      avatar_url:person?.avatar_url||null
-    });
+    dmBtn.disabled=true;
+    dmBtn.textContent='Opening chat...';
+    try{
+      await openDirect({
+        id:userId,
+        display_name:person?.display_name||'User',
+        avatar_url:person?.avatar_url||null,
+        name_color:person?.name_color||null
+      });
+      closeModal('userProfileModal');
+      if(!enforceMyMuteState())el('messageInput').focus();
+    }catch(err){
+      toast(err?.message||'Could not start direct message.');
+      dmBtn.disabled=false;
+      dmBtn.textContent='💬 Direct Message';
+    }
   };
   actions.appendChild(dmBtn);
 }
@@ -1224,6 +1543,7 @@ async function loadProfile(){
   applyUsernameStyle(el('myName'),session.user.id,profile);
   setAvatar(el('myAvatar'),profile,profile.display_name,{userId:session.user.id});
   el('myId').textContent=session.user.id.slice(0,12)+'…';
+  enforceMyMuteState();
 }
 async function checkAdminPanelAccess(){
   canOpenAdminPanel=false;
@@ -1284,6 +1604,48 @@ function listen(){
       }
     });
 
+  moderationChannel?.unsubscribe();
+  moderationChannel=supabase.channel('Chat: The Chat-moderation',{
+    config:{broadcast:{self:true}}
+  })
+    .on('broadcast',{event:'force-rename'},({payload})=>{
+      if(!payload?.user_id)return;
+      const existing=profileCache.get(payload.user_id)||{id:payload.user_id};
+      const updated={...existing,display_name:payload.display_name};
+      profileCache.set(payload.user_id,updated);
+      if(payload.user_id===session.user.id){
+        profile={...profile,display_name:payload.display_name};
+        el('myName').textContent=payload.display_name;
+        toast(`An admin changed your display name to "${payload.display_name}".`);
+      }
+      renderChats();
+      renderContacts();
+      if(active)loadMessages();
+    })
+    .on('broadcast',{event:'mute-update'},({payload})=>{
+      if(!payload?.user_id)return;
+      const until=Number(payload.muted_until)||0;
+      if(until>Date.now())mutedUsersMap.set(payload.user_id,until);
+      else mutedUsersMap.delete(payload.user_id);
+      saveLocalMutes();
+
+      if(payload.user_id===session.user.id){
+        profile={...profile,muted_until:until?new Date(until).toISOString():null};
+        enforceMyMuteState();
+        if(until>Date.now())toast(`You have been muted by an admin (${formatRemainingMute(until)}).`);
+        else toast('You have been unmuted by an admin.');
+      }
+      if(viewedProfileUserId===payload.user_id&&el('userProfileModal').classList.contains('open')){
+        renderAdminModerationControls(payload.user_id,profileCache.get(payload.user_id)||{id:payload.user_id});
+      }
+    })
+    .subscribe();
+
+  clearInterval(muteCheckInterval);
+  muteCheckInterval=setInterval(()=>{
+    enforceMyMuteState();
+  },10000);
+
   chatsChannel?.unsubscribe();
   chatsChannel=supabase.channel('chats-live')
     .on('postgres_changes',{
@@ -1302,8 +1664,10 @@ function listen(){
         else nameStylesCache.delete(updated.id);
         profileCache.set(updated.id,{...(profileCache.get(updated.id)||{}),...updated});
         if(updated.id===session.user.id){
+          profile={...profile,...updated};
           el('myName').textContent=updated.display_name||profile.display_name;
           applyUsernameStyle(el('myName'),updated.id,updated);
+          enforceMyMuteState();
         }
         renderChats();
         renderContacts();
@@ -1568,7 +1932,20 @@ function renderContacts(){
   });
 }
 async function openDirect(person){
-  let chat=chats.find(item=>item.kind==='direct'&&item.member_ids?.includes(person.id)&&item.member_ids?.includes(session.user.id));
+  if(!person?.id||!session)return;
+  if(person.id===session.user.id){
+    toast('You cannot start a direct message with yourself.');
+    return;
+  }
+
+  let chat=chats.find(item=>
+    item.kind==='direct'&&
+    Array.isArray(item.member_ids)&&
+    item.member_ids.length===2&&
+    item.member_ids.includes(person.id)&&
+    item.member_ids.includes(session.user.id)
+  );
+
   if(!chat){
     const pair=[session.user.id,person.id].sort();
     const existing=await supabase.from('chats').select('*')
@@ -1582,13 +1959,25 @@ async function openDirect(person){
       }).select().single();
       if(created.error){toast(created.error.message);return}
       chat=created.data;
-      const joined=await supabase.from('chat_members').insert(
-        pair.map(user_id=>({chat_id:chat.id,user_id}))
+      const joined=await supabase.from('chat_members').upsert(
+        pair.map(user_id=>({chat_id:chat.id,user_id})),
+        {onConflict:'chat_id,user_id',ignoreDuplicates:true}
       );
       if(joined.error){toast(joined.error.message);return}
-      await loadChats();
-      chat=chats.find(item=>item.id===chat.id)||chat;
+    }else{
+      await supabase.from('chat_members').upsert(
+        {chat_id:chat.id,user_id:session.user.id},
+        {onConflict:'chat_id,user_id',ignoreDuplicates:true}
+      );
     }
+    await loadChats();
+    chat=chats.find(item=>item.id===chat.id)||{
+      ...chat,
+      chat_members:[
+        {user_id:session.user.id,profiles:profile},
+        {user_id:person.id,profiles:person}
+      ]
+    };
   }
   await selectChat(chat);
 }
@@ -1601,12 +1990,14 @@ function setComposerMode(boardMode){
   el('emojiPanel').classList.remove('open');
   closeMentionMenu();
   clearReplyTarget();
+  editingMessageId=null;
   if(boardMode){
     pendingFile=null;
     el('fileInput').value='';
     el('fileName').textContent='';
     el('clearFileButton').hidden=true;
   }
+  enforceMyMuteState();
 }
 function updateGroupControls(){
   const isGroup=active?.kind==='group';
@@ -1623,6 +2014,7 @@ function renderTypingIndicator(){
 }
 function resetToWelcome(){
   active=null;
+  editingMessageId=null;
   messagesChannel?.unsubscribe();
   pinsChannel?.unsubscribe();
   typingChannel?.unsubscribe();
@@ -1644,6 +2036,7 @@ function resetToWelcome(){
 async function selectChat(chat){
   active=chats.find(item=>item.id===chat.id)||chat;
   const chatId=active.id;
+  editingMessageId=null;
   markChatAsRead(chatId);
   renderChats();
 
@@ -1705,6 +2098,7 @@ async function selectChat(chat){
 }
 async function selectBoard(){
   active={id:BOARD_ID,kind:'board',name:'Public Board'};
+  editingMessageId=null;
   renderChats();
   el('chatTitle').textContent='Public Board';
   el('chatSubtitle').textContent='Shared text-only chat for everyone';
@@ -1779,13 +2173,71 @@ async function loadBoard(){
     time.textContent=new Date(post.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     meta.append(authorSpan,time);
 
-    const body=document.createElement('div');
-    body.className='bubble';
-    if(renderFormattedText(body,post.body)){
-      article.classList.add('mentioned-me');
+    const parsed=parseMessagePayload(post.body);
+    if(parsed.unsent){
+      const unsentDiv=document.createElement('div');
+      unsentDiv.className='unsent-bubble';
+      unsentDiv.textContent=parsed.body;
+      content.append(meta,unsentDiv);
+    }else{
+      if(parsed.edited){
+        const ed=document.createElement('span');
+        ed.className='edited-tag';
+        ed.textContent='(edited)';
+        meta.appendChild(ed);
+      }
+      const body=document.createElement('div');
+      body.className='bubble';
+      if(renderFormattedText(body,parsed.body)){
+        article.classList.add('mentioned-me');
+      }
+      content.append(meta,body);
+
+      if(post.user_id===session.user.id){
+        const actionRow=document.createElement('div');
+        actionRow.style.marginTop='4px';
+        actionRow.style.display='flex';
+        actionRow.style.gap='4px';
+
+        const editBtn=document.createElement('button');
+        editBtn.className='mini';
+        editBtn.textContent='Edit';
+        editBtn.onclick=async()=>{
+          const next=prompt('Edit your post:',parsed.body);
+          if(next===null||!next.trim()||next.trim()===parsed.body)return;
+          const res=await supabase.from('public_board_posts')
+            .update({body:encodeMessagePayload(next.trim(),null,true)})
+            .eq('id',post.id)
+            .eq('user_id',session.user.id);
+          if(res.error)toast(res.error.message);
+          else{
+            await loadBoard();
+            await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
+          }
+        };
+
+        const unsendBtn=document.createElement('button');
+        unsendBtn.className='mini';
+        unsendBtn.textContent='Unsend';
+        unsendBtn.onclick=async()=>{
+          if(!confirm('Unsend this post?'))return;
+          const actorName=profile?.display_name||'Someone';
+          const res=await supabase.from('public_board_posts')
+            .update({body:`${UNSENT_PREFIX}${actorName}]]`})
+            .eq('id',post.id)
+            .eq('user_id',session.user.id);
+          if(res.error)toast(res.error.message);
+          else{
+            await loadBoard();
+            await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
+          }
+        };
+
+        actionRow.append(editBtn,unsendBtn);
+        content.appendChild(actionRow);
+      }
     }
 
-    content.append(meta,body);
     article.append(avatar,content);
     box.appendChild(article);
   }
@@ -1793,6 +2245,7 @@ async function loadBoard(){
 }
 async function announceTyping(isTyping=true){
   if(!active||active.kind==='board'||!typingChannel)return;
+  if(getMuteExpiry(session.user.id,profile)>Date.now())return;
   const now=Date.now();
   if(isTyping&&now-lastTypingSent<1200)return;
   if(isTyping)lastTypingSent=now;
@@ -1883,7 +2336,7 @@ async function loadMessages(){
   const box=el('messages');
   box.replaceChildren();
 
-  const pinnedMessages=messages.filter(message=>pinned.has(String(message.id)));
+  const pinnedMessages=messages.filter(message=>pinned.has(String(message.id))&&!parseMessagePayload(message.text).unsent);
   el('pinnedBar').hidden=!pinnedMessages.length;
   el('pinnedBar').textContent=pinnedMessages.length
     ?'Pinned: '+pinnedMessages.map(message=>parseMessagePayload(message.text).body).join(' · ')
@@ -1911,6 +2364,31 @@ async function loadMessages(){
     content.className='message-content';
 
     const parsed=parseMessagePayload(message.text);
+
+    // Handle unsent messages cleanly
+    if(parsed.unsent){
+      const meta=document.createElement('div');
+      meta.className='meta';
+      const authorSpan=document.createElement('span');
+      authorSpan.className='author-link';
+      authorSpan.textContent=senderName;
+      applyUsernameStyle(authorSpan,message.sender_id,message.profiles);
+      authorSpan.onclick=()=>openUserProfile(message.sender_id,message.profiles);
+
+      const time=document.createElement('time');
+      time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+      meta.append(authorSpan,time);
+
+      const unsentDiv=document.createElement('div');
+      unsentDiv.className='unsent-bubble';
+      unsentDiv.textContent=parsed.body;
+
+      content.append(meta,unsentDiv);
+      article.append(avatar,content);
+      box.appendChild(article);
+      continue;
+    }
+
     if(parsed.reply){
       const quote=document.createElement('div');
       quote.className='reply-quote';
@@ -1936,9 +2414,55 @@ async function loadMessages(){
     const time=document.createElement('time');
     time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     meta.append(authorSpan,time);
+
+    if(parsed.edited){
+      const editedSpan=document.createElement('span');
+      editedSpan.className='edited-tag';
+      editedSpan.textContent='(edited)';
+      meta.appendChild(editedSpan);
+    }
+
     content.appendChild(meta);
 
-    if(parsed.body&&(!message.attachment_path||parsed.body!==message.attachment_name)){
+    const isBeingEdited=editingMessageId===String(message.id)&&message.sender_id===session.user.id;
+    if(isBeingEdited){
+      const editWrap=document.createElement('div');
+      editWrap.className='inline-edit-box';
+      const editArea=document.createElement('textarea');
+      editArea.value=parsed.body;
+      editArea.addEventListener('keydown',ev=>{
+        if(ev.key==='Enter'&&!ev.shiftKey){
+          ev.preventDefault();
+          saveEditedMessage(message,parsed,editArea.value);
+        }else if(ev.key==='Escape'){
+          ev.preventDefault();
+          editingMessageId=null;
+          loadMessages();
+        }
+      });
+
+      const editActions=document.createElement('div');
+      editActions.className='inline-edit-actions';
+      const saveEditBtn=document.createElement('button');
+      saveEditBtn.type='button';
+      saveEditBtn.className='mini primary';
+      saveEditBtn.textContent='Save';
+      saveEditBtn.onclick=()=>saveEditedMessage(message,parsed,editArea.value);
+
+      const cancelEditBtn=document.createElement('button');
+      cancelEditBtn.type='button';
+      cancelEditBtn.className='mini';
+      cancelEditBtn.textContent='Cancel';
+      cancelEditBtn.onclick=()=>{
+        editingMessageId=null;
+        loadMessages();
+      };
+
+      editActions.append(saveEditBtn,cancelEditBtn);
+      editWrap.append(editArea,editActions);
+      content.appendChild(editWrap);
+      setTimeout(()=>editArea.focus(),0);
+    }else if(parsed.body&&(!message.attachment_path||parsed.body!==message.attachment_name)){
       const body=document.createElement('div');
       body.className='bubble';
       if(renderFormattedText(body,parsed.body)){
@@ -1989,6 +2513,7 @@ async function loadMessages(){
     actionRow.style.marginTop='4px';
     actionRow.style.display='flex';
     actionRow.style.gap='4px';
+    actionRow.style.flexWrap='wrap';
 
     const replyBtn=document.createElement('button');
     replyBtn.className='mini';
@@ -2001,12 +2526,31 @@ async function loadMessages(){
     pin.onclick=()=>togglePin(message,pinned.has(String(message.id)));
 
     actionRow.append(replyBtn,pin);
+
+    // Edit & Unsend buttons for the message sender
+    if(message.sender_id===session.user.id){
+      const editBtn=document.createElement('button');
+      editBtn.className='mini';
+      editBtn.textContent='Edit';
+      editBtn.onclick=()=>{
+        editingMessageId=String(message.id);
+        loadMessages();
+      };
+
+      const unsendBtn=document.createElement('button');
+      unsendBtn.className='mini';
+      unsendBtn.textContent='Unsend';
+      unsendBtn.onclick=()=>unsendMessage(message,senderName);
+
+      actionRow.append(editBtn,unsendBtn);
+    }
+
     content.appendChild(actionRow);
 
     article.append(avatar,content);
     box.appendChild(article);
   }
-  scrollMessagesToLatest();
+  if(!editingMessageId)scrollMessagesToLatest();
 }
 async function togglePin(message,isPinned){
   const result=isPinned
@@ -2017,6 +2561,11 @@ async function togglePin(message,isPinned){
 }
 async function send(){
   if(!active)return;
+  if(enforceMyMuteState()){
+    toast('You are currently muted and cannot send messages.');
+    return;
+  }
+
   const input=el('messageInput');
   const rawText=input.value.trim();
   if(!rawText&&!pendingFile)return;
@@ -2052,7 +2601,7 @@ async function send(){
     }
 
     const baseText=rawText||file.name.slice(0,2000);
-    const finalText=encodeMessagePayload(baseText,replyingTo);
+    const finalText=encodeMessagePayload(baseText,replyingTo,false);
 
     const result=await supabase.from('messages').insert({
       chat_id:active.id,
@@ -2078,7 +2627,7 @@ async function send(){
   }catch(error){
     toast(`Could not send: ${error.message}`);
   }finally{
-    el('sendButton').disabled=false;
+    if(!enforceMyMuteState())el('sendButton').disabled=false;
   }
 }
 
@@ -2516,26 +3065,12 @@ el('saveProfile').onclick=async()=>{
     if(chosenStyle)nameStylesCache.set(session.user.id,chosenStyle);
     else nameStylesCache.delete(session.user.id);
 
-    // Try saving with name_color and bio; gracefully fall back if DB schema lacks either optional column
-    let payload={
+    // Save core fields first so profile updates never fail on optional columns
+    const result=await supabase.from('profiles').upsert({
       id:session.user.id,
       display_name:name,
-      avatar_url:avatarUrl,
-      bio:bio||null,
-      name_color:chosenStyle||null
-    };
-    let result=await supabase.from('profiles').upsert(payload).select().maybeSingle();
-
-    if(result.error&&(result.error.message?.toLowerCase().includes('name_color')||result.error.message?.toLowerCase().includes('bio'))){
-      const fallbackPayload={
-        id:session.user.id,
-        display_name:name,
-        avatar_url:avatarUrl
-      };
-      if(!result.error.message.toLowerCase().includes('bio'))fallbackPayload.bio=bio||null;
-      if(!result.error.message.toLowerCase().includes('name_color'))fallbackPayload.name_color=chosenStyle||null;
-      result=await supabase.from('profiles').upsert(fallbackPayload).select().maybeSingle();
-    }
+      avatar_url:avatarUrl
+    }).select().maybeSingle();
 
     if(result.error){
       showError('profileError',result.error.message);
@@ -2547,7 +3082,14 @@ el('saveProfile').onclick=async()=>{
       return;
     }
 
-    profile={...result.data,bio:result.data.bio??bio,name_color:chosenStyle||null};
+    // Attempt to sync optional bio & name_color columns if present in Supabase
+    const optBio=await supabase.from('profiles').update({bio:bio||null}).eq('id',session.user.id);
+    if(optBio.error)console.warn('Optional bio column skipped:',optBio.error.message);
+
+    const optColor=await supabase.from('profiles').update({name_color:chosenStyle||null}).eq('id',session.user.id);
+    if(optColor.error)console.warn('Optional name_color column skipped:',optColor.error.message);
+
+    profile={...result.data,bio,name_color:chosenStyle||null};
     profileCache.set(session.user.id,profile);
 
     el('myName').textContent=profile.display_name;
@@ -2730,6 +3272,7 @@ async function enterApp(){
 
   enteringPromise=(async()=>{
     try{
+      loadLocalMutes();
       await loadProfile();
       loadPinnedChats();
       loadReadState();
@@ -2787,6 +3330,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     el('adminGradientSection').hidden=true;
 
     presenceChannel?.unsubscribe();
+    moderationChannel?.unsubscribe();
     messagesChannel?.unsubscribe();
     pinsChannel?.unsubscribe();
     typingChannel?.unsubscribe();
@@ -2795,6 +3339,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     boardChannel?.unsubscribe();
 
     clearInterval(typingExpiryTimer);
+    clearInterval(muteCheckInterval);
     clearTimeout(typingTimer);
     clearTimeout(chatRefreshTimer);
     return;
