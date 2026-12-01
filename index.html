@@ -468,7 +468,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.3.2</div>
+<div class="version-badge">v0.3.3</div>
 
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.46.1';
@@ -496,6 +496,12 @@ let enteringPromise=null,canManageAnnouncements=false,editingAnnouncementId=null
 let canOpenAdminPanel=false,canManageGroups=false;
 let pinnedChatIds=new Set();
 let viewedProfileUserId=null;
+
+// Concurrency & Scroll-Preservation Locks
+let isLoadingMessages=false;
+let reloadMessagesQueued=false;
+let isLoadingBoard=false;
+let reloadBoardQueued=false;
 
 // Reply, Edit & Mention State
 let replyingTo=null;
@@ -959,7 +965,7 @@ async function saveEditedMessage(message,parsed,newBody){
   }
   if(trimmed===parsed.body){
     editingMessageId=null;
-    await loadMessages();
+    await loadMessages(false);
     return;
   }
   const encoded=encodeMessagePayload(trimmed,parsed.reply,true);
@@ -972,7 +978,7 @@ async function saveEditedMessage(message,parsed,newBody){
     return;
   }
   editingMessageId=null;
-  await loadMessages();
+  await loadMessages(false);
 }
 
 async function unsendMessage(message,senderName){
@@ -993,7 +999,7 @@ async function unsendMessage(message,senderName){
     return;
   }
   if(editingMessageId===String(message.id))editingMessageId=null;
-  await loadMessages();
+  await loadMessages(false);
   scheduleChatRefresh();
 }
 
@@ -1210,11 +1216,14 @@ function scheduleChatRefresh(){
   clearTimeout(chatRefreshTimer);
   chatRefreshTimer=setTimeout(()=>loadChats(),300);
 }
-function scrollMessagesToLatest(){
+function scrollMessagesToLatest(instant=true){
   const box=el('messages');
+  if(!box)return;
+  if(instant){
+    box.scrollTop=box.scrollHeight;
+  }
   requestAnimationFrame(()=>{
     box.scrollTop=box.scrollHeight;
-    requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight});
   });
 }
 function applyDisplaySettings(){
@@ -1337,7 +1346,6 @@ function renderAdminModerationControls(userId,person){
     }
     renameBtn.disabled=true;
 
-    // Try admin RPC first if defined, then direct profile update
     let updateErr=null;
     const rpcRes=await supabase.rpc('nbchat_admin_force_rename',{
       target_user_id:userId,
@@ -1372,7 +1380,7 @@ function renderAdminModerationControls(userId,person){
     toast(`Renamed user to "${cleanName}"`);
     await loadContacts();
     await loadChats();
-    if(active)await loadMessages();
+    if(active)await loadMessages(false);
     renderAdminModerationControls(userId,updatedPerson);
   };
   modActions.appendChild(renameBtn);
@@ -1420,7 +1428,6 @@ function renderAdminModerationControls(userId,person){
     mutedUsersMap.set(userId,untilMs);
     saveLocalMutes();
 
-    // Sync to DB if muted_until column exists, plus broadcast live to the target user
     await supabase.from('profiles').update({muted_until:untilIso}).eq('id',userId);
     await moderationChannel?.send({
       type:'broadcast',
@@ -1620,7 +1627,7 @@ function listen(){
       }
       renderChats();
       renderContacts();
-      if(active)loadMessages();
+      if(active)loadMessages(false);
     })
     .on('broadcast',{event:'mute-update'},({payload})=>{
       if(!payload?.user_id)return;
@@ -1671,7 +1678,7 @@ function listen(){
         }
         renderChats();
         renderContacts();
-        if(active)loadMessages();
+        if(active)loadMessages(false);
       }
     })
     .subscribe();
@@ -1696,7 +1703,7 @@ function listen(){
   boardChannel?.unsubscribe();
   boardChannel=supabase.channel(BOARD_TOPIC)
     .on('broadcast',{event:'new-post'},()=>{
-      if(active?.kind==='board')loadBoard();
+      if(active?.kind==='board')loadBoard(false);
     })
     .subscribe();
 
@@ -2055,19 +2062,19 @@ async function selectChat(chat){
   typingChannel?.unsubscribe();
   clearInterval(typingExpiryTimer);
 
-  await loadMessages();
+  await loadMessages(true);
   if(active?.id!==chatId)return;
 
   messagesChannel=supabase.channel('messages-'+chatId)
     .on('postgres_changes',{
       event:'*',schema:'public',table:'messages',filter:`chat_id=eq.${chatId}`
-    },()=>loadMessages())
+    },()=>loadMessages(false))
     .subscribe();
 
   pinsChannel=supabase.channel('pins-'+chatId)
     .on('postgres_changes',{
       event:'*',schema:'public',table:'message_pins',filter:`chat_id=eq.${chatId}`
-    },()=>loadMessages())
+    },()=>loadMessages(false))
     .subscribe();
 
   typingChannel=supabase.channel('typing-'+chatId,{
@@ -2114,134 +2121,154 @@ async function selectBoard(){
   typingChannel?.unsubscribe();
   clearInterval(typingExpiryTimer);
   typingUsers.clear();
-  await loadBoard();
+  await loadBoard(true);
 }
-async function loadBoard(){
+async function loadBoard(forceScrollBottom=false){
   if(active?.kind!=='board')return;
-  const result=await supabase.from('public_board_posts')
-    .select('id,user_id,body,created_at')
-    .order('created_at',{ascending:false}).limit(500);
-  if(result.error){
-    toast(`Could not load the public board: ${result.error.message}`);
+  if(isLoadingBoard){
+    reloadBoardQueued=true;
     return;
   }
+  isLoadingBoard=true;
 
-  const posts=(result.data||[]).reverse();
-  const ids=[...new Set(posts.map(post=>post.user_id).filter(Boolean))];
-  let peopleById=new Map();
-  if(ids.length){
-    const people=await supabase.from('profiles')
-      .select('*').in('id',ids);
-    if(people.error){toast(people.error.message);return}
-    peopleById=new Map((people.data||[]).map(person=>{
-      if(person.name_color)nameStylesCache.set(person.id,person.name_color);
-      profileCache.set(person.id,{...(profileCache.get(person.id)||{}),...person});
-      return [person.id,person];
-    }));
-  }
-  if(active?.kind!=='board')return;
+  try{
+    const box=el('messages');
+    const wasNearBottom=forceScrollBottom||(box.scrollHeight-box.scrollTop-box.clientHeight<80);
+    const prevScrollTop=box.scrollTop;
 
-  const box=el('messages');
-  box.replaceChildren();
-  if(!posts.length){
-    const empty=document.createElement('div');
-    empty.className='empty';
-    const heading=document.createElement('b');
-    heading.textContent='Public Board';
-    empty.append(heading,document.createTextNode('No posts yet. Start the conversation.'));
-    box.appendChild(empty);
-  }
-
-  for(const post of posts){
-    const person=peopleById.get(post.user_id);
-    const article=document.createElement('article');
-    article.className='message';
-    const avatar=document.createElement('div');
-    setAvatar(avatar,person,person?.display_name||'M',{userId:post.user_id});
-    const content=document.createElement('div');
-    content.className='message-content';
-    const meta=document.createElement('div');
-    meta.className='meta';
-
-    const authorSpan=document.createElement('span');
-    authorSpan.className='author-link';
-    authorSpan.textContent=person?.display_name||'Chat: The Chat member';
-    applyUsernameStyle(authorSpan,post.user_id,person);
-    authorSpan.onclick=()=>openUserProfile(post.user_id,person);
-
-    const time=document.createElement('time');
-    time.textContent=new Date(post.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    meta.append(authorSpan,time);
-
-    const parsed=parseMessagePayload(post.body);
-    if(parsed.unsent){
-      const unsentDiv=document.createElement('div');
-      unsentDiv.className='unsent-bubble';
-      unsentDiv.textContent=parsed.body;
-      content.append(meta,unsentDiv);
-    }else{
-      if(parsed.edited){
-        const ed=document.createElement('span');
-        ed.className='edited-tag';
-        ed.textContent='(edited)';
-        meta.appendChild(ed);
-      }
-      const body=document.createElement('div');
-      body.className='bubble';
-      if(renderFormattedText(body,parsed.body)){
-        article.classList.add('mentioned-me');
-      }
-      content.append(meta,body);
-
-      if(post.user_id===session.user.id){
-        const actionRow=document.createElement('div');
-        actionRow.style.marginTop='4px';
-        actionRow.style.display='flex';
-        actionRow.style.gap='4px';
-
-        const editBtn=document.createElement('button');
-        editBtn.className='mini';
-        editBtn.textContent='Edit';
-        editBtn.onclick=async()=>{
-          const next=prompt('Edit your post:',parsed.body);
-          if(next===null||!next.trim()||next.trim()===parsed.body)return;
-          const res=await supabase.from('public_board_posts')
-            .update({body:encodeMessagePayload(next.trim(),null,true)})
-            .eq('id',post.id)
-            .eq('user_id',session.user.id);
-          if(res.error)toast(res.error.message);
-          else{
-            await loadBoard();
-            await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
-          }
-        };
-
-        const unsendBtn=document.createElement('button');
-        unsendBtn.className='mini';
-        unsendBtn.textContent='Unsend';
-        unsendBtn.onclick=async()=>{
-          if(!confirm('Unsend this post?'))return;
-          const actorName=profile?.display_name||'Someone';
-          const res=await supabase.from('public_board_posts')
-            .update({body:`${UNSENT_PREFIX}${actorName}]]`})
-            .eq('id',post.id)
-            .eq('user_id',session.user.id);
-          if(res.error)toast(res.error.message);
-          else{
-            await loadBoard();
-            await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
-          }
-        };
-
-        actionRow.append(editBtn,unsendBtn);
-        content.appendChild(actionRow);
-      }
+    const result=await supabase.from('public_board_posts')
+      .select('id,user_id,body,created_at')
+      .order('created_at',{ascending:false}).limit(500);
+    if(result.error){
+      toast(`Could not load the public board: ${result.error.message}`);
+      return;
     }
 
-    article.append(avatar,content);
-    box.appendChild(article);
+    const posts=(result.data||[]).reverse();
+    const ids=[...new Set(posts.map(post=>post.user_id).filter(Boolean))];
+    let peopleById=new Map();
+    if(ids.length){
+      const people=await supabase.from('profiles')
+        .select('*').in('id',ids);
+      if(people.error){toast(people.error.message);return}
+      peopleById=new Map((people.data||[]).map(person=>{
+        if(person.name_color)nameStylesCache.set(person.id,person.name_color);
+        profileCache.set(person.id,{...(profileCache.get(person.id)||{}),...person});
+        return [person.id,person];
+      }));
+    }
+    if(active?.kind!=='board')return;
+
+    const frag=document.createDocumentFragment();
+    if(!posts.length){
+      const empty=document.createElement('div');
+      empty.className='empty';
+      const heading=document.createElement('b');
+      heading.textContent='Public Board';
+      empty.append(heading,document.createTextNode('No posts yet. Start the conversation.'));
+      frag.appendChild(empty);
+    }
+
+    for(const post of posts){
+      const person=peopleById.get(post.user_id);
+      const article=document.createElement('article');
+      article.className='message';
+      const avatar=document.createElement('div');
+      setAvatar(avatar,person,person?.display_name||'M',{userId:post.user_id});
+      const content=document.createElement('div');
+      content.className='message-content';
+      const meta=document.createElement('div');
+      meta.className='meta';
+
+      const authorSpan=document.createElement('span');
+      authorSpan.className='author-link';
+      authorSpan.textContent=person?.display_name||'Chat: The Chat member';
+      applyUsernameStyle(authorSpan,post.user_id,person);
+      authorSpan.onclick=()=>openUserProfile(post.user_id,person);
+
+      const time=document.createElement('time');
+      time.textContent=new Date(post.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+      meta.append(authorSpan,time);
+
+      const parsed=parseMessagePayload(post.body);
+      if(parsed.unsent){
+        const unsentDiv=document.createElement('div');
+        unsentDiv.className='unsent-bubble';
+        unsentDiv.textContent=parsed.body;
+        content.append(meta,unsentDiv);
+      }else{
+        if(parsed.edited){
+          const ed=document.createElement('span');
+          ed.className='edited-tag';
+          ed.textContent='(edited)';
+          meta.appendChild(ed);
+        }
+        const body=document.createElement('div');
+        body.className='bubble';
+        if(renderFormattedText(body,parsed.body)){
+          article.classList.add('mentioned-me');
+        }
+        content.append(meta,body);
+
+        if(post.user_id===session.user.id){
+          const actionRow=document.createElement('div');
+          actionRow.style.marginTop='4px';
+          actionRow.style.display='flex';
+          actionRow.style.gap='4px';
+
+          const editBtn=document.createElement('button');
+          editBtn.className='mini';
+          editBtn.textContent='Edit';
+          editBtn.onclick=async()=>{
+            const next=prompt('Edit your post:',parsed.body);
+            if(next===null||!next.trim()||next.trim()===parsed.body)return;
+            const res=await supabase.from('public_board_posts')
+              .update({body:encodeMessagePayload(next.trim(),null,true)})
+              .eq('id',post.id)
+              .eq('user_id',session.user.id);
+            if(res.error)toast(res.error.message);
+            else{
+              await loadBoard(false);
+              await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
+            }
+          };
+
+          const unsendBtn=document.createElement('button');
+          unsendBtn.className='mini';
+          unsendBtn.textContent='Unsend';
+          unsendBtn.onclick=async()=>{
+            if(!confirm('Unsend this post?'))return;
+            const actorName=profile?.display_name||'Someone';
+            const res=await supabase.from('public_board_posts')
+              .update({body:`${UNSENT_PREFIX}${actorName}]]`})
+              .eq('id',post.id)
+              .eq('user_id',session.user.id);
+            if(res.error)toast(res.error.message);
+            else{
+              await loadBoard(false);
+              await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
+            }
+          };
+
+          actionRow.append(editBtn,unsendBtn);
+          content.appendChild(actionRow);
+        }
+      }
+
+      article.append(avatar,content);
+      frag.appendChild(article);
+    }
+
+    box.replaceChildren(frag);
+    if(wasNearBottom)box.scrollTop=box.scrollHeight;
+    else box.scrollTop=prevScrollTop;
+  }finally{
+    isLoadingBoard=false;
+    if(reloadBoardQueued){
+      reloadBoardQueued=false;
+      loadBoard(forceScrollBottom);
+    }
   }
-  scrollMessagesToLatest();
 }
 async function announceTyping(isTyping=true){
   if(!active||active.kind==='board'||!typingChannel)return;
@@ -2292,83 +2319,130 @@ function scrollToMessage(messageId){
   setTimeout(()=>target.classList.remove('flash-highlight'),1400);
 }
 
-async function loadMessages(){
+async function loadMessages(forceScrollBottom=false){
   if(!active||!session)return;
   if(active.kind==='board'){
-    await loadBoard();
+    await loadBoard(forceScrollBottom);
     return;
   }
 
-  const chatId=active.id;
-  const result=await supabase.from('messages').select('*')
-    .eq('chat_id',chatId).order('created_at',{ascending:true});
-  if(result.error){toast(result.error.message);return}
+  if(isLoadingMessages){
+    reloadMessagesQueued=true;
+    return;
+  }
+  isLoadingMessages=true;
 
-  const rows=result.data||[];
-  const senderIds=[...new Set(rows.map(message=>message.sender_id).filter(Boolean))];
-  let peopleById=new Map();
-  if(senderIds.length){
-    const people=await supabase.from('profiles')
-      .select('*').in('id',senderIds);
-    if(people.error){toast(people.error.message);return}
-    peopleById=new Map((people.data||[]).map(person=>{
-      if(person.name_color)nameStylesCache.set(person.id,person.name_color);
-      profileCache.set(person.id,{...(profileCache.get(person.id)||{}),...person});
-      return [person.id,person];
+  try{
+    const chatId=active.id;
+    const box=el('messages');
+    const wasNearBottom=forceScrollBottom||(box.scrollHeight-box.scrollTop-box.clientHeight<80);
+    const prevScrollTop=box.scrollTop;
+
+    const result=await supabase.from('messages').select('*')
+      .eq('chat_id',chatId).order('created_at',{ascending:true});
+    if(result.error){toast(result.error.message);return}
+
+    const rows=result.data||[];
+    const senderIds=[...new Set(rows.map(message=>message.sender_id).filter(Boolean))];
+    let peopleById=new Map();
+    if(senderIds.length){
+      const people=await supabase.from('profiles')
+        .select('*').in('id',senderIds);
+      if(people.error){toast(people.error.message);return}
+      peopleById=new Map((people.data||[]).map(person=>{
+        if(person.name_color)nameStylesCache.set(person.id,person.name_color);
+        profileCache.set(person.id,{...(profileCache.get(person.id)||{}),...person});
+        return [person.id,person];
+      }));
+    }
+
+    const pinResult=await supabase.from('message_pins').select('message_id')
+      .eq('chat_id',chatId).eq('user_id',session.user.id);
+    if(pinResult.error){toast(pinResult.error.message);return}
+    if(active?.id!==chatId)return;
+
+    if(rows.length){
+      markChatAsRead(chatId,rows[rows.length-1].created_at);
+    }else{
+      markChatAsRead(chatId);
+    }
+
+    const pinned=new Set((pinResult.data||[]).map(row=>String(row.message_id)));
+    const messages=rows.map(message=>({
+      ...message,profiles:peopleById.get(message.sender_id)||null
     }));
-  }
 
-  const pinResult=await supabase.from('message_pins').select('message_id')
-    .eq('chat_id',chatId).eq('user_id',session.user.id);
-  if(pinResult.error){toast(pinResult.error.message);return}
-  if(active?.id!==chatId)return;
+    const frag=document.createDocumentFragment();
 
-  if(rows.length){
-    markChatAsRead(chatId,rows[rows.length-1].created_at);
-  }else{
-    markChatAsRead(chatId);
-  }
+    const pinnedMessages=messages.filter(message=>pinned.has(String(message.id))&&!parseMessagePayload(message.text).unsent);
+    el('pinnedBar').hidden=!pinnedMessages.length;
+    el('pinnedBar').textContent=pinnedMessages.length
+      ?'Pinned: '+pinnedMessages.map(message=>parseMessagePayload(message.text).body).join(' · ')
+      :'';
 
-  const pinned=new Set((pinResult.data||[]).map(row=>String(row.message_id)));
-  const messages=rows.map(message=>({
-    ...message,profiles:peopleById.get(message.sender_id)||null
-  }));
-  const box=el('messages');
-  box.replaceChildren();
+    if(!messages.length){
+      const empty=document.createElement('div');
+      empty.className='empty';
+      const heading=document.createElement('b');
+      heading.textContent=chatLabel(active);
+      empty.append(heading,document.createTextNode('No messages yet. Send the first message.'));
+      frag.appendChild(empty);
+    }
 
-  const pinnedMessages=messages.filter(message=>pinned.has(String(message.id))&&!parseMessagePayload(message.text).unsent);
-  el('pinnedBar').hidden=!pinnedMessages.length;
-  el('pinnedBar').textContent=pinnedMessages.length
-    ?'Pinned: '+pinnedMessages.map(message=>parseMessagePayload(message.text).body).join(' · ')
-    :'';
+    for(const message of messages){
+      const article=document.createElement('article');
+      article.className='message';
+      article.dataset.messageId=String(message.id);
 
-  if(!messages.length){
-    const empty=document.createElement('div');
-    empty.className='empty';
-    const heading=document.createElement('b');
-    heading.textContent=chatLabel(active);
-    empty.append(heading,document.createTextNode('No messages yet. Send the first message.'));
-    box.appendChild(empty);
-  }
+      const avatar=document.createElement('div');
+      const senderName=message.profiles?.display_name||'Member';
+      setAvatar(avatar,message.profiles,senderName,{userId:message.sender_id});
 
-  for(const message of messages){
-    const article=document.createElement('article');
-    article.className='message';
-    article.dataset.messageId=String(message.id);
+      const content=document.createElement('div');
+      content.className='message-content';
 
-    const avatar=document.createElement('div');
-    const senderName=message.profiles?.display_name||'Member';
-    setAvatar(avatar,message.profiles,senderName,{userId:message.sender_id});
+      const parsed=parseMessagePayload(message.text);
 
-    const content=document.createElement('div');
-    content.className='message-content';
+      // Handle unsent messages cleanly
+      if(parsed.unsent){
+        const meta=document.createElement('div');
+        meta.className='meta';
+        const authorSpan=document.createElement('span');
+        authorSpan.className='author-link';
+        authorSpan.textContent=senderName;
+        applyUsernameStyle(authorSpan,message.sender_id,message.profiles);
+        authorSpan.onclick=()=>openUserProfile(message.sender_id,message.profiles);
 
-    const parsed=parseMessagePayload(message.text);
+        const time=document.createElement('time');
+        time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+        meta.append(authorSpan,time);
 
-    // Handle unsent messages cleanly
-    if(parsed.unsent){
+        const unsentDiv=document.createElement('div');
+        unsentDiv.className='unsent-bubble';
+        unsentDiv.textContent=parsed.body;
+
+        content.append(meta,unsentDiv);
+        article.append(avatar,content);
+        frag.appendChild(article);
+        continue;
+      }
+
+      if(parsed.reply){
+        const quote=document.createElement('div');
+        quote.className='reply-quote';
+        quote.title='Jump to replied message';
+        const qAuthor=document.createElement('b');
+        qAuthor.textContent=`↳ ${parsed.reply.author}:`;
+        const qSnippet=document.createElement('span');
+        qSnippet.textContent=parsed.reply.snippet||'Attachment';
+        quote.append(qAuthor,qSnippet);
+        quote.onclick=()=>scrollToMessage(parsed.reply.id);
+        content.appendChild(quote);
+      }
+
       const meta=document.createElement('div');
       meta.className='meta';
+
       const authorSpan=document.createElement('span');
       authorSpan.className='author-link';
       authorSpan.textContent=senderName;
@@ -2379,185 +2453,161 @@ async function loadMessages(){
       time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
       meta.append(authorSpan,time);
 
-      const unsentDiv=document.createElement('div');
-      unsentDiv.className='unsent-bubble';
-      unsentDiv.textContent=parsed.body;
+      if(parsed.edited){
+        const editedSpan=document.createElement('span');
+        editedSpan.className='edited-tag';
+        editedSpan.textContent='(edited)';
+        meta.appendChild(editedSpan);
+      }
 
-      content.append(meta,unsentDiv);
-      article.append(avatar,content);
-      box.appendChild(article);
-      continue;
-    }
+      content.appendChild(meta);
 
-    if(parsed.reply){
-      const quote=document.createElement('div');
-      quote.className='reply-quote';
-      quote.title='Jump to replied message';
-      const qAuthor=document.createElement('b');
-      qAuthor.textContent=`↳ ${parsed.reply.author}:`;
-      const qSnippet=document.createElement('span');
-      qSnippet.textContent=parsed.reply.snippet||'Attachment';
-      quote.append(qAuthor,qSnippet);
-      quote.onclick=()=>scrollToMessage(parsed.reply.id);
-      content.appendChild(quote);
-    }
+      const isBeingEdited=editingMessageId===String(message.id)&&message.sender_id===session.user.id;
+      if(isBeingEdited){
+        const editWrap=document.createElement('div');
+        editWrap.className='inline-edit-box';
+        const editArea=document.createElement('textarea');
+        editArea.value=parsed.body;
+        editArea.addEventListener('keydown',ev=>{
+          if(ev.key==='Enter'&&!ev.shiftKey){
+            ev.preventDefault();
+            saveEditedMessage(message,parsed,editArea.value);
+          }else if(ev.key==='Escape'){
+            ev.preventDefault();
+            editingMessageId=null;
+            loadMessages(false);
+          }
+        });
 
-    const meta=document.createElement('div');
-    meta.className='meta';
+        const editActions=document.createElement('div');
+        editActions.className='inline-edit-actions';
+        const saveEditBtn=document.createElement('button');
+        saveEditBtn.type='button';
+        saveEditBtn.className='mini primary';
+        saveEditBtn.textContent='Save';
+        saveEditBtn.onclick=()=>saveEditedMessage(message,parsed,editArea.value);
 
-    const authorSpan=document.createElement('span');
-    authorSpan.className='author-link';
-    authorSpan.textContent=senderName;
-    applyUsernameStyle(authorSpan,message.sender_id,message.profiles);
-    authorSpan.onclick=()=>openUserProfile(message.sender_id,message.profiles);
-
-    const time=document.createElement('time');
-    time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    meta.append(authorSpan,time);
-
-    if(parsed.edited){
-      const editedSpan=document.createElement('span');
-      editedSpan.className='edited-tag';
-      editedSpan.textContent='(edited)';
-      meta.appendChild(editedSpan);
-    }
-
-    content.appendChild(meta);
-
-    const isBeingEdited=editingMessageId===String(message.id)&&message.sender_id===session.user.id;
-    if(isBeingEdited){
-      const editWrap=document.createElement('div');
-      editWrap.className='inline-edit-box';
-      const editArea=document.createElement('textarea');
-      editArea.value=parsed.body;
-      editArea.addEventListener('keydown',ev=>{
-        if(ev.key==='Enter'&&!ev.shiftKey){
-          ev.preventDefault();
-          saveEditedMessage(message,parsed,editArea.value);
-        }else if(ev.key==='Escape'){
-          ev.preventDefault();
+        const cancelEditBtn=document.createElement('button');
+        cancelEditBtn.type='button';
+        cancelEditBtn.className='mini';
+        cancelEditBtn.textContent='Cancel';
+        cancelEditBtn.onclick=()=>{
           editingMessageId=null;
-          loadMessages();
+          loadMessages(false);
+        };
+
+        editActions.append(saveEditBtn,cancelEditBtn);
+        editWrap.append(editArea,editActions);
+        content.appendChild(editWrap);
+        setTimeout(()=>editArea.focus(),0);
+      }else if(parsed.body&&(!message.attachment_path||parsed.body!==message.attachment_name)){
+        const body=document.createElement('div');
+        body.className='bubble';
+        if(renderFormattedText(body,parsed.body)){
+          article.classList.add('mentioned-me');
         }
-      });
-
-      const editActions=document.createElement('div');
-      editActions.className='inline-edit-actions';
-      const saveEditBtn=document.createElement('button');
-      saveEditBtn.type='button';
-      saveEditBtn.className='mini primary';
-      saveEditBtn.textContent='Save';
-      saveEditBtn.onclick=()=>saveEditedMessage(message,parsed,editArea.value);
-
-      const cancelEditBtn=document.createElement('button');
-      cancelEditBtn.type='button';
-      cancelEditBtn.className='mini';
-      cancelEditBtn.textContent='Cancel';
-      cancelEditBtn.onclick=()=>{
-        editingMessageId=null;
-        loadMessages();
-      };
-
-      editActions.append(saveEditBtn,cancelEditBtn);
-      editWrap.append(editArea,editActions);
-      content.appendChild(editWrap);
-      setTimeout(()=>editArea.focus(),0);
-    }else if(parsed.body&&(!message.attachment_path||parsed.body!==message.attachment_name)){
-      const body=document.createElement('div');
-      body.className='bubble';
-      if(renderFormattedText(body,parsed.body)){
-        article.classList.add('mentioned-me');
+        content.appendChild(body);
       }
-      content.appendChild(body);
-    }
 
-    if(message.attachment_path){
-      const url=await resolveAttachmentUrl(message.attachment_path);
-      if(url){
-        const link=document.createElement('a');
-        link.className='attachment';
-        link.href=url;
-        link.target='_blank';
-        link.rel='noopener noreferrer';
+      if(message.attachment_path){
+        const url=await resolveAttachmentUrl(message.attachment_path);
+        if(url){
+          const link=document.createElement('a');
+          link.className='attachment';
+          link.href=url;
+          link.target='_blank';
+          link.rel='noopener noreferrer';
 
-        if(isImageAttachment(message)){
-          const image=document.createElement('img');
-          image.src=url;
-          image.alt=message.attachment_name||'Image attachment';
-          image.onload=()=>scrollMessagesToLatest();
-          image.onerror=()=>{
-            link.replaceChildren();
-            const fallback=document.createElement('span');
-            fallback.className='file-chip';
-            fallback.textContent='📎 '+(message.attachment_name||'Download image');
-            link.appendChild(fallback);
-          };
-          link.appendChild(image);
+          if(isImageAttachment(message)){
+            const image=document.createElement('img');
+            image.src=url;
+            image.alt=message.attachment_name||'Image attachment';
+            image.onload=()=>{if(wasNearBottom)scrollMessagesToLatest(true)};
+            image.onerror=()=>{
+              link.replaceChildren();
+              const fallback=document.createElement('span');
+              fallback.className='file-chip';
+              fallback.textContent='📎 '+(message.attachment_name||'Download image');
+              link.appendChild(fallback);
+            };
+            link.appendChild(image);
+          }else{
+            const chip=document.createElement('span');
+            chip.className='file-chip';
+            chip.textContent='📎 Download '+(message.attachment_name||'file');
+            link.appendChild(chip);
+          }
+          content.appendChild(link);
         }else{
-          const chip=document.createElement('span');
-          chip.className='file-chip';
-          chip.textContent='📎 Download '+(message.attachment_name||'file');
-          link.appendChild(chip);
+          const errNote=document.createElement('div');
+          errNote.style.fontSize='11px';
+          errNote.style.color='#a40000';
+          errNote.textContent=`[Attachment unavailable: ${message.attachment_name||'file'}]`;
+          content.appendChild(errNote);
         }
-        content.appendChild(link);
-      }else{
-        const errNote=document.createElement('div');
-        errNote.style.fontSize='11px';
-        errNote.style.color='#a40000';
-        errNote.textContent=`[Attachment unavailable: ${message.attachment_name||'file'}]`;
-        content.appendChild(errNote);
       }
+
+      const actionRow=document.createElement('div');
+      actionRow.style.marginTop='4px';
+      actionRow.style.display='flex';
+      actionRow.style.gap='4px';
+      actionRow.style.flexWrap='wrap';
+
+      const replyBtn=document.createElement('button');
+      replyBtn.className='mini';
+      replyBtn.textContent='Reply';
+      replyBtn.onclick=()=>setReplyTarget(message,senderName,parsed.body);
+
+      const pin=document.createElement('button');
+      pin.className='mini';
+      pin.textContent=pinned.has(String(message.id))?'Unpin':'Pin';
+      pin.onclick=()=>togglePin(message,pinned.has(String(message.id)));
+
+      actionRow.append(replyBtn,pin);
+
+      // Edit & Unsend buttons for the message sender
+      if(message.sender_id===session.user.id){
+        const editBtn=document.createElement('button');
+        editBtn.className='mini';
+        editBtn.textContent='Edit';
+        editBtn.onclick=()=>{
+          editingMessageId=String(message.id);
+          loadMessages(false);
+        };
+
+        const unsendBtn=document.createElement('button');
+        unsendBtn.className='mini';
+        unsendBtn.textContent='Unsend';
+        unsendBtn.onclick=()=>unsendMessage(message,senderName);
+
+        actionRow.append(editBtn,unsendBtn);
+      }
+
+      content.appendChild(actionRow);
+
+      article.append(avatar,content);
+      frag.appendChild(article);
     }
 
-    const actionRow=document.createElement('div');
-    actionRow.style.marginTop='4px';
-    actionRow.style.display='flex';
-    actionRow.style.gap='4px';
-    actionRow.style.flexWrap='wrap';
-
-    const replyBtn=document.createElement('button');
-    replyBtn.className='mini';
-    replyBtn.textContent='Reply';
-    replyBtn.onclick=()=>setReplyTarget(message,senderName,parsed.body);
-
-    const pin=document.createElement('button');
-    pin.className='mini';
-    pin.textContent=pinned.has(String(message.id))?'Unpin':'Pin';
-    pin.onclick=()=>togglePin(message,pinned.has(String(message.id)));
-
-    actionRow.append(replyBtn,pin);
-
-    // Edit & Unsend buttons for the message sender
-    if(message.sender_id===session.user.id){
-      const editBtn=document.createElement('button');
-      editBtn.className='mini';
-      editBtn.textContent='Edit';
-      editBtn.onclick=()=>{
-        editingMessageId=String(message.id);
-        loadMessages();
-      };
-
-      const unsendBtn=document.createElement('button');
-      unsendBtn.className='mini';
-      unsendBtn.textContent='Unsend';
-      unsendBtn.onclick=()=>unsendMessage(message,senderName);
-
-      actionRow.append(editBtn,unsendBtn);
+    box.replaceChildren(frag);
+    if(!editingMessageId){
+      if(wasNearBottom)box.scrollTop=box.scrollHeight;
+      else box.scrollTop=prevScrollTop;
     }
-
-    content.appendChild(actionRow);
-
-    article.append(avatar,content);
-    box.appendChild(article);
+  }finally{
+    isLoadingMessages=false;
+    if(reloadMessagesQueued){
+      reloadMessagesQueued=false;
+      loadMessages(forceScrollBottom);
+    }
   }
-  if(!editingMessageId)scrollMessagesToLatest();
 }
 async function togglePin(message,isPinned){
   const result=isPinned
     ?await supabase.from('message_pins').delete().eq('message_id',message.id).eq('user_id',session.user.id)
     :await supabase.from('message_pins').insert({message_id:message.id,chat_id:active.id,user_id:session.user.id});
   if(result.error)toast(result.error.message);
-  else await loadMessages();
+  else await loadMessages(false);
 }
 async function send(){
   if(!active)return;
@@ -2582,7 +2632,7 @@ async function send(){
       if(result.error)throw result.error;
 
       input.value='';
-      await loadBoard();
+      await loadBoard(true);
       const sent=await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
       if(sent==='error')console.warn('Board post saved, but live update broadcast failed.');
       return;
@@ -2622,7 +2672,7 @@ async function send(){
     clearTimeout(typingTimer);
     lastTypingSent=0;
     await announceTyping(false);
-    await loadMessages();
+    await loadMessages(true);
     scheduleChatRefresh();
   }catch(error){
     toast(`Could not send: ${error.message}`);
@@ -3065,7 +3115,6 @@ el('saveProfile').onclick=async()=>{
     if(chosenStyle)nameStylesCache.set(session.user.id,chosenStyle);
     else nameStylesCache.delete(session.user.id);
 
-    // Save core fields first so profile updates never fail on optional columns
     const result=await supabase.from('profiles').upsert({
       id:session.user.id,
       display_name:name,
@@ -3082,7 +3131,6 @@ el('saveProfile').onclick=async()=>{
       return;
     }
 
-    // Attempt to sync optional bio & name_color columns if present in Supabase
     const optBio=await supabase.from('profiles').update({bio:bio||null}).eq('id',session.user.id);
     if(optBio.error)console.warn('Optional bio column skipped:',optBio.error.message);
 
@@ -3099,7 +3147,7 @@ el('saveProfile').onclick=async()=>{
 
     await loadContacts();
     await loadChats();
-    if(active)await loadMessages();
+    if(active)await loadMessages(false);
     toast('Profile saved');
   }catch(err){
     showError('profileError',err.message||'Failed to save profile.');
