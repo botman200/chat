@@ -320,7 +320,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.2.0</div>
+<div class="version-badge">v0.2.1</div>
 
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.46.1';
@@ -350,8 +350,8 @@ let pinnedChatIds=new Set();
 let viewedProfileUserId=null;
 
 const typingUsers=new Map();
-const userStatuses=new Map(); // userId -> 'online' | 'idle' | 'offline'
-const profileCache=new Map(); // userId -> profile object
+const userStatuses=new Map();
+const profileCache=new Map();
 
 const emojis=['😀','😂','😍','🥳','😎','😭','👍','👎','❤️','🔥','🎉','🙏','😊','🤔','👋','💯'];
 const BOARD_ID='nbchat-public-board';
@@ -484,9 +484,11 @@ async function openUserProfile(userId,fallbackPerson=null){
   if(!userId)return;
   viewedProfileUserId=userId;
   let person=profileCache.get(userId)||fallbackPerson||{id:userId};
+  let localBio='';
+  try{localBio=localStorage.getItem(`ghostchat-bio:${userId}`)||''}catch{}
 
   el('viewProfileName').textContent=person.display_name||'ghostchat Member';
-  el('viewProfileBio').textContent=person.bio||'Loading profile...';
+  el('viewProfileBio').textContent=person.bio||localBio||'Loading profile...';
   el('viewProfileId').textContent=userId;
   setAvatar(el('viewProfileAvatar'),person,person.display_name||'G',{userId,clickable:false});
   updateViewedProfileStatus(userId);
@@ -495,7 +497,7 @@ async function openUserProfile(userId,fallbackPerson=null){
 
   const res=await supabase.from('profiles').select('*').eq('id',userId).maybeSingle();
   if(!res.error&&res.data){
-    person=res.data;
+    person={...res.data,bio:res.data.bio??localBio};
     profileCache.set(userId,person);
     if(viewedProfileUserId===userId){
       el('viewProfileName').textContent=person.display_name||'ghostchat Member';
@@ -504,7 +506,7 @@ async function openUserProfile(userId,fallbackPerson=null){
       renderUserProfileActions(userId,person);
     }
   }else if(viewedProfileUserId===userId){
-    el('viewProfileBio').textContent=person.bio||'No bio set.';
+    el('viewProfileBio').textContent=person.bio||localBio||'No bio set.';
   }
 }
 function renderUserProfileActions(userId,person){
@@ -587,6 +589,9 @@ async function loadProfile(){
     if(inserted.error)throw inserted.error;
     profile=inserted.data;
   }
+  let localBio='';
+  try{localBio=localStorage.getItem(`ghostchat-bio:${session.user.id}`)||''}catch{}
+  profile={...profile,bio:profile.bio??localBio};
   profileCache.set(session.user.id,profile);
   el('myName').textContent=profile.display_name;
   setAvatar(el('myAvatar'),profile,profile.display_name,{userId:session.user.id});
@@ -1679,50 +1684,77 @@ el('saveProfile').onclick=async()=>{
     return;
   }
 
-  const file=el('avatarInput').files[0];
-  let avatarUrl=profile.avatar_url||null;
-  if(file){
-    if(!file.type.startsWith('image/')||file.size>5*1024*1024){
-      showError('profileError','Choose an image no larger than 5 MB.');
+  const saveBtn=el('saveProfile');
+  saveBtn.disabled=true;
+  saveBtn.textContent='Saving...';
+
+  try{
+    const file=el('avatarInput').files[0];
+    let avatarUrl=profile?.avatar_url||null;
+
+    if(file){
+      if(!file.type.startsWith('image/')||file.size>5*1024*1024){
+        showError('profileError','Choose an image no larger than 5 MB.');
+        return;
+      }
+      const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
+      const path=`${session.user.id}/profile/${crypto.randomUUID()}.${ext}`;
+      const upload=await supabase.storage.from('nbchat-avatars').upload(path,file,{
+        contentType:file.type,upsert:true
+      });
+      if(upload.error){
+        showError('profileError','Avatar upload failed: '+upload.error.message);
+        return;
+      }
+      avatarUrl=supabase.storage.from('nbchat-avatars').getPublicUrl(path).data.publicUrl;
+    }
+
+    try{
+      localStorage.setItem(`ghostchat-bio:${session.user.id}`,bio);
+    }catch{}
+
+    let result=await supabase.from('profiles').upsert({
+      id:session.user.id,
+      display_name:name,
+      avatar_url:avatarUrl,
+      bio:bio||null
+    }).select().maybeSingle();
+
+    if(result.error&&result.error.message?.toLowerCase().includes('bio')){
+      result=await supabase.from('profiles').upsert({
+        id:session.user.id,
+        display_name:name,
+        avatar_url:avatarUrl
+      }).select().maybeSingle();
+    }
+
+    if(result.error){
+      showError('profileError',result.error.message);
       return;
     }
-    const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
-    const path=`${session.user.id}/profile/${crypto.randomUUID()}.${ext}`;
-    const upload=await supabase.storage.from('nbchat-avatars').upload(path,file,{
-      contentType:file.type,upsert:false
-    });
-    if(upload.error){
-      showError('profileError',upload.error.message);
+
+    if(!result.data){
+      showError('profileError','Database blocked the update (check Supabase RLS policies on profiles).');
       return;
     }
-    avatarUrl=supabase.storage.from('nbchat-avatars').getPublicUrl(path).data.publicUrl;
+
+    profile={...result.data,bio:result.data.bio??bio};
+    profileCache.set(session.user.id,profile);
+
+    el('myName').textContent=profile.display_name;
+    setAvatar(el('myAvatar'),profile,profile.display_name,{userId:session.user.id});
+    closeModal('profileModal');
+
+    await loadContacts();
+    await loadChats();
+    if(active)await loadMessages();
+    toast('Profile saved');
+  }catch(err){
+    showError('profileError',err.message||'Failed to save profile.');
+  }finally{
+    saveBtn.disabled=false;
+    saveBtn.textContent='Save profile';
   }
-
-  let result=await supabase.from('profiles').update({
-    display_name:name,avatar_url:avatarUrl,bio:bio||null
-  }).eq('id',session.user.id).select().single();
-
-  // Fallback in case the database profiles table does not have a 'bio' column yet
-  if(result.error&&result.error.message?.toLowerCase().includes('bio')){
-    result=await supabase.from('profiles').update({
-      display_name:name,avatar_url:avatarUrl
-    }).eq('id',session.user.id).select().single();
-  }
-
-  if(result.error){
-    showError('profileError',result.error.message);
-    return;
-  }
-
-  profile=result.data;
-  profileCache.set(session.user.id,profile);
-  el('myName').textContent=profile.display_name;
-  setAvatar(el('myAvatar'),profile,profile.display_name,{userId:session.user.id});
-  closeModal('profileModal');
-  await loadContacts();
-  await loadChats();
-  if(active)await loadMessages();
-  toast('Profile saved');
 };
 el('copyId').onclick=async()=>{
   try{
