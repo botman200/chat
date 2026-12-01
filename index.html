@@ -389,6 +389,7 @@ async function checkAdminPanelAccess(){
   canManageGroups=!!result.data;
   el('adminPanelToggle').hidden=!canOpenAdminPanel;
   updateGroupControls();
+  if(canOpenAdminPanel)await loadChats();
 }
 function listen(){
   chatsChannel?.unsubscribe();
@@ -396,6 +397,9 @@ function listen(){
     .on('postgres_changes',{
       event:'*',schema:'public',table:'chat_members',
       filter:`user_id=eq.${session.user.id}`
+    },scheduleChatRefresh)
+    .on('postgres_changes',{
+      event:'*',schema:'public',table:'chats'
     },scheduleChatRefresh)
     .subscribe();
 
@@ -416,19 +420,24 @@ function listen(){
 }
 async function loadChats(){
   if(!session)return;
-  const memberships=await supabase.from('chat_members')
-    .select('chat_id').eq('user_id',session.user.id);
-  if(memberships.error){toast(memberships.error.message);return}
+  let query=supabase.from('chats').select('*');
 
-  const ids=[...new Set((memberships.data||[]).map(row=>row.chat_id))];
-  if(!ids.length){
-    chats=[];
-    renderChats();
-    if(active?.kind==='group'&&!(active.member_ids||[]).includes(session.user.id))resetToWelcome();
-    return;
+  if(!canOpenAdminPanel){
+    const memberships=await supabase.from('chat_members')
+      .select('chat_id').eq('user_id',session.user.id);
+    if(memberships.error){toast(memberships.error.message);return}
+
+    const ids=[...new Set((memberships.data||[]).map(row=>row.chat_id))];
+    if(!ids.length){
+      chats=[];
+      renderChats();
+      if(active?.kind==='group'&&!(active.member_ids||[]).includes(session.user.id))resetToWelcome();
+      return;
+    }
+    query=query.in('id',ids);
   }
 
-  const result=await supabase.from('chats').select('*').in('id',ids);
+  const result=await query;
   if(result.error){toast(result.error.message);return}
 
   let updatedChats=(result.data||[]).map(chat=>({
@@ -482,6 +491,13 @@ async function loadChats(){
 }
 function chatLabel(chat){
   if(chat.name)return chat.name;
+  const isMember=(chat.member_ids||[]).includes(session.user.id);
+  if(!isMember&&chat.kind==='direct'){
+    const names=(chat.chat_members||[])
+      .map(member=>member.profiles?.display_name||'Unknown')
+      .join(' & ');
+    return `[DM] ${names||'Direct chat'}`;
+  }
   const other=chat.chat_members?.find(member=>member.user_id!==session.user.id);
   const contact=contacts.find(person=>person.id===other?.user_id);
   return contact?.nickname||other?.profiles?.display_name||'Direct chat';
@@ -577,7 +593,7 @@ function renderContacts(){
   });
 }
 async function openDirect(person){
-  let chat=chats.find(item=>item.kind==='direct'&&item.member_ids?.includes(person.id));
+  let chat=chats.find(item=>item.kind==='direct'&&item.member_ids?.includes(person.id)&&item.member_ids?.includes(session.user.id));
   if(!chat){
     const pair=[session.user.id,person.id].sort();
     const existing=await supabase.from('chats').select('*')
@@ -617,7 +633,7 @@ function updateGroupControls(){
   const isGroup=active?.kind==='group';
   const isMember=isGroup&&(active.member_ids||[]).includes(session?.user?.id);
   const isLeader=isGroup&&active.created_by===session?.user?.id;
-  el('manageGroupButton').hidden=!(isMember&&(isLeader||canManageGroups));
+  el('manageGroupButton').hidden=!(isGroup&&(isLeader||canManageGroups));
   el('manageGroupButton').textContent=canManageGroups&&!isLeader?'Admin: Manage Group':'Manage Group';
   el('leaveGroupButton').hidden=!isMember;
 }
