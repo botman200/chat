@@ -10,20 +10,76 @@
 html,body{width:100%;height:100%;margin:0;overflow:hidden}
 body{height:100dvh;background:#e7eef7;color:#111;font:13px Verdana,Arial,sans-serif}
 button,input,textarea{font:inherit}button{cursor:pointer}
+
+/* Early 2000s Tactile Beveled Buttons & Containers */
+button{
+  background:#e2e8f0;
+  color:#111;
+  border-width:2px;
+  border-style:outset;
+  border-top-color:#ffffff;
+  border-left-color:#ffffff;
+  border-right-color:#7f9db9;
+  border-bottom-color:#7f9db9;
+  padding:3px 8px;
+}
+button:hover:not(:disabled){background:#edf2f7}
+button:active:not(:disabled){
+  border-style:inset;
+  border-top-color:#7f9db9;
+  border-left-color:#7f9db9;
+  border-right-color:#ffffff;
+  border-bottom-color:#ffffff;
+  padding:4px 7px 2px 9px;
+}
+button:disabled{opacity:0.55;cursor:not-allowed}
+button.primary{
+  background:#2b5b8c;
+  color:#fff;
+  font-weight:bold;
+  border-top-color:#689cd2;
+  border-left-color:#689cd2;
+  border-right-color:#133150;
+  border-bottom-color:#133150;
+}
+button.primary:hover:not(:disabled){background:#346ca4}
+button.primary:active:not(:disabled){
+  border-top-color:#133150;
+  border-left-color:#133150;
+  border-right-color:#689cd2;
+  border-bottom-color:#689cd2;
+}
+button.mini{font-size:10px;padding:2px 5px}
+button.mini:active:not(:disabled){padding:3px 4px 1px 6px}
+
 .app{width:100%;height:100dvh;min-height:0;overflow:hidden;display:grid;grid-template-columns:245px minmax(0,1fr)}
-.sidebar{position:relative;min-height:0;overflow:auto;background:#dbe7f5;border-right:1px solid #7f9db9;padding:8px 8px 68px}
-.brand{font-size:22px;font-weight:bold;color:#036;border-bottom:2px solid #31557a;padding:4px 2px 8px;margin-bottom:8px}
+.sidebar{position:relative;min-height:0;overflow:auto;background:#dbe7f5;border-right:2px groove #91a8c1;padding:8px 8px 68px}
+.brand{font-size:21px;font-weight:bold;color:#036;border-bottom:2px groove #7f9db9;padding:4px 2px 8px;margin-bottom:8px;text-shadow:1px 1px 0 #fff}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:10px}
 .actions button{height:28px}
-.label{background:#91abd0;color:#fff;font-weight:bold;padding:3px 5px;border:1px solid #6684a9;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
-.list{background:#fff;border:1px solid #91a8c1;border-top:0;min-height:28px}
+.label{
+  background:linear-gradient(180deg,#a3bce0 0%,#7e9cc7 100%);
+  color:#fff;
+  font-weight:bold;
+  padding:3px 6px;
+  border-top:1px solid #d4e3f7;
+  border-left:1px solid #d4e3f7;
+  border-right:1px solid #4d6b91;
+  border-bottom:1px solid #4d6b91;
+  margin-top:8px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  text-shadow:1px 1px 0 #4d6b91;
+}
+.list{background:#fff;border:2px inset #91a8c1;min-height:28px}
 .item{width:100%;min-height:36px;border:0;border-bottom:1px solid #d6dfe8;background:#fff;text-align:left;display:flex;align-items:center;gap:6px;padding:4px 6px}
 .item:hover,.item.active{background:#eef4fb}
 .item span.chat-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 
 /* Unread Badge */
 .unread-badge{background:#dc2626;color:#fff;font-size:10px;font-weight:bold;min-width:18px;height:18px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;flex:none;border:1px solid #991b1b;line-height:1}
-.req-badge{background:#036;color:#fff;font-size:10px;font-weight:bold;padding:1px 5px;border:1px solid #024}
+.req-badge{background:#036;color:#fff;font-size:10px;font-weight:bold;padding:1px 5px;border:1px solid #024;text-shadow:none}
 
 /* Avatars & Presence Outlines */
 .avatar{width:30px;height:30px;flex:none;border:1px solid #777;background:#b6cee8;display:grid;place-items:center;object-fit:cover;font-weight:bold;color:#036;border-radius:0;transition:box-shadow 0.2s, border-color 0.2s}
@@ -36,35 +92,117 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .status-offline{border:2px solid #ef4444 !important;box-shadow:0 0 0 1px #dc2626}
 
 .status-pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:bold;padding:3px 8px;border-radius:0;background:#eef4fb;border:1px solid #b7c6d5;text-transform:capitalize}
-.status-dot{width:8px;height:8px;border-radius:0;display:inline-block}
+.status-dot{width:8px;height:8px;border-radius:0;display:inline-block;flex:none}
 .status-dot.online{background:#22c55e}
 .status-dot.idle{background:#eab308}
 .status-dot.offline{background:#ef4444}
 .custom-status-line{font-size:11px;color:#334155;margin-top:4px;font-style:italic;overflow-wrap:anywhere}
 
-.mini{font-size:10px;padding:3px}
-.profile{position:fixed;bottom:8px;left:8px;width:229px;min-height:52px;border:1px solid #91a8c1;background:#eff4fa;display:flex;align-items:center;padding:4px;gap:5px;z-index:2}
+.profile{
+  position:fixed;bottom:8px;left:8px;width:229px;min-height:52px;
+  border:2px outset #fff;border-right-color:#7f9db9;border-bottom-color:#7f9db9;
+  background:#eff4fa;display:flex;align-items:center;padding:4px;gap:5px;z-index:2
+}
 .profile-text{min-width:0;flex:1}
 .profile-text b,.profile-text small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.profile-text small{font-size:10px;color:#555}
-.chat{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
-.chat>.header{grid-column:1;grid-row:1}
-.chat>#messages{grid-column:1;grid-row:2}
-.chat>.composer{grid-column:1;grid-row:3}
-.header{background:#f7f9fc;border-bottom:1px solid #91a8c1;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.profile-text small{font-size:10px;color:#475569}
+
+.chat{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto}
+.chat>.header{grid-column:1 / -1;grid-row:1}
+.chat>#cozyBannerBar{grid-column:1 / -1;grid-row:2}
+.chat>#messages{grid-column:1;grid-row:3}
+.chat>#groupMembersSidebar{grid-column:2;grid-row:3 / 5}
+.chat>.composer{grid-column:1;grid-row:4}
+
+.header{background:#f7f9fc;border-bottom:2px groove #91a8c1;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .header-title-wrap{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
 .header-group-avatar{width:34px;height:34px;flex:none;border:1px solid #7f9db9;background:#b6cee8;display:grid;place-items:center;font-weight:bold;color:#036}
 .header-group-avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .header h1{font-size:17px;margin:0 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .header p{margin:0;color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .header-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.header-search-wrap{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid #7f9db9;padding:2px 5px}
-.header-search-wrap input{border:0;outline:none;width:145px;font-size:12px;background:transparent;padding:2px}
+.header-search-wrap{display:flex;align-items:center;gap:4px;background:#fff;border:2px inset #91a8c1;padding:1px 5px}
+.header-search-wrap input{border:0;outline:none;width:135px;font-size:12px;background:transparent;padding:2px}
 .header-search-wrap input:focus-visible{outline:none !important}
 .search-count{font-size:10px;color:#52627b;font-weight:bold;white-space:nowrap}
 #typingIndicator{font-size:11px;color:#036;font-weight:bold;min-height:15px;margin-top:2px}
+
+/* Cozy Word of the Day & Away Status Sticky Banner */
+.cozy-banner{
+  background:#ffffd8;
+  border-bottom:2px groove #c5b878;
+  padding:6px 12px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  font-size:12px;
+  color:#3b3214;
+}
+.cozy-banner[hidden]{display:none}
+.cozy-banner-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;flex:1}
+.wotd-badge{
+  background:#8b6f24;
+  color:#fff;
+  font-size:10px;
+  font-weight:bold;
+  padding:2px 6px;
+  border:1px solid #5c4814;
+  letter-spacing:0.3px;
+  flex:none;
+}
+.wotd-word{font-weight:bold;color:#036;font-size:13px}
+.wotd-pos{font-style:italic;color:#6b5b35;font-size:11px}
+.wotd-def{color:#2b2513}
+
+/* Group Member List Sidebar */
+.members-sidebar{
+  width:205px;
+  background:#e9f0f8;
+  border-left:2px groove #91a8c1;
+  overflow-y:auto;
+  padding:6px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.members-sidebar[hidden]{display:none}
+.members-sidebar-title{
+  font-weight:bold;
+  color:#036;
+  font-size:11px;
+  padding:3px 4px;
+  border-bottom:1px solid #91a8c1;
+  text-transform:uppercase;
+  letter-spacing:0.4px;
+}
+.member-group-header{
+  font-size:10px;
+  font-weight:bold;
+  color:#475569;
+  padding:6px 4px 2px;
+  text-transform:uppercase;
+}
+.member-row{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:4px;
+  background:#fff;
+  border:1px solid #cbd5e1;
+  cursor:pointer;
+  text-align:left;
+  width:100%;
+}
+.member-row:hover{background:#eef4fb}
+.member-row.offline{opacity:0.72}
+.member-row .avatar{width:24px;height:24px;font-size:11px}
+.member-info{min-width:0;flex:1}
+.member-name-line{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.member-status-sub{font-size:9px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic}
+
 .messages{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px;background:#fff}
-.empty{border:1px solid #b7c6d5;background:#f5f8fc;padding:16px;margin:10px auto;width:min(500px,90%);text-align:center;color:#555}
+.empty{border:2px groove #b7c6d5;background:#f5f8fc;padding:16px;margin:10px auto;width:min(500px,90%);text-align:center;color:#555}
 .empty b{display:block;font-size:16px;color:#036;margin-bottom:5px}
 .message{display:flex;gap:10px;margin:0 0 12px;padding:7px;border-bottom:1px solid #e3e9ef;transition:background 0.3s}
 .message.mentioned-me{background:#fffbeb;border-left:3px solid #eab308}
@@ -81,29 +219,29 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 
 /* Message Reactions Bar */
 .reactions-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px}
-.reaction-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;font-size:12px;background:#f1f5f9;border:1px solid #cbd5e1;color:#1e293b;cursor:pointer;line-height:1.2}
+.reaction-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;font-size:12px;background:#f1f5f9;border:1px solid #94a3b8;color:#1e293b;cursor:pointer;line-height:1.2}
 .reaction-chip:hover{background:#e2e8f0}
 .reaction-chip.mine{background:#dbeafe;border-color:#3b82f6;color:#1e3a8a;font-weight:bold}
 .reaction-chip span.rcount{font-size:11px}
 .reaction-add-wrap{position:relative;display:inline-block}
-.reaction-popover{position:absolute;bottom:100%;left:0;margin-bottom:4px;background:#fff;border:1px solid #7f9db9;box-shadow:2px 2px 0 #b6c3d0;padding:4px;display:flex;gap:3px;z-index:12;white-space:nowrap}
+.reaction-popover{position:absolute;bottom:100%;left:0;margin-bottom:4px;background:#fff;border:2px outset #fff;border-right-color:#7f9db9;border-bottom-color:#7f9db9;padding:4px;display:flex;gap:3px;z-index:12;white-space:nowrap}
 .reaction-popover button{border:0;background:transparent;font-size:16px;padding:2px 4px}
 .reaction-popover button:hover{background:#eef4fb}
 
 /* Inline Message Editor */
 .inline-edit-box{margin-top:4px}
-.inline-edit-box textarea{width:100%;min-height:48px;border:1px solid #7f9db9;padding:5px;background:#fff;resize:vertical}
+.inline-edit-box textarea{width:100%;min-height:48px;border:2px inset #91a8c1;padding:5px;background:#fff;resize:vertical}
 .inline-edit-actions{display:flex;gap:5px;margin-top:4px}
 
 /* Custom Username Colors & Admin Gradient Text */
 .gradient-username{background-clip:text;-webkit-background-clip:text;color:transparent !important;-webkit-text-fill-color:transparent;font-weight:bold}
 
 /* Color Picker UI in Profile Settings */
-.color-picker-box{border:1px solid #7f9db9;background:#fff;padding:10px;margin:6px 0 10px}
+.color-picker-box{border:2px groove #91a8c1;background:#fff;padding:10px;margin:6px 0 10px}
 .color-picker-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #d6dfe8}
 .color-preview-name{font-size:15px;font-weight:bold;color:#036}
 .color-wheel-layout{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.wheel-wrap{position:relative;width:128px;height:128px;flex:none;cursor:crosshair;border:1px solid #7f9db9}
+.wheel-wrap{position:relative;width:128px;height:128px;flex:none;cursor:crosshair;border:2px inset #91a8c1}
 .wheel-wrap canvas{display:block;width:128px;height:128px;border-radius:50%}
 .wheel-cursor{position:absolute;width:10px;height:10px;border:2px solid #fff;box-shadow:0 0 0 1px #000;transform:translate(-50%,-50%);pointer-events:none}
 .color-sliders{flex:1;min-width:170px}
@@ -113,15 +251,22 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .admin-gradient-box{margin-top:10px;padding-top:10px;border-top:2px dashed #7f9db9}
 .admin-gradient-title{font-weight:bold;color:#036;font-size:12px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
 .gradient-stops{display:flex;gap:6px;margin-bottom:8px}
-.gradient-stop-btn{flex:1;padding:5px;border:1px solid #7f9db9;background:#eef4fb;font-size:11px;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:6px}
-.gradient-stop-btn.active{border:2px solid #036;background:#dbe7f5}
+.gradient-stop-btn{flex:1;padding:5px;font-size:11px;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:6px}
+.gradient-stop-btn.active{border-style:inset;background:#dbe7f5}
 .stop-swatch{width:14px;height:14px;border:1px solid #333;display:inline-block}
 
 /* Admin Moderation Controls & Mute Banner */
-.admin-mod-box{margin-top:12px;padding:10px;border:1px solid #dc2626;background:#fef2f2}
+.admin-mod-box{margin-top:12px;padding:10px;border:2px groove #dc2626;background:#fef2f2}
 .admin-mod-title{font-weight:bold;color:#991b1b;font-size:11px;margin-bottom:8px;text-transform:uppercase}
 .admin-mod-actions{display:flex;gap:6px;flex-wrap:wrap}
-.btn-danger{background:#dc2626 !important;color:#fff !important;border:1px solid #991b1b !important}
+.btn-danger{
+  background:#dc2626 !important;
+  color:#fff !important;
+  border-top-color:#fca5a5 !important;
+  border-left-color:#fca5a5 !important;
+  border-right-color:#7f1d1d !important;
+  border-bottom-color:#7f1d1d !important;
+}
 .btn-danger:hover{background:#b91c1c !important}
 .mute-badge{display:inline-block;background:#fef2f2;color:#b91c1c;border:1px solid #f87171;font-size:10px;font-weight:bold;padding:2px 6px;margin-left:6px}
 .mute-banner{background:#fef2f2;border:1px solid #dc2626;border-bottom:0;color:#991b1b;padding:5px 8px;font-size:11px;font-weight:bold}
@@ -141,30 +286,30 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .reply-banner[hidden]{display:none}
 .reply-banner-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-.mention-menu{position:absolute;bottom:100%;left:8px;right:8px;max-height:180px;overflow-y:auto;background:#fff;border:1px solid #7f9db9;box-shadow:2px -2px 0 #b6c3d0;z-index:10;display:none}
+.mention-menu{position:absolute;bottom:100%;left:8px;right:8px;max-height:180px;overflow-y:auto;background:#fff;border:2px outset #fff;border-right-color:#7f9db9;border-bottom-color:#7f9db9;z-index:10;display:none}
 .mention-menu.open{display:block}
 .mention-item{width:100%;display:flex;align-items:center;gap:8px;padding:5px 8px;border:0;border-bottom:1px solid #d6dfe8;background:#fff;text-align:left}
 .mention-item:hover,.mention-item.selected{background:#eef4fb}
 .mention-item .avatar{width:22px;height:22px;font-size:11px}
 
 .attachment{display:inline-block;max-width:min(420px,100%);margin-top:7px;text-decoration:none;color:#036}
-.attachment img{display:block;max-width:100%;max-height:360px;border:1px solid #91a8c1;border-radius:0}
-.file-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;background:#eef4fb;border:1px solid #91a8c1;border-radius:0;font-weight:bold;font-size:12px}
+.attachment img{display:block;max-width:100%;max-height:360px;border:2px inset #91a8c1;border-radius:0}
+.file-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;background:#eef4fb;border:2px outset #fff;border-right-color:#7f9db9;border-bottom-color:#7f9db9;border-radius:0;font-weight:bold;font-size:12px}
 .file-chip:hover{background:#dbe7f5}
 
-.composer{position:relative;z-index:1;min-width:0;min-height:0;overflow:visible;flex:none;border-top:1px solid #91a8c1;background:#e7eef7;padding:8px}
+.composer{position:relative;z-index:1;min-width:0;min-height:0;overflow:visible;flex:none;border-top:2px groove #91a8c1;background:#e7eef7;padding:8px}
 .input-wrap{display:flex;align-items:flex-end;gap:5px}
-.input-wrap textarea{width:100%;min-height:35px;max-height:120px;resize:vertical;border:1px solid #7f9db9;padding:7px;background:#fff}
+.input-wrap textarea{width:100%;min-height:35px;max-height:120px;resize:vertical;border:2px inset #91a8c1;padding:6px;background:#fff}
 .send{height:35px}
 .composer-tools{display:flex;align-items:center;gap:5px;margin-top:5px}
 
 /* Expanded Categorized Emoji Library */
-.emoji-panel{display:none;background:#fff;border:1px solid #91a8c1;padding:6px;margin-top:5px}
+.emoji-panel{display:none;background:#fff;border:2px outset #fff;border-right-color:#7f9db9;border-bottom-color:#7f9db9;padding:6px;margin-top:5px}
 .emoji-panel.open{display:block}
 .emoji-toolbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid #d6dfe8}
-.emoji-cat-btn{font-size:11px;padding:3px 6px;border:1px solid #b7c6d5;background:#f1f5f9;font-weight:bold;color:#036}
-.emoji-cat-btn.active{background:#036;color:#fff;border-color:#024}
-.emoji-search{margin-left:auto;border:1px solid #91a8c1;padding:3px 6px;font-size:11px;width:130px}
+.emoji-cat-btn{font-size:11px;padding:3px 6px;font-weight:bold}
+.emoji-cat-btn.active{border-style:inset;background:#036;color:#fff}
+.emoji-search{margin-left:auto;border:2px inset #91a8c1;padding:2px 6px;font-size:11px;width:130px}
 .emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:2px;max-height:165px;overflow-y:auto}
 .emoji-grid button{border:0;background:transparent;font-size:20px;padding:3px;line-height:1.1}
 .emoji-grid button:hover{background:#eef4fb}
@@ -181,60 +326,83 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 
 .modal{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:#dfe8f3cc}
 .modal.open{display:grid}
-.card{width:min(450px,calc(100% - 24px));max-height:92vh;overflow:auto;border:1px solid #718ba4;background:#f8fafc;padding:16px;box-shadow:2px 2px 0 #b6c3d0}
+.card{
+  width:min(450px,calc(100% - 24px));max-height:92vh;overflow:auto;
+  border:2px outset #ffffff;border-right-color:#52627b;border-bottom-color:#52627b;
+  background:#f0f4f8;padding:16px
+}
 .card h2{margin:0 0 8px;color:#036}
 .card p{color:#555}
-.card input,.card textarea{width:100%;margin:0 0 8px;border:1px solid #7f9db9;padding:5px}
+.card input,.card textarea{width:100%;margin:0 0 8px;border:2px inset #91a8c1;padding:5px;background:#fff}
 .card input{height:31px}
 .card textarea{min-height:64px;resize:vertical}
 .row-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
 .row-actions .primary{min-height:30px}
 .cancel{height:30px}
 .error{min-height:18px;color:#a40000}
-.toast{position:fixed;z-index:10;bottom:10px;left:50%;transform:translateX(-50%);display:none;background:#ffffcc;border:1px solid #999;padding:8px 12px;max-width:90%;overflow-wrap:anywhere}
+.toast{position:fixed;z-index:10;bottom:10px;left:50%;transform:translateX(-50%);display:none;background:#ffffcc;border:2px outset #fff;border-right-color:#888;border-bottom-color:#888;padding:8px 12px;max-width:90%;overflow-wrap:anywhere}
 .toast.show{display:block}
 .pick-row{display:flex;align-items:center;gap:6px;border-bottom:1px solid #d6dfe8;padding:6px}
 .pick-row input{width:auto;height:auto;margin:0}
-.version-badge{position:fixed;right:8px;bottom:8px;z-index:3;padding:4px 7px;border:1px solid #91a8c1;border-radius:0;background:#f7f9fc;color:#52627b;font-size:10px;pointer-events:none}
+.version-badge{position:fixed;right:8px;bottom:8px;z-index:3;padding:3px 7px;border:2px inset #91a8c1;border-radius:0;background:#f7f9fc;color:#52627b;font-size:10px;pointer-events:none}
 .announcement-card{width:min(680px,calc(100% - 24px))}
-.announcement-card textarea{width:100%;min-height:100px;margin:0 0 8px;border:1px solid #7f9db9;padding:7px;resize:vertical}
+.announcement-card textarea{width:100%;min-height:100px;margin:0 0 8px;border:2px inset #91a8c1;padding:7px;resize:vertical}
 .announcement-list{max-height:45vh;overflow:auto}
-.announcement-item{border:1px solid #c7d3df;background:#fff;padding:10px;margin:8px 0}
+.announcement-item{border:2px groove #c7d3df;background:#fff;padding:10px;margin:8px 0}
 .announcement-item h3{margin:0 0 6px;color:#036}
 .announcement-item p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
 .announcement-actions{display:flex;gap:5px;margin-top:8px}
 .announcement-status{min-height:18px;color:#555}
 .admin-panel-card{width:min(980px,calc(100% - 24px));height:min(90vh,800px);display:flex;flex-direction:column}
-.admin-panel-frame{width:100%;flex:1;min-height:0;border:1px solid #91a8c1;background:#e7eef7}
+.admin-panel-frame{width:100%;flex:1;min-height:0;border:2px inset #91a8c1;background:#e7eef7}
 .admin-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .admin-panel-heading h2{margin:0}
 .settings-card{width:min(480px,calc(100% - 24px))}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #d6dfe8}
 .setting-row label{font-weight:bold}
-.setting-row select{max-width:190px}
+.setting-row select{max-width:190px;border:2px inset #91a8c1;padding:3px}
 .setting-row input[type=checkbox]{width:22px;height:22px;margin:0}
 .setting-help{font-size:12px;color:#555;margin:4px 0 0}
 
 /* User Profile Viewer Modal */
 .user-profile-header{display:flex;align-items:center;gap:14px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #d6dfe8}
 .user-profile-header .avatar{width:64px;height:64px;font-size:26px}
-.user-profile-bio{background:#fff;border:1px solid #d6dfe8;padding:8px;margin:8px 0;min-height:44px;white-space:pre-wrap;overflow-wrap:anywhere}
-.user-profile-id{font-family:monospace;font-size:11px;background:#eef4fb;padding:4px 6px;border:1px solid #c7d3df;word-break:break-all}
+.user-profile-bio{background:#fff;border:2px inset #91a8c1;padding:8px;margin:8px 0;min-height:44px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user-profile-id{font-family:monospace;font-size:11px;background:#eef4fb;padding:4px 6px;border:2px inset #91a8c1;word-break:break-all}
 
 body[data-theme="dark"]{background:#141a22;color:#e8edf5}
 body[data-theme="dark"] .sidebar,body[data-theme="dark"] .composer{background:#202a36;border-color:#536477}
-body[data-theme="dark"] .brand,body[data-theme="dark"] .card h2,body[data-theme="dark"] .empty b,body[data-theme="dark"] .announcement-item h3,body[data-theme="dark"] .meta,body[data-theme="dark"] #typingIndicator,body[data-theme="dark"] .admin-gradient-title{color:#a9d2ff}
+body[data-theme="dark"] .brand,body[data-theme="dark"] .card h2,body[data-theme="dark"] .empty b,body[data-theme="dark"] .announcement-item h3,body[data-theme="dark"] .meta,body[data-theme="dark"] #typingIndicator,body[data-theme="dark"] .admin-gradient-title,body[data-theme="dark"] .members-sidebar-title{color:#a9d2ff;text-shadow:none}
 body[data-theme="dark"] .header,body[data-theme="dark"] .profile,body[data-theme="dark"] .card,body[data-theme="dark"] .announcement-item{background:#202a36;color:#e8edf5;border-color:#536477}
+body[data-theme="dark"] .members-sidebar{background:#18212c;border-color:#536477}
+body[data-theme="dark"] .member-row{background:#111820;border-color:#344252;color:#e8edf5}
+body[data-theme="dark"] .member-row:hover{background:#29394b}
 body[data-theme="dark"] .messages,body[data-theme="dark"] .list,body[data-theme="dark"] .item,body[data-theme="dark"] .input-wrap textarea,body[data-theme="dark"] .emoji-panel,body[data-theme="dark"] .emoji-grid button,body[data-theme="dark"] .user-profile-bio,body[data-theme="dark"] .mention-menu,body[data-theme="dark"] .mention-item,body[data-theme="dark"] .color-picker-box,body[data-theme="dark"] .inline-edit-box textarea,body[data-theme="dark"] .header-search-wrap,body[data-theme="dark"] .reaction-popover{background:#111820;color:#e8edf5;border-color:#344252}
 body[data-theme="dark"] .item{border-color:#344252}
 body[data-theme="dark"] .item:hover,body[data-theme="dark"] .item.active,body[data-theme="dark"] .mention-item:hover,body[data-theme="dark"] .mention-item.selected,body[data-theme="dark"] .emoji-grid button:hover,body[data-theme="dark"] .reaction-popover button:hover{background:#29394b}
-body[data-theme="dark"] .label{background:#344a63}
+body[data-theme="dark"] .label{background:#344a63;border-color:#536477}
 body[data-theme="dark"] .modal{background:#101820e8}
 body[data-theme="dark"] .empty{background:#202a36;color:#d4deea;border-color:#536477}
-body[data-theme="dark"] .card p,body[data-theme="dark"] .profile-text small,body[data-theme="dark"] .header p,body[data-theme="dark"] .setting-help,body[data-theme="dark"] .custom-status-line{color:#bbc7d5}
-body[data-theme="dark"] input,body[data-theme="dark"] textarea,body[data-theme="dark"] select{background:#111820;color:#e8edf5;border-color:#71869b}
-body[data-theme="dark"] button{background:#29394b;color:#f2f6fb;border-color:#71869b}
+body[data-theme="dark"] .card p,body[data-theme="dark"] .profile-text small,body[data-theme="dark"] .header p,body[data-theme="dark"] .setting-help,body[data-theme="dark"] .custom-status-line,body[data-theme="dark"] .member-group-header,body[data-theme="dark"] .member-status-sub{color:#bbc7d5}
+body[data-theme="dark"] input,body[data-theme="dark"] textarea,body[data-theme="dark"] select{background:#111820;color:#e8edf5;border-color:#536477}
+body[data-theme="dark"] button{
+  background:#29394b;
+  color:#f2f6fb;
+  border-top-color:#536477;
+  border-left-color:#536477;
+  border-right-color:#0f172a;
+  border-bottom-color:#0f172a;
+}
+body[data-theme="dark"] button:active:not(:disabled){
+  border-top-color:#0f172a;
+  border-left-color:#0f172a;
+  border-right-color:#536477;
+  border-bottom-color:#536477;
+}
 body[data-theme="dark"] button.primary,body[data-theme="dark"] .emoji-cat-btn.active{background:#205b91}
+body[data-theme="dark"] .cozy-banner{background:#332d16;border-color:#786832;color:#fef3c7}
+body[data-theme="dark"] .wotd-word{color:#fde047}
+body[data-theme="dark"] .wotd-pos,body[data-theme="dark"] .wotd-def{color:#fde68a}
 body[data-theme="dark"] .reaction-chip{background:#18222f;border-color:#536477;color:#e8edf5}
 body[data-theme="dark"] .reaction-chip.mine{background:#1e3a8a;border-color:#60a5fa;color:#dbeafe}
 body[data-theme="dark"] .gradient-stop-btn{background:#18222f;border-color:#536477}
@@ -263,15 +431,19 @@ body.high-contrast :focus-visible{outline:3px solid #d20!important;outline-offse
 body:not(.high-contrast) :focus-visible{outline:2px solid #1769aa;outline-offset:2px}
 body.large-text{font-size:16px}
 body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+@media(max-width:780px){
+  .members-sidebar{width:155px}
+}
 @media(max-width:680px){
   .app{grid-template-columns:1fr}
   .sidebar{display:none}
   .chat{height:100dvh}
   .header{align-items:flex-start}
   .header-actions{gap:3px}
-  .header-actions button{font-size:11px;padding:5px}
-  .header-search-wrap input{width:95px}
+  .header-actions button{font-size:11px;padding:4px}
+  .header-search-wrap input{width:90px}
   .profile{display:none}
+  .members-sidebar{width:140px}
 }
 </style>
 </head>
@@ -315,6 +487,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
           <span class="search-count" id="messageSearchCount"></span>
           <button type="button" class="mini" id="clearSearchBtn" hidden title="Clear search">✕</button>
         </div>
+        <button id="toggleMembersBtn" type="button" hidden title="Toggle group member list">Members</button>
         <button id="adminPanelToggle" type="button" hidden>Admin Panel</button>
         <button id="manageGroupButton" type="button" hidden>Manage Group</button>
         <button id="leaveGroupButton" type="button" hidden>Leave Group</button>
@@ -323,9 +496,23 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         <button id="settingsToggle" class="settings-icon" type="button" aria-label="Display and accessibility settings">⚙</button>
       </div>
     </header>
+
+    <!-- Cozy Word of the Day / Away Note Sticky Banner -->
+    <div class="cozy-banner" id="cozyBannerBar" hidden>
+      <div class="cozy-banner-main" id="cozyBannerContent"></div>
+      <button type="button" class="mini" id="editWotdBtn" hidden>Set Custom</button>
+    </div>
+
     <div class="messages" id="messages">
       <div class="empty"><b>Welcome to Chat: The Chat</b>Add a friend using their Chat: The Chat ID, then start a conversation.</div>
     </div>
+
+    <!-- Classic IRC / AIM Group Member List Sidebar -->
+    <aside class="members-sidebar" id="groupMembersSidebar" hidden>
+      <div class="members-sidebar-title" id="membersSidebarHeader">Members</div>
+      <div id="membersSidebarList"></div>
+    </aside>
+
     <footer class="composer">
       <div id="mentionMenu" class="mention-menu"></div>
       <div id="muteBanner" class="mute-banner" hidden></div>
@@ -335,7 +522,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
       </div>
       <div class="input-wrap">
         <textarea id="messageInput" placeholder="Choose a chat" disabled></textarea>
-        <button class="send" id="sendButton" disabled>Send</button>
+        <button class="send primary" id="sendButton" disabled>Send</button>
       </div>
       <div class="composer-tools">
         <button id="emojiToggle" type="button">Emoji</button>
@@ -384,8 +571,8 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   <label>Username</label>
   <input id="profileName" maxlength="40" placeholder="Your display name">
 
-  <label>Status Message</label>
-  <input id="profileStatusMsg" maxlength="60" placeholder="What are you up to? (e.g., Studying, AFK, Gaming)">
+  <label>Status / Away Message</label>
+  <input id="profileStatusMsg" maxlength="60" placeholder="What are you up to? (e.g., Drinking tea, AFK, Gaming)">
 
   <label>Global Username Color</label>
   <div class="color-picker-box">
@@ -525,7 +712,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.4.1</div>
+<div class="version-badge">v0.4.2</div>
 
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.46.1';
@@ -553,9 +740,11 @@ let enteringPromise=null,canManageAnnouncements=false,editingAnnouncementId=null
 let canOpenAdminPanel=false,canManageGroups=false;
 let pinnedChatIds=new Set();
 let viewedProfileUserId=null;
+let showMembersSidebar=true;
 
-// Group Avatar Cache (chatId -> url)
+// Group Avatar & Custom WOTD Cache
 const groupAvatarCache=new Map();
+const customWotdCache=new Map();
 
 // Concurrency & Scroll-Preservation Locks
 let isLoadingMessages=false;
@@ -626,6 +815,241 @@ const typingUsers=new Map();
 const userStatuses=new Map();
 const profileCache=new Map();
 
+/* --- Cozy Word of the Day Library --- */
+const DAILY_WORDS=[
+  {word:'Hygge',pos:'noun',def:'A cozy quality of contentment and well-being from simple comforts and good company.'},
+  {word:'Apricity',pos:'noun',def:'The warmth of the sun in winter.'},
+  {word:'Petrichor',pos:'noun',def:'The pleasant, earthy scent produced when rain falls on dry soil.'},
+  {word:'Cwtch',pos:'noun',def:'A warm, safe cuddle or snug hiding place.'},
+  {word:'Komorebi',pos:'noun',def:'Sunlight filtering gently through the leaves of trees.'},
+  {word:'Halcyon',pos:'adjective',def:'Denoting a period of time in the past that was idyllically happy and peaceful.'},
+  {word:'Gezelligheid',pos:'noun',def:'Warmth, friendliness, and a cozy atmosphere shared with friends.'},
+  {word:'Nostalgia',pos:'noun',def:'A sentimental longing for the happy, simpler days of the early 2000s internet.'},
+  {word:'Sonder',pos:'noun',def:'The realization that every passerby is living a life as vivid and complex as your own.'},
+  {word:'Mellifluous',pos:'adjective',def:'Sweet or musical; pleasant to hear.'},
+  {word:'Eudaimonia',pos:'noun',def:'A contented state of being happy, healthy, and prosperous.'},
+  {word:'Snug',pos:'adjective',def:'Comfortable, warm, and well protected from the weather or cold.'},
+  {word:'Serendipity',pos:'noun',def:'The occurrence of finding pleasant or valuable things by happy chance.'},
+  {word:'Gossamer',pos:'noun',def:'Something very light, delicate, and insubstantial, like morning cobwebs.'}
+];
+
+function getDefaultWotd(){
+  const dayIndex=Math.floor(Date.now()/86400000)%DAILY_WORDS.length;
+  return DAILY_WORDS[dayIndex];
+}
+function getRoomWotd(roomId){
+  if(customWotdCache.has(roomId))return customWotdCache.get(roomId);
+  try{
+    const raw=localStorage.getItem(`Chat: The Chat-wotd:${roomId}`);
+    if(raw){
+      const parsed=JSON.parse(raw);
+      if(parsed?.word){
+        customWotdCache.set(roomId,parsed);
+        return parsed;
+      }
+    }
+  }catch{}
+  return getDefaultWotd();
+}
+function saveRoomWotd(roomId,wotdObj){
+  if(wotdObj&&wotdObj.word){
+    customWotdCache.set(roomId,wotdObj);
+    try{localStorage.setItem(`Chat: The Chat-wotd:${roomId}`,JSON.stringify(wotdObj))}catch{}
+  }else{
+    customWotdCache.delete(roomId);
+    try{localStorage.removeItem(`Chat: The Chat-wotd:${roomId}`)}catch{}
+  }
+}
+
+function updateCozyBanner(){
+  const bar=el('cozyBannerBar');
+  const content=el('cozyBannerContent');
+  const editBtn=el('editWotdBtn');
+  content.replaceChildren();
+  editBtn.hidden=true;
+
+  if(!active){
+    bar.hidden=true;
+    return;
+  }
+
+  if(active.kind==='direct'){
+    const other=active.chat_members?.find(m=>m.user_id!==session.user.id);
+    const statusMsg=other?.user_id?getStoredStatusMessage(other.user_id,other.profiles):'';
+    const st=other?.user_id?getUserStatus(other.user_id):'offline';
+    if(!statusMsg){
+      bar.hidden=true;
+      return;
+    }
+    bar.hidden=false;
+    const badge=document.createElement('span');
+    badge.className='wotd-badge';
+    badge.textContent=st==='idle'?'AWAY MSG':st==='online'?'STATUS':'OFFLINE NOTE';
+
+    const nameEl=document.createElement('span');
+    nameEl.className='wotd-word';
+    nameEl.textContent=`${other.profiles?.display_name||'Friend'}:`;
+
+    const msgEl=document.createElement('span');
+    msgEl.className='wotd-def';
+    msgEl.textContent=`“${statusMsg}”`;
+
+    content.append(badge,nameEl,msgEl);
+    return;
+  }
+
+  // Group chat or Public Board -> Show Word of the Day!
+  bar.hidden=false;
+  const wotd=getRoomWotd(active.id);
+
+  const badge=document.createElement('span');
+  badge.className='wotd-badge';
+  badge.textContent='WORD OF THE DAY';
+
+  const wordSpan=document.createElement('span');
+  wordSpan.className='wotd-word';
+  wordSpan.textContent=wotd.word;
+
+  content.append(badge,wordSpan);
+  if(wotd.pos){
+    const posSpan=document.createElement('span');
+    posSpan.className='wotd-pos';
+    posSpan.textContent=`(${wotd.pos})`;
+    content.appendChild(posSpan);
+  }
+  if(wotd.def){
+    const defSpan=document.createElement('span');
+    defSpan.className='wotd-def';
+    defSpan.textContent=`— ${wotd.def}`;
+    content.appendChild(defSpan);
+  }
+
+  const canEditWotd=(active.kind==='group'&&(active.created_by===session.user.id||canManageGroups))
+    ||(active.kind==='board'&&canOpenAdminPanel);
+
+  if(canEditWotd){
+    editBtn.hidden=false;
+    editBtn.onclick=async()=>{
+      const current=getRoomWotd(active.id);
+      const wordInput=prompt('Set Word of the Day for this room (leave blank to reset to daily word):',current.word||'');
+      if(wordInput===null)return;
+      const cleanWord=wordInput.trim();
+      if(!cleanWord){
+        saveRoomWotd(active.id,null);
+        updateCozyBanner();
+        await moderationChannel?.send({
+          type:'broadcast',event:'wotd-update',payload:{room_id:active.id,wotd:null}
+        });
+        toast('Reset to daily Word of the Day.');
+        return;
+      }
+      const defInput=prompt(`Definition or note for "${cleanWord}":`,current.def||'');
+      if(defInput===null)return;
+      const nextWotd={word:cleanWord.slice(0,40),pos:'',def:defInput.trim().slice(0,160)};
+      saveRoomWotd(active.id,nextWotd);
+      updateCozyBanner();
+      await moderationChannel?.send({
+        type:'broadcast',event:'wotd-update',payload:{room_id:active.id,wotd:nextWotd}
+      });
+      toast('Updated Word of the Day!');
+    };
+  }
+}
+
+/* --- Group Member List Sidebar Renderer --- */
+function renderGroupMembersSidebar(){
+  const sidebar=el('groupMembersSidebar');
+  const toggleBtn=el('toggleMembersBtn');
+  const list=el('membersSidebarList');
+
+  if(!active||active.kind!=='group'){
+    sidebar.hidden=true;
+    toggleBtn.hidden=true;
+    return;
+  }
+
+  toggleBtn.hidden=false;
+  sidebar.hidden=!showMembersSidebar;
+  if(!showMembersSidebar)return;
+
+  const members=(active.chat_members||[]).map(m=>{
+    const p=m.profiles||profileCache.get(m.user_id)||{id:m.user_id,display_name:'Member'};
+    return{
+      ...p,
+      id:m.user_id,
+      status:getUserStatus(m.user_id),
+      isLeader:m.user_id===active.created_by
+    };
+  });
+
+  el('membersSidebarHeader').textContent=`Members (${members.length})`;
+
+  const groups=[
+    {key:'online',label:'Online'},
+    {key:'idle',label:'Idle / Away'},
+    {key:'offline',label:'Offline'}
+  ];
+
+  list.replaceChildren();
+  for(const grp of groups){
+    const bucket=members
+      .filter(m=>m.status===grp.key)
+      .sort((a,b)=>(b.isLeader?1:0)-(a.isLeader?1:0)||(a.display_name||'').localeCompare(b.display_name||''));
+
+    if(!bucket.length)continue;
+
+    const header=document.createElement('div');
+    header.className='member-group-header';
+    header.textContent=`${grp.label} — ${bucket.length}`;
+    list.appendChild(header);
+
+    for(const m of bucket){
+      const row=document.createElement('button');
+      row.type='button';
+      row.className='member-row'+(grp.key==='offline'?' offline':'');
+      row.onclick=()=>openUserProfile(m.id,m);
+
+      const av=document.createElement('div');
+      setAvatar(av,m,m.display_name||'M',{userId:m.id,clickable:false});
+
+      const info=document.createElement('div');
+      info.className='member-info';
+
+      const nameLine=document.createElement('div');
+      nameLine.className='member-name-line';
+      const nameSpan=document.createElement('span');
+      nameSpan.textContent=m.display_name||'Member';
+      applyUsernameStyle(nameSpan,m.id,m);
+      nameLine.appendChild(nameSpan);
+
+      if(m.isLeader){
+        const crown=document.createElement('span');
+        crown.textContent='👑';
+        crown.title='Group Leader';
+        nameLine.appendChild(crown);
+      }
+
+      info.appendChild(nameLine);
+
+      const stMsg=getStoredStatusMessage(m.id,m);
+      if(stMsg){
+        const sub=document.createElement('div');
+        sub.className='member-status-sub';
+        sub.textContent=stMsg;
+        info.appendChild(sub);
+      }
+
+      row.append(av,info);
+      list.appendChild(row);
+    }
+  }
+}
+
+el('toggleMembersBtn').onclick=()=>{
+  showMembersSidebar=!showMembersSidebar;
+  renderGroupMembersSidebar();
+};
+
 /* --- Larger Categorized Emoji Library --- */
 const EMOJI_CATEGORIES=[
   {
@@ -679,7 +1103,7 @@ const EMOJI_CATEGORIES=[
       {e:'🍕',k:'pizza'},{e:'🍔',k:'burger'},{e:'🍟',k:'fries'},{e:'🌮',k:'taco'},
       {e:'🍣',k:'sushi'},{e:'🍜',k:'ramen noodles'},{e:'🍩',k:'donut'},{e:'🍪',k:'cookie'},
       {e:'🎂',k:'cake birthday'},{e:'🍦',k:'ice cream'},{e:'🍎',k:'apple'},{e:'🍓',k:'strawberry'},
-      {e:'☕',k:'coffee'},{e:'🧋',k:'boba tea'},{e:'🥤',k:'soda drink'}
+      {e:'☕',k:'coffee tea'},{e:'🧋',k:'boba tea'},{e:'🥤',k:'soda drink'}
     ]
   },
   {
@@ -1547,6 +1971,11 @@ function refreshAllPresenceUI(){
   if(viewedProfileUserId&&el('userProfileModal').classList.contains('open')){
     updateViewedProfileStatus(viewedProfileUserId);
   }
+  if(active?.kind==='group'){
+    renderGroupMembersSidebar();
+  }else if(active?.kind==='direct'){
+    updateCozyBanner();
+  }
 }
 async function trackMyPresence(){
   if(!presenceChannel||!session)return;
@@ -1752,7 +2181,6 @@ function renderAdminModerationControls(userId,person){
     ?`Currently muted (${formatRemainingMute(expiry)} remaining).`
     :'User is currently unmuted.';
 
-  // 1. Force Rename Button
   const renameBtn=document.createElement('button');
   renameBtn.type='button';
   renameBtn.className='mini';
@@ -1780,7 +2208,7 @@ function renderAdminModerationControls(userId,person){
         .select()
         .maybeSingle();
       if(directRes.error)updateErr=directRes.error.message;
-      else if(!directRes.data)updateErr='Database RLS blocked direct profile update (add nbchat_admin_force_rename RPC or admin update policy).';
+      else if(!directRes.data)updateErr='Database RLS blocked direct profile update.';
     }
 
     if(updateErr){
@@ -1807,7 +2235,6 @@ function renderAdminModerationControls(userId,person){
   };
   modActions.appendChild(renameBtn);
 
-  // 2. Mute / Unmute Button
   const muteBtn=document.createElement('button');
   muteBtn.type='button';
   muteBtn.className='mini btn-danger';
@@ -2028,6 +2455,7 @@ async function checkAdminPanelAccess(){
   el('adminPanelToggle').hidden=!canOpenAdminPanel;
   el('adminGradientSection').hidden=!canOpenAdminPanel;
   updateGroupControls();
+  updateCozyBanner();
   if(canOpenAdminPanel)await loadChats();
 }
 function listen(){
@@ -2110,6 +2538,7 @@ function listen(){
       }
       renderChats();
       renderContacts();
+      renderGroupMembersSidebar();
       if(active)loadMessages(false);
     })
     .on('broadcast',{event:'mute-update'},({payload})=>{
@@ -2136,10 +2565,12 @@ function listen(){
       const existing=profileCache.get(payload.user_id)||{id:payload.user_id};
       profileCache.set(payload.user_id,{...existing,status_message:payload.status_message||''});
       renderContacts();
+      renderGroupMembersSidebar();
       if(active?.kind==='direct'){
         const other=active.chat_members?.find(m=>m.user_id!==session.user.id);
         if(other?.user_id===payload.user_id){
           el('chatSubtitle').textContent=payload.status_message||'Direct message';
+          updateCozyBanner();
         }
       }
     })
@@ -2167,6 +2598,11 @@ function listen(){
           renderHeaderGroupAvatar(active);
         }
       }
+    })
+    .on('broadcast',{event:'wotd-update'},({payload})=>{
+      if(!payload?.room_id)return;
+      saveRoomWotd(payload.room_id,payload.wotd||null);
+      if(active?.id===payload.room_id)updateCozyBanner();
     })
     .subscribe();
 
@@ -2203,6 +2639,8 @@ function listen(){
         }
         renderChats();
         renderContacts();
+        renderGroupMembersSidebar();
+        updateCozyBanner();
         if(active)loadMessages(false);
       }
     })
@@ -2219,8 +2657,6 @@ function listen(){
           updateTabTitle();
         }
 
-        // Bump this chat's last_activity immediately so unstarred chats jump to the top right away
-        // while starred chats stay pinned above them
         const idx=chats.findIndex(c=>c.id===msg.chat_id);
         if(idx!==-1){
           chats[idx]={...chats[idx],last_activity:msg.created_at||new Date().toISOString()};
@@ -2352,6 +2788,8 @@ async function loadChats(){
       el('chatSubtitle').textContent=`${active.member_ids?.length||0} members`;
       renderHeaderGroupAvatar(active);
       updateGroupControls();
+      renderGroupMembersSidebar();
+      updateCozyBanner();
     }else{
       resetToWelcome();
     }
@@ -2577,7 +3015,6 @@ async function loadContacts(){
 }
 
 function renderContacts(){
-  // 1. Incoming Friend Requests
   const reqLabel=el('friendReqLabel');
   const reqList=el('friendRequestList');
   reqList.replaceChildren();
@@ -2623,7 +3060,6 @@ function renderContacts(){
     reqList.hidden=true;
   }
 
-  // 2. Mutual Friends List
   const list=el('contactList');
   list.replaceChildren();
   contacts.forEach(person=>{
@@ -2678,7 +3114,6 @@ function renderContacts(){
     list.appendChild(row);
   });
 
-  // 3. Pending Outgoing Friend Requests
   const pendLabel=el('pendingFriendLabel');
   const pendList=el('pendingFriendList');
   pendList.replaceChildren();
@@ -2808,6 +3243,8 @@ function resetToWelcome(){
   clearMessageSearch();
   el('messageSearchWrap').hidden=true;
   renderHeaderGroupAvatar(null);
+  renderGroupMembersSidebar();
+  updateCozyBanner();
   messagesChannel?.unsubscribe();
   typingChannel?.unsubscribe();
   clearInterval(typingExpiryTimer);
@@ -2835,6 +3272,9 @@ async function selectChat(chat){
   renderChats();
 
   renderHeaderGroupAvatar(active);
+  renderGroupMembersSidebar();
+  updateCozyBanner();
+
   el('chatTitle').textContent=chatLabel(active);
   if(active.kind==='group'){
     el('chatSubtitle').textContent=`${active.member_ids?.length||0} members`;
@@ -2910,6 +3350,8 @@ async function selectBoard(){
   clearMessageSearch();
   el('messageSearchWrap').hidden=false;
   renderHeaderGroupAvatar(null);
+  renderGroupMembersSidebar();
+  updateCozyBanner();
   renderChats();
   el('chatTitle').textContent='Public Board';
   el('chatSubtitle').textContent='Shared text-only chat for everyone';
@@ -3191,7 +3633,6 @@ async function loadMessages(forceScrollBottom=false){
       ...message,profiles:peopleById.get(message.sender_id)||null
     }));
 
-    // Apply live search filter if active
     const q=messageSearchQuery.trim().toLowerCase();
     const messages=q
       ?allMessages.filter(m=>{
@@ -3234,7 +3675,6 @@ async function loadMessages(forceScrollBottom=false){
 
       const parsed=parseMessagePayload(message.text);
 
-      // Handle unsent messages cleanly
       if(parsed.unsent){
         const meta=document.createElement('div');
         meta.className='meta';
@@ -3393,7 +3833,6 @@ async function loadMessages(forceScrollBottom=false){
 
       actionRow.append(replyBtn);
 
-      // Edit & Unsend buttons for the message sender
       if(message.sender_id===session.user.id){
         const editBtn=document.createElement('button');
         editBtn.className='mini';
@@ -3499,7 +3938,6 @@ async function send(){
     lastTypingSent=0;
     await announceTyping(false);
 
-    // Move this chat immediately to top of unstarred chats (or keep in starred section)
     const idx=chats.findIndex(c=>c.id===active.id);
     if(idx!==-1){
       chats[idx]={...chats[idx],last_activity:new Date().toISOString()};
@@ -4141,6 +4579,7 @@ el('saveProfile').onclick=async()=>{
     applyUsernameStyle(el('myName'),session.user.id,profile);
     setAvatar(el('myAvatar'),profile,profile.display_name,{userId:session.user.id});
     updateMySidebarStatus();
+    renderGroupMembersSidebar();
     closeModal('profileModal');
 
     await loadContacts();
