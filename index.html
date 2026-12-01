@@ -8,8 +8,7 @@
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;overflow:hidden}
 body{height:100dvh;background:#e7eef7;color:#111;font:13px Verdana,Arial,sans-serif}
-button,input,textarea{font:inherit}
-button{cursor:pointer}
+button,input,textarea{font:inherit}button{cursor:pointer}
 .app{width:100%;height:100dvh;min-height:0;overflow:hidden;display:grid;grid-template-columns:230px minmax(0,1fr)}
 .sidebar{position:relative;min-height:0;overflow:auto;background:#dbe7f5;border-right:1px solid #7f9db9;padding:8px 8px 64px}
 .brand{font-size:22px;font-weight:bold;color:#036;border-bottom:2px solid #31557a;padding:4px 2px 8px;margin-bottom:8px}
@@ -286,7 +285,7 @@ let session=null,profile=null,contacts=[],chats=[],active=null;
 let chatsChannel=null,messagesChannel=null,pinsChannel=null,typingChannel=null,boardChannel=null;
 let chatActivityChannel=null,chatRefreshTimer=null;
 let typingTimer=null,typingExpiryTimer=null,lastTypingSent=0,pendingFile=null;
-let entering=false,canManageAnnouncements=false,editingAnnouncementId=null,canOpenAdminPanel=false;
+let enteringPromise=null,canManageAnnouncements=false,editingAnnouncementId=null,canOpenAdminPanel=false;
 let pinnedChatIds=new Set();
 const typingUsers=new Map();
 const emojis=['😀','😂','😍','🥳','😎','😭','👍','👎','❤️','🔥','🎉','🙏','😊','🤔','👋','💯'];
@@ -299,17 +298,12 @@ function loadPinnedChats(){
   try{
     const saved=JSON.parse(localStorage.getItem(`nbchat-pinned-chats:${session.user.id}`)||'[]');
     if(Array.isArray(saved))pinnedChatIds=new Set(saved.filter(id=>typeof id==='string'));
-  }catch(error){
-    console.warn('Could not load pinned chats:',error);
-  }
+  }catch(error){console.warn('Could not load pinned chats:',error)}
 }
 function savePinnedChats(){
   if(!session)return;
   try{
-    localStorage.setItem(
-      `nbchat-pinned-chats:${session.user.id}`,
-      JSON.stringify([...pinnedChatIds])
-    );
+    localStorage.setItem(`nbchat-pinned-chats:${session.user.id}`,JSON.stringify([...pinnedChatIds]));
   }catch(error){
     console.warn('Could not save pinned chats:',error);
     toast('Could not save pinned chats on this device.');
@@ -358,12 +352,10 @@ function loadSettings(){
 function setAvatar(node,person,name='N'){
   node.replaceChildren();
   if(person?.avatar_url){
-    const img=document.createElement('img');
-    img.className='avatar';img.alt='';img.src=person.avatar_url;
+    const img=document.createElement('img');img.className='avatar';img.alt='';img.src=person.avatar_url;
     node.appendChild(img);
   }else{
-    node.className='avatar';
-    node.textContent=name?.[0]?.toUpperCase()||'N';
+    node.className='avatar';node.textContent=name?.[0]?.toUpperCase()||'N';
   }
 }
 async function loadProfile(){
@@ -372,8 +364,7 @@ async function loadProfile(){
   profile=result.data;
   if(!profile){
     const name=el('displayName').value.trim().slice(0,40)||session.user.email?.split('@')[0]||'Nbchat member';
-    const inserted=await supabase.from('profiles')
-      .insert({id:session.user.id,display_name:name}).select().single();
+    const inserted=await supabase.from('profiles').insert({id:session.user.id,display_name:name}).select().single();
     if(inserted.error)throw inserted.error;
     profile=inserted.data;
   }
@@ -384,9 +375,7 @@ async function loadProfile(){
 async function checkAdminPanelAccess(){
   canOpenAdminPanel=false;
   el('adminPanelToggle').hidden=true;
-  const result=await supabase.rpc('has_nbchat_permission',{
-    required_permission:'manage_announcements'
-  });
+  const result=await supabase.rpc('has_nbchat_permission',{required_permission:'manage_announcements'});
   if(result.error){console.warn('Admin permission check failed:',result.error.message);return}
   canOpenAdminPanel=!!result.data;
   el('adminPanelToggle').hidden=!canOpenAdminPanel;
@@ -402,9 +391,7 @@ function listen(){
 
   chatActivityChannel?.unsubscribe();
   chatActivityChannel=supabase.channel('chat-activity-live')
-    .on('postgres_changes',{
-      event:'INSERT',schema:'public',table:'messages'
-    },scheduleChatRefresh)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},scheduleChatRefresh)
     .subscribe();
 
   boardChannel?.unsubscribe();
@@ -454,8 +441,6 @@ async function loadChats(){
     }));
   }
 
-  // Read each room's latest message time so activity, not creation date,
-  // determines the order of unpinned chats.
   const activity=await Promise.all(updatedChats.map(async chat=>{
     const latest=await supabase.from('messages')
       .select('created_at')
@@ -479,15 +464,10 @@ async function loadChats(){
     });
 
   renderChats();
-
   if(active?.kind==='group'){
     const refreshed=chats.find(chat=>chat.id===active.id);
-    if(refreshed){
-      active=refreshed;
-      updateGroupControls();
-    }else{
-      resetToWelcome();
-    }
+    if(refreshed){active=refreshed;updateGroupControls()}
+    else resetToWelcome();
   }
 }
 function chatLabel(chat){
@@ -499,7 +479,6 @@ function chatLabel(chat){
 function renderChats(){
   const list=el('chatList');
   list.replaceChildren();
-
   chats.forEach(chat=>{
     const row=document.createElement('div');
     row.className='chat-list-row';
@@ -511,10 +490,8 @@ function renderChats(){
 
     const avatar=document.createElement('div');
     setAvatar(avatar,null,(chat.name||'D')[0]);
-
     const label=document.createElement('span');
     label.textContent=chatLabel(chat);
-
     openButton.append(avatar,label);
     openButton.onclick=()=>selectChat(chat);
 
@@ -542,7 +519,6 @@ async function loadContacts(){
   const rows=result.data||[];
   const ids=rows.map(row=>row.contact_id);
   let byId=new Map();
-
   if(ids.length){
     const people=await supabase.from('profiles')
       .select('id,display_name,avatar_url').in('id',ids);
@@ -555,18 +531,15 @@ async function loadContacts(){
     id:row.contact_id,
     nickname:row.nickname
   })).filter(person=>person.display_name);
-
   renderContacts();
   renderChats();
 }
 function renderContacts(){
   const list=el('contactList');
   list.replaceChildren();
-
   contacts.forEach(person=>{
     const row=document.createElement('div');
     row.className='item';
-
     const avatar=document.createElement('div');
     setAvatar(avatar,person,person.display_name);
 
@@ -597,26 +570,24 @@ function renderContacts(){
 }
 async function openDirect(person){
   let chat=chats.find(item=>item.kind==='direct'&&item.member_ids?.includes(person.id));
-
   if(!chat){
     const pair=[session.user.id,person.id].sort();
     const existing=await supabase.from('chats').select('*')
       .eq('kind','direct').contains('member_ids',pair).maybeSingle();
     if(existing.error){toast(existing.error.message);return}
-
     chat=existing.data;
+
     if(!chat){
       const created=await supabase.from('chats').insert({
         kind:'direct',name:'',member_ids:pair,created_by:session.user.id
       }).select().single();
       if(created.error){toast(created.error.message);return}
-
       chat=created.data;
+
       const joined=await supabase.from('chat_members').insert(
         pair.map(user_id=>({chat_id:chat.id,user_id}))
       );
       if(joined.error){toast(joined.error.message);return}
-
       await loadChats();
       chat=chats.find(item=>item.id===chat.id)||chat;
     }
@@ -668,11 +639,9 @@ function resetToWelcome(){
 async function selectChat(chat){
   active=chats.find(item=>item.id===chat.id)||chat;
   const chatId=active.id;
-
   el('chatTitle').textContent=chatLabel(active);
   el('chatSubtitle').textContent=active.kind==='group'
-    ?`${active.member_ids?.length||0} members`
-    :'Direct message';
+    ?`${active.member_ids?.length||0} members`:'Direct message';
   el('pinnedBar').hidden=true;
   el('messageInput').disabled=false;
   el('sendButton').disabled=false;
@@ -680,7 +649,6 @@ async function selectChat(chat){
   updateGroupControls();
   typingUsers.clear();
   renderTypingIndicator();
-
   messagesChannel?.unsubscribe();
   pinsChannel?.unsubscribe();
   typingChannel?.unsubscribe();
@@ -710,9 +678,7 @@ async function selectChat(chat){
           name:member?.profiles?.display_name||'Someone',
           expires:Date.now()+4000
         });
-      }else{
-        typingUsers.delete(payload.user_id);
-      }
+      }else typingUsers.delete(payload.user_id);
       renderTypingIndicator();
     })
     .subscribe();
@@ -745,11 +711,9 @@ async function selectBoard(){
 }
 async function loadBoard(){
   if(active?.kind!=='board')return;
-
   const result=await supabase.from('public_board_posts')
     .select('id,user_id,body,created_at')
-    .order('created_at',{ascending:false})
-    .limit(500);
+    .order('created_at',{ascending:false}).limit(500);
   if(result.error){
     toast(`Could not load the public board: ${result.error.message}`);
     return;
@@ -758,18 +722,16 @@ async function loadBoard(){
   const posts=(result.data||[]).reverse();
   const ids=[...new Set(posts.map(post=>post.user_id).filter(Boolean))];
   let peopleById=new Map();
-
   if(ids.length){
     const people=await supabase.from('profiles')
       .select('id,display_name,avatar_url').in('id',ids);
     if(people.error){toast(people.error.message);return}
     peopleById=new Map((people.data||[]).map(person=>[person.id,person]));
   }
-
   if(active?.kind!=='board')return;
+
   const box=el('messages');
   box.replaceChildren();
-
   if(!posts.length){
     const empty=document.createElement('div');
     empty.className='empty';
@@ -809,8 +771,7 @@ async function announceTyping(isTyping=true){
   if(isTyping)lastTypingSent=now;
 
   const result=await typingChannel.send({
-    type:'broadcast',
-    event:'typing',
+    type:'broadcast',event:'typing',
     payload:{user_id:session.user.id,typing:isTyping}
   });
   if(result==='error')console.warn('Could not send typing status');
@@ -830,7 +791,6 @@ async function loadMessages(){
   const rows=result.data||[];
   const senderIds=[...new Set(rows.map(message=>message.sender_id).filter(Boolean))];
   let peopleById=new Map();
-
   if(senderIds.length){
     const people=await supabase.from('profiles')
       .select('id,display_name,avatar_url').in('id',senderIds);
@@ -878,7 +838,6 @@ async function loadMessages(){
     const time=document.createElement('time');
     time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     meta.appendChild(time);
-
     const body=document.createElement('div');
     body.className='bubble';
     body.textContent=message.text||'';
@@ -1032,6 +991,7 @@ el('signIn').onclick=async()=>{
     showError('authError','Enter your email address and password.');
     return;
   }
+
   el('signIn').disabled=true;
   try{
     const result=await supabase.auth.signInWithPassword({email,password});
@@ -1047,6 +1007,7 @@ el('signIn').onclick=async()=>{
     el('signIn').disabled=false;
   }
 };
+
 el('signUp').onclick=async()=>{
   showError('authError','');
   const email=el('email').value.trim();
@@ -1055,6 +1016,7 @@ el('signUp').onclick=async()=>{
     showError('authError','Enter a valid email and password of at least 6 characters.');
     return;
   }
+
   el('signUp').disabled=true;
   try{
     const result=await supabase.auth.signUp({
@@ -1078,6 +1040,7 @@ el('signUp').onclick=async()=>{
     el('signUp').disabled=false;
   }
 };
+
 el('signOut').onclick=async()=>{
   await supabase.auth.signOut();
   location.reload();
@@ -1139,7 +1102,6 @@ el('createGroup').onclick=async()=>{
   showError('groupError','');
   const name=el('groupName').value.trim();
   const selected=[...el('contactPicker').querySelectorAll('input:checked')].map(input=>input.value);
-
   if(!name){
     showError('groupError','Enter a group name.');
     return;
@@ -1168,7 +1130,6 @@ el('createGroup').onclick=async()=>{
     showError('groupError',`Group created but member setup failed: ${inserted.error.message}`);
     return;
   }
-
   closeModal('groupModal');
   await loadChats();
   await selectChat(chats.find(chat=>chat.id===created.data.id)||created.data);
@@ -1179,7 +1140,6 @@ async function manageActiveGroup(){
     toast('Only the group leader can manage this group.');
     return;
   }
-
   const action=prompt(
     'Group management:\n1. Add a contact\n2. Remove a member\n3. Transfer leadership\n\nEnter 1, 2, or 3:'
   );
@@ -1203,8 +1163,7 @@ async function manageActiveGroup(){
       return;
     }
     const result=await supabase.rpc('nbchat_add_group_member',{
-      target_chat_id:active.id,
-      target_user_id:person.id
+      target_chat_id:active.id,target_user_id:person.id
     });
     if(result.error){
       toast(result.error.message);
@@ -1228,8 +1187,7 @@ async function manageActiveGroup(){
       return;
     }
     const result=await supabase.rpc('nbchat_remove_group_member',{
-      target_chat_id:active.id,
-      target_user_id:member.user_id
+      target_chat_id:active.id,target_user_id:member.user_id
     });
     if(result.error){
       toast(result.error.message);
@@ -1253,8 +1211,7 @@ async function manageActiveGroup(){
       return;
     }
     const result=await supabase.rpc('nbchat_transfer_group_leadership',{
-      target_chat_id:active.id,
-      target_user_id:member.user_id
+      target_chat_id:active.id,target_user_id:member.user_id
     });
     if(result.error){
       toast(result.error.message);
@@ -1282,7 +1239,6 @@ el('leaveGroupButton').onclick=async()=>{
     toast(`Could not leave group: ${result.error.message}`);
     return;
   }
-
   resetToWelcome();
   await loadChats();
   toast('You left the group.');
@@ -1375,7 +1331,6 @@ async function loadAnnouncements(){
   }
 
   el('announcementStatus').textContent=result.data?.length?'':'No announcements have been published yet.';
-
   for(const item of result.data||[]){
     const card=document.createElement('article');
     card.className='announcement-item';
@@ -1498,20 +1453,25 @@ function settingsInit(){
   applyDisplaySettings();
 }
 async function enterApp(){
-  if(entering)return;
-  entering=true;
-  try{
-    await loadProfile();
-    loadPinnedChats();
-    el('authModal').classList.remove('open');
-    el('app').hidden=false;
-    settingsInit();
-    await checkAdminPanelAccess();
-    listen();
-  }finally{
-    entering=false;
-  }
+  if(enteringPromise)return enteringPromise;
+
+  enteringPromise=(async()=>{
+    try{
+      await loadProfile();
+      loadPinnedChats();
+      el('authModal').classList.remove('open');
+      el('app').hidden=false;
+      settingsInit();
+      await checkAdminPanelAccess();
+      listen();
+    }finally{
+      enteringPromise=null;
+    }
+  })();
+
+  return enteringPromise;
 }
+
 settingsInit();
 ['themeSetting','textSetting','contrastSetting','motionSetting'].forEach(id=>{
   el(id).addEventListener('change',applyDisplaySettings);
@@ -1545,12 +1505,14 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     canOpenAdminPanel=false;
     pinnedChatIds=new Set();
     el('adminPanelToggle').hidden=true;
+
     messagesChannel?.unsubscribe();
     pinsChannel?.unsubscribe();
     typingChannel?.unsubscribe();
     chatsChannel?.unsubscribe();
     chatActivityChannel?.unsubscribe();
     boardChannel?.unsubscribe();
+
     clearInterval(typingExpiryTimer);
     clearTimeout(typingTimer);
     clearTimeout(chatRefreshTimer);
@@ -1558,8 +1520,18 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
   }
 
   session=nextSession;
-  if(event==='SIGNED_IN'||event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED'){
-    queueMicrotask(()=>enterApp().catch(error=>{
-      console.error('Nbchat enterApp error:',error);
-      toast(`Unable to open app: ${error.message}`);
-      showError('authError',`Unable to open app: ${error.message}`);
+
+  if(event==='SIGNED_IN'||event==='INITIAL_SESSION'){
+    setTimeout(()=>{
+      if(session?.user?.id!==nextSession.user.id)return;
+      enterApp().catch(error=>{
+        console.error('Nbchat enterApp error:',error);
+        toast(`Unable to open app: ${error.message}`);
+        showError('authError',`Unable to open app: ${error.message}`);
+      });
+    },0);
+  }
+});
+</script>
+</body>
+</html>
