@@ -47,7 +47,8 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .emoji-panel.open{display:flex;flex-wrap:wrap;gap:3px}
 .emoji-panel button{border:0;background:#fff;font-size:20px;padding:3px}
 .modal{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:#dfe8f3}
-.modal.open{display:grid}.card{width:min(430px,calc(100% - 24px));max-height:92vh;overflow:auto;border:1px solid #718ba4;background:#f8fafc;padding:16px;box-shadow:2px 2px 0 #b6c3d0}
+.modal.open{display:grid}
+.card{width:min(430px,calc(100% - 24px));max-height:92vh;overflow:auto;border:1px solid #718ba4;background:#f8fafc;padding:16px;box-shadow:2px 2px 0 #b6c3d0}
 .card h2{margin:0 0 8px;color:#036}.card p{color:#555}
 .card input{width:100%;height:31px;margin:0 0 8px;border:1px solid #7f9db9;padding:5px}
 .row-actions{display:flex;justify-content:flex-end;gap:6px}.row-actions .primary{min-height:30px}
@@ -73,7 +74,6 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .setting-row label{font-weight:bold}.setting-row select{max-width:190px}
 .setting-row input[type=checkbox]{width:22px;height:22px;margin:0}
 .setting-help{font-size:12px;color:#555;margin:4px 0 0}
-.settings-icon{font-size:18px;line-height:1;width:34px;height:32px;padding:4px}
 body[data-theme="dark"]{background:#141a22;color:#e8edf5}
 body[data-theme="dark"] .sidebar,body[data-theme="dark"] .composer{background:#202a36;border-color:#536477}
 body[data-theme="dark"] .brand,body[data-theme="dark"] .card h2,body[data-theme="dark"] .empty b,body[data-theme="dark"] .announcement-item h3,body[data-theme="dark"] .meta{color:#a9d2ff}
@@ -97,14 +97,20 @@ body.high-contrast :focus-visible{outline:3px solid #d20!important;outline-offse
 body:not(.high-contrast) :focus-visible{outline:2px solid #1769aa;outline-offset:2px}
 body.large-text{font-size:16px}
 body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-@media(max-width:680px){.app{grid-template-columns:1fr}.sidebar{display:none}.chat{height:100vh}.header-actions{gap:3px}.header-actions button{font-size:11px;padding:5px}}
+@media(max-width:680px){
+  .app{grid-template-columns:1fr}.sidebar{display:none}.chat{height:100vh}
+  .header-actions{gap:3px}.header-actions button{font-size:11px;padding:5px}
+}
 </style>
 </head>
 <body>
 <main class="app" id="app" hidden>
   <aside class="sidebar">
     <div class="brand">Nbchat</div>
-    <div class="actions"><button id="addContact">Add Contact</button><button id="newGroup">New Group</button></div>
+    <div class="actions">
+      <button id="addContact">Add Contact</button>
+      <button id="newGroup">New Group</button>
+    </div>
     <div class="label">Chats</div><nav class="list" id="chatList"></nav>
     <div class="label">Contacts</div><nav class="list" id="contactList"></nav>
     <div class="profile">
@@ -128,10 +134,9 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         <button id="manageGroupButton" type="button" hidden>Manage Group</button>
         <button id="boardButton" type="button">Public Board</button>
         <button id="announcementsToggle" type="button">Announcements</button>
-        <button id="settingsToggle" class="settings-icon" type="button" aria-label="Display and accessibility settings" title="Settings">⚙</button>
+        <button id="settingsToggle" class="settings-icon" type="button" aria-label="Display and accessibility settings">⚙</button>
       </div>
     </header>
-
     <div id="pinnedBar" class="pinbar" hidden></div>
     <div class="messages" id="messages">
       <div class="empty"><b>Welcome to Nbchat</b>Add a contact using their Nbchat ID, then start a conversation.</div>
@@ -141,7 +146,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         <textarea id="messageInput" placeholder="Choose a chat" disabled></textarea>
         <button class="send" id="sendButton" disabled>Send</button>
       </div>
-      <div class="composer-tools">
+      <div class="composer-tools" id="composerTools">
         <button id="emojiToggle" type="button">Emoji</button>
         <button id="attachButton" type="button">Image / File</button>
         <input id="fileInput" type="file" hidden>
@@ -159,8 +164,8 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   <input id="password" type="password" placeholder="Password (6+ characters)">
   <div class="error" id="authError"></div>
   <div class="row-actions">
-    <button class="primary" id="signIn" style="width:49%">Sign in</button>
-    <button class="primary" id="signUp" style="width:49%">Create account</button>
+    <button class="primary" id="signIn">Sign in</button>
+    <button class="primary" id="signUp">Create account</button>
   </div>
 </div></section>
 
@@ -173,6 +178,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 <section class="modal" id="groupModal"><div class="card">
   <h2>Create a group chat</h2>
   <input id="groupName" maxlength="50" placeholder="Group name">
+  <p>Select one or more contacts to add.</p>
   <div id="contactPicker"></div><div class="error" id="groupError"></div>
   <div class="row-actions"><button class="cancel" data-close="groupModal">Cancel</button><button class="primary" id="createGroup">Create</button></div>
 </div></section>
@@ -232,37 +238,30 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.46.1';
 
-const supabase = createClient(
+const supabase=createClient(
   'https://ziwjlcsqazdftukrvmxk.supabase.co',
   'sb_publishable_x8q6l2PeGLg9wS82ImWm_w_LFRPVHGg',
   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
 );
-const el = id => document.getElementById(id);
-const toast = message => {
-  el('toast').textContent = message;
+const el=id=>document.getElementById(id);
+const toast=message=>{
+  el('toast').textContent=message;
   el('toast').classList.add('show');
-  setTimeout(() => el('toast').classList.remove('show'), 4500);
+  setTimeout(()=>el('toast').classList.remove('show'),4500);
 };
-const showError = (id, message) => { el(id).textContent = message || ''; };
-const openModal = id => el(id).classList.add('open');
-const closeModal = id => el(id).classList.remove('open');
+const showError=(id,message)=>{el(id).textContent=message||''};
+const openModal=id=>el(id).classList.add('open');
+const closeModal=id=>el(id).classList.remove('open');
 
 let session=null,profile=null,contacts=[],chats=[],active=null;
-let chatsChannel=null,messagesChannel=null,pinsChannel=null,typingChannel=null;
+let chatsChannel=null,messagesChannel=null,pinsChannel=null,typingChannel=null,boardChannel=null;
 let typingTimer=null,typingExpiryTimer=null,lastTypingSent=0,pendingFile=null;
 let entering=false,canManageAnnouncements=false,editingAnnouncementId=null,canOpenAdminPanel=false;
 const typingUsers=new Map();
 const emojis=['😀','😂','😍','🥳','😎','😭','👍','👎','❤️','🔥','🎉','🙏','😊','🤔','👋','💯'];
+const BOARD_ID='nbchat-public-board';
+const BOARD_TOPIC='nbchat-public-board-live';
 
-function loadDisplaySettings(){
-  let prefs={};
-  try{prefs=JSON.parse(localStorage.getItem('nbchat-display-settings')||'{}')}catch{}
-  el('themeSetting').value=['light','dark','system'].includes(prefs.theme)?prefs.theme:'system';
-  el('textSetting').value=prefs.text==='large'?'large':'normal';
-  el('contrastSetting').checked=!!prefs.contrast;
-  el('motionSetting').checked=!!prefs.reducedMotion;
-  applyDisplaySettings();
-}
 function applyDisplaySettings(){
   const theme=el('themeSetting').value;
   const dark=theme==='dark'||(theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
@@ -274,6 +273,15 @@ function applyDisplaySettings(){
     theme,text:el('textSetting').value,contrast:el('contrastSetting').checked,
     reducedMotion:el('motionSetting').checked
   }));
+}
+function loadSettings(){
+  let prefs={};
+  try{prefs=JSON.parse(localStorage.getItem('nbchat-display-settings')||'{}')}catch{}
+  el('themeSetting').value=['light','dark','system'].includes(prefs.theme)?prefs.theme:'system';
+  el('textSetting').value=prefs.text==='large'?'large':'normal';
+  el('contrastSetting').checked=!!prefs.contrast;
+  el('motionSetting').checked=!!prefs.reducedMotion;
+  applyDisplaySettings();
 }
 function setAvatar(node,person,name='N'){
   node.replaceChildren();
@@ -308,6 +316,14 @@ function listen(){
   chatsChannel=supabase.channel('chats-live')
     .on('postgres_changes',{event:'*',schema:'public',table:'chat_members',filter:`user_id=eq.${session.user.id}`},loadChats)
     .subscribe();
+
+  boardChannel?.unsubscribe();
+  boardChannel=supabase.channel(BOARD_TOPIC)
+    .on('broadcast',{event:'new-post'},()=>{
+      if(active?.kind==='board')loadBoard();
+    })
+    .subscribe();
+
   loadChats();
   loadContacts();
 }
@@ -317,18 +333,26 @@ async function loadChats(){
   if(memberships.error){toast(memberships.error.message);return}
   const ids=(memberships.data||[]).map(row=>row.chat_id);
   if(!ids.length){chats=[];renderChats();return}
+
   const result=await supabase.from('chats').select('*').in('id',ids).order('created_at',{ascending:false});
   if(result.error){toast(result.error.message);return}
-  chats=(result.data||[]).map(chat=>({...chat,chat_members:(chat.member_ids||[]).map(user_id=>({user_id,profiles:null}))}));
-  const idsForProfiles=[...new Set(chats.flatMap(chat=>chat.member_ids||[]))];
-  if(idsForProfiles.length){
-    const people=await supabase.from('profiles').select('id,display_name,avatar_url').in('id',idsForProfiles);
+  chats=(result.data||[]).map(chat=>({
+    ...chat,
+    chat_members:(chat.member_ids||[]).map(user_id=>({user_id,profiles:null}))
+  }));
+
+  const memberIds=[...new Set(chats.flatMap(chat=>chat.member_ids||[]))];
+  if(memberIds.length){
+    const people=await supabase.from('profiles').select('id,display_name,avatar_url').in('id',memberIds);
     if(people.error){toast(people.error.message);return}
     const byId=new Map((people.data||[]).map(person=>[person.id,person]));
-    chats=chats.map(chat=>({...chat,chat_members:chat.chat_members.map(member=>({...member,profiles:byId.get(member.user_id)||null}))}));
+    chats=chats.map(chat=>({
+      ...chat,
+      chat_members:chat.chat_members.map(member=>({...member,profiles:byId.get(member.user_id)||null}))
+    }));
   }
   renderChats();
-  if(active){
+  if(active?.kind==='group'){
     const refreshed=chats.find(chat=>chat.id===active.id);
     if(refreshed){active=refreshed;updateGroupControls()}
   }
@@ -359,7 +383,8 @@ async function loadContacts(){
     if(people.error){toast(people.error.message);return}
     byId=new Map((people.data||[]).map(person=>[person.id,person]));
   }
-  contacts=rows.map(row=>({...byId.get(row.contact_id),id:row.contact_id,nickname:row.nickname})).filter(person=>person.display_name);
+  contacts=rows.map(row=>({...byId.get(row.contact_id),id:row.contact_id,nickname:row.nickname}))
+    .filter(person=>person.display_name);
   renderContacts();renderChats();
 }
 function renderContacts(){
@@ -367,9 +392,11 @@ function renderContacts(){
   contacts.forEach(person=>{
     const row=document.createElement('div');row.className='item';
     const avatar=document.createElement('div');setAvatar(avatar,person,person.display_name);
-    const openButton=document.createElement('button');openButton.className='mini';openButton.style.flex='1';
-    openButton.style.textAlign='left';openButton.textContent=person.nickname||person.display_name;
+    const openButton=document.createElement('button');openButton.className='mini';
+    openButton.style.flex='1';openButton.style.textAlign='left';
+    openButton.textContent=person.nickname||person.display_name;
     openButton.onclick=()=>openDirect(person);
+
     const nick=document.createElement('button');nick.className='mini';nick.textContent='Nick';nick.title='Set nickname';
     nick.onclick=async()=>{
       const value=prompt('Nickname for '+person.display_name,person.nickname||'');
@@ -389,7 +416,9 @@ async function openDirect(person){
     if(existing.error){toast(existing.error.message);return}
     chat=existing.data;
     if(!chat){
-      const created=await supabase.from('chats').insert({kind:'direct',name:'',member_ids:pair,created_by:session.user.id}).select().single();
+      const created=await supabase.from('chats').insert({
+        kind:'direct',name:'',member_ids:pair,created_by:session.user.id
+      }).select().single();
       if(created.error){toast(created.error.message);return}
       chat=created.data;
       const joined=await supabase.from('chat_members').insert(pair.map(user_id=>({chat_id:chat.id,user_id})));
@@ -399,51 +428,115 @@ async function openDirect(person){
   }
   await selectChat(chat);
 }
+function setComposerMode(boardMode){
+  el('messageInput').placeholder=boardMode?'Write a text-only public message…':'Message';
+  el('attachButton').hidden=boardMode;
+  el('emojiToggle').hidden=boardMode;
+  el('fileName').hidden=boardMode;
+  el('emojiPanel').classList.remove('open');
+  if(boardMode){
+    pendingFile=null;el('fileInput').value='';el('fileName').textContent='';
+  }
+}
 function updateGroupControls(){
   el('manageGroupButton').hidden=!(active?.kind==='group'&&active.created_by===session.user.id);
 }
 function renderTypingIndicator(){
   const names=[...typingUsers.values()].map(item=>item.name||'Someone');
   el('typingIndicator').textContent=names.length
-    ? `${names.join(', ')} ${names.length===1?'is':'are'} typing…` : '';
+    ?`${names.join(', ')} ${names.length===1?'is':'are'} typing…`:'';
 }
 async function selectChat(chat){
   active=chats.find(item=>item.id===chat.id)||chat;
   el('chatTitle').textContent=chatLabel(active);
   el('chatSubtitle').textContent=active.kind==='group'?`${active.member_ids?.length||0} members`:'Direct message';
+  el('pinnedBar').hidden=true;
   el('messageInput').disabled=false;el('sendButton').disabled=false;
-  updateGroupControls();typingUsers.clear();renderTypingIndicator();renderChats();
+  setComposerMode(false);updateGroupControls();typingUsers.clear();renderTypingIndicator();
   messagesChannel?.unsubscribe();pinsChannel?.unsubscribe();typingChannel?.unsubscribe();
+  clearInterval(typingExpiryTimer);
   await loadMessages();
 
-  messagesChannel=supabase.channel('messages-'+active.id)
-    .on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:`chat_id=eq.${active.id}`},loadMessages)
-    .subscribe();
-  pinsChannel=supabase.channel('pins-'+active.id)
-    .on('postgres_changes',{event:'*',schema:'public',table:'message_pins',filter:`chat_id=eq.${active.id}`},loadMessages)
-    .subscribe();
-
   const chatId=active.id;
+  messagesChannel=supabase.channel('messages-'+chatId)
+    .on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:`chat_id=eq.${chatId}`},loadMessages)
+    .subscribe();
+  pinsChannel=supabase.channel('pins-'+chatId)
+    .on('postgres_changes',{event:'*',schema:'public',table:'message_pins',filter:`chat_id=eq.${chatId}`},loadMessages)
+    .subscribe();
   typingChannel=supabase.channel('typing-'+chatId)
     .on('broadcast',{event:'typing'},({payload})=>{
       if(!payload||payload.user_id===session.user.id)return;
       if(payload.typing){
         const member=active?.chat_members?.find(item=>item.user_id===payload.user_id);
-        typingUsers.set(payload.user_id,{name:member?.profiles?.display_name||'Someone',expires:Date.now()+3500});
+        typingUsers.set(payload.user_id,{
+          name:member?.profiles?.display_name||'Someone',
+          expires:Date.now()+4000
+        });
       }else typingUsers.delete(payload.user_id);
       renderTypingIndicator();
     })
     .subscribe();
-
-  clearInterval(typingExpiryTimer);
   typingExpiryTimer=setInterval(()=>{
     if(active?.id!==chatId)return;
     for(const[id,item]of typingUsers)if(item.expires<Date.now())typingUsers.delete(id);
     renderTypingIndicator();
   },1000);
 }
+async function selectBoard(){
+  active={id:BOARD_ID,kind:'board',name:'Public Board'};
+  el('chatTitle').textContent='Public Board';
+  el('chatSubtitle').textContent='Shared text-only chat for everyone';
+  el('typingIndicator').textContent='';
+  el('manageGroupButton').hidden=true;
+  el('pinnedBar').hidden=true;
+  el('messageInput').disabled=false;
+  el('sendButton').disabled=false;
+  setComposerMode(true);
+  messagesChannel?.unsubscribe();pinsChannel?.unsubscribe();typingChannel?.unsubscribe();
+  clearInterval(typingExpiryTimer);
+  await loadBoard();
+}
+async function loadBoard(){
+  if(active?.kind!=='board')return;
+  const result=await supabase.from('public_board_posts')
+    .select('id,user_id,body,created_at').order('created_at',{ascending:true}).limit(500);
+  if(result.error){
+    toast(`Could not load the public board: ${result.error.message}`);
+    return;
+  }
+  const posts=result.data||[];
+  const ids=[...new Set(posts.map(post=>post.user_id).filter(Boolean))];
+  let peopleById=new Map();
+  if(ids.length){
+    const people=await supabase.from('profiles').select('id,display_name,avatar_url').in('id',ids);
+    if(people.error){toast(people.error.message);return}
+    peopleById=new Map((people.data||[]).map(person=>[person.id,person]));
+  }
+  const box=el('messages');box.replaceChildren();
+  if(!posts.length){
+    const empty=document.createElement('div');empty.className='empty';
+    const heading=document.createElement('b');heading.textContent='Public Board';
+    empty.append(heading,document.createTextNode('No posts yet. Start the conversation.'));
+    box.appendChild(empty);
+  }
+  for(const post of posts){
+    const person=peopleById.get(post.user_id);
+    const article=document.createElement('article');article.className='message';
+    const avatar=document.createElement('div');setAvatar(avatar,person,person?.display_name||'M');
+    const content=document.createElement('div');content.className='message-content';
+    const meta=document.createElement('div');meta.className='meta';
+    meta.textContent=person?.display_name||'Nbchat member';
+    const time=document.createElement('time');
+    time.textContent=new Date(post.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    meta.appendChild(time);
+    const body=document.createElement('div');body.className='bubble';body.textContent=post.body;
+    content.append(meta,body);article.append(avatar,content);box.appendChild(article);
+  }
+  box.scrollTop=box.scrollHeight;
+}
 async function announceTyping(isTyping=true){
-  if(!active||!typingChannel)return;
+  if(!active||active.kind==='board'||!typingChannel)return;
   const now=Date.now();
   if(isTyping&&now-lastTypingSent<1200)return;
   if(isTyping)lastTypingSent=now;
@@ -455,6 +548,7 @@ async function announceTyping(isTyping=true){
 }
 async function loadMessages(){
   if(!active||!session)return;
+  if(active.kind==='board'){await loadBoard();return}
   const chatId=active.id;
   const result=await supabase.from('messages').select('*').eq('chat_id',chatId).order('created_at',{ascending:true});
   if(result.error){toast(result.error.message);return}
@@ -479,7 +573,8 @@ async function loadMessages(){
     const avatar=document.createElement('div');setAvatar(avatar,message.profiles,message.profiles?.display_name||'M');
     const content=document.createElement('div');content.className='message-content';
     const meta=document.createElement('div');meta.className='meta';meta.textContent=message.profiles?.display_name||'Member';
-    const time=document.createElement('time');time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    const time=document.createElement('time');
+    time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     meta.appendChild(time);
     const body=document.createElement('div');body.className='bubble';body.textContent=message.text||'';
     content.append(meta,body);
@@ -488,14 +583,17 @@ async function loadMessages(){
       const signed=await supabase.storage.from('chat-attachments').createSignedUrl(message.attachment_path,3600);
       if(signed.error)console.warn('Attachment URL error:',signed.error.message);
       else{
-        const link=document.createElement('a');link.className='attachment';link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener';
+        const link=document.createElement('a');link.className='attachment';link.href=signed.data.signedUrl;
+        link.target='_blank';link.rel='noopener';
         if((message.attachment_type||'').startsWith('image/')){
-          const image=document.createElement('img');image.src=signed.data.signedUrl;image.alt=message.attachment_name||'Image attachment';link.appendChild(image);
+          const image=document.createElement('img');image.src=signed.data.signedUrl;
+          image.alt=message.attachment_name||'Image attachment';link.appendChild(image);
         }else link.textContent='Download '+(message.attachment_name||'file');
         content.appendChild(link);
       }
     }
-    const pin=document.createElement('button');pin.className='mini';pin.textContent=pinned.has(String(message.id))?'Unpin':'Pin';
+    const pin=document.createElement('button');pin.className='mini';
+    pin.textContent=pinned.has(String(message.id))?'Unpin':'Pin';
     pin.onclick=()=>togglePin(message,pinned.has(String(message.id)));
     content.appendChild(pin);article.append(avatar,content);box.appendChild(article);
   }
@@ -510,11 +608,26 @@ async function togglePin(message,isPinned){
 }
 async function send(){
   if(!active)return;
-  const input=el('messageInput'),text=input.value.trim(),file=pendingFile;
-  if(!text&&!file)return;
+  const input=el('messageInput'),text=input.value.trim();
+  if(!text&&!pendingFile)return;
   el('sendButton').disabled=true;
   try{
+    if(active.kind==='board'){
+      if(!text){toast('The Public Board only accepts text posts.');return}
+      if(text.length>2000){toast('Board posts are limited to 2,000 characters.');return}
+      const result=await supabase.from('public_board_posts').insert({
+        user_id:session.user.id,body:text
+      });
+      if(result.error)throw result.error;
+      input.value='';
+      await loadBoard();
+      const sent=await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
+      if(sent==='error')console.warn('Board post was saved but live update broadcast failed.');
+      return;
+    }
+
     let path=null;
+    const file=pendingFile;
     if(file){
       const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'upload';
       path=`${session.user.id}/${active.id}/${crypto.randomUUID()}-${safe}`;
@@ -524,9 +637,8 @@ async function send(){
       if(upload.error)throw upload.error;
     }
     const result=await supabase.from('messages').insert({
-      chat_id:active.id,sender_id:session.user.id,
-      text:text||file.name.slice(0,2000),attachment_path:path,
-      attachment_name:file?.name||null,attachment_type:file?.type||null
+      chat_id:active.id,sender_id:session.user.id,text:text||file.name.slice(0,2000),
+      attachment_path:path,attachment_name:file?.name||null,attachment_type:file?.type||null
     });
     if(result.error)throw result.error;
     input.value='';pendingFile=null;el('fileName').textContent='';el('fileInput').value='';
@@ -534,11 +646,13 @@ async function send(){
   }catch(error){toast(`Could not send: ${error.message}`)}
   finally{el('sendButton').disabled=false}
 }
+
 el('sendButton').onclick=send;
 el('messageInput').addEventListener('keydown',event=>{
   if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}
 });
 el('messageInput').addEventListener('input',()=>{
+  if(active?.kind==='board')return;
   announceTyping(true);clearTimeout(typingTimer);
   typingTimer=setTimeout(()=>announceTyping(false),2500);
 });
@@ -554,27 +668,42 @@ emojis.forEach(emoji=>{
 el('attachButton').onclick=()=>el('fileInput').click();
 el('fileInput').onchange=()=>{
   const file=el('fileInput').files[0];if(!file)return;
-  if(file.size>20*1024*1024){toast('Maximum attachment size is 20 MB');el('fileInput').value='';return}
+  if(file.size>20*1024*1024){
+    toast('Maximum attachment size is 20 MB');el('fileInput').value='';return;
+  }
   pendingFile=file;el('fileName').textContent=file.name;
 };
 
+el('boardButton').onclick=selectBoard;
+
 el('signIn').onclick=async()=>{
   showError('authError','');el('signIn').disabled=true;
-  const result=await supabase.auth.signInWithPassword({email:el('email').value.trim(),password:el('password').value});
-  el('signIn').disabled=false;if(result.error)showError('authError',result.error.message);
+  const result=await supabase.auth.signInWithPassword({
+    email:el('email').value.trim(),password:el('password').value
+  });
+  el('signIn').disabled=false;
+  if(result.error)showError('authError',result.error.message);
 };
 el('signUp').onclick=async()=>{
   showError('authError','');
   const email=el('email').value.trim(),password=el('password').value;
-  if(!email||password.length<6){showError('authError','Enter a valid email and password of at least 6 characters.');return}
+  if(!email||password.length<6){
+    showError('authError','Enter a valid email and password of at least 6 characters.');
+    return;
+  }
   el('signUp').disabled=true;
-  const result=await supabase.auth.signUp({email,password,options:{emailRedirectTo:`${location.origin}${location.pathname}`}});
+  const result=await supabase.auth.signUp({
+    email,password,options:{emailRedirectTo:`${location.origin}${location.pathname}`}
+  });
   el('signUp').disabled=false;
   if(result.error){showError('authError',result.error.message);return}
   if(!result.data.session)showError('authError','Account created. Check your email to confirm it.');
 };
 el('signOut').onclick=async()=>{await supabase.auth.signOut();location.reload()};
-el('addContact').onclick=()=>{el('contactId').value='';showError('contactError','');openModal('contactModal')};
+
+el('addContact').onclick=()=>{
+  el('contactId').value='';showError('contactError','');openModal('contactModal');
+};
 el('saveContact').onclick=async()=>{
   const id=el('contactId').value.trim();showError('contactError','');
   if(!id||id===session.user.id){showError('contactError',"Enter another user's UUID.");return}
@@ -590,12 +719,15 @@ el('newGroup').onclick=async()=>{
   await loadContacts();
   const picker=el('contactPicker');picker.replaceChildren();
   if(!contacts.length){
-    const message=document.createElement('p');message.textContent='Add contacts before creating a group.';picker.appendChild(message);
+    const message=document.createElement('p');
+    message.textContent='No contacts yet. Add contacts first, then create a group.';
+    picker.appendChild(message);
   }else{
     contacts.forEach(person=>{
       const label=document.createElement('label');label.className='pick-row';
       const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=person.id;
-      label.append(checkbox,document.createTextNode(person.nickname||person.display_name));picker.appendChild(label);
+      label.append(checkbox,document.createTextNode(person.nickname||person.display_name));
+      picker.appendChild(label);
     });
   }
   openModal('groupModal');
@@ -605,48 +737,73 @@ el('createGroup').onclick=async()=>{
   const name=el('groupName').value.trim();
   const selected=[...el('contactPicker').querySelectorAll('input:checked')].map(input=>input.value);
   if(!name){showError('groupError','Enter a group name.');return}
-  if(!selected.length){showError('groupError','Choose at least one contact.');return}
+  if(!selected.length){showError('groupError','Select at least one contact.');return}
+
   const members=[...new Set([session.user.id,...selected])];
   const created=await supabase.from('chats').insert({
     kind:'group',name:name.slice(0,50),member_ids:members,created_by:session.user.id
   }).select().single();
   if(created.error){showError('groupError',created.error.message);return}
-  const inserted=await supabase.from('chat_members').insert(members.map(user_id=>({chat_id:created.data.id,user_id})));
-  if(inserted.error){showError('groupError',inserted.error.message);return}
+
+  const inserted=await supabase.from('chat_members').insert(
+    members.map(user_id=>({chat_id:created.data.id,user_id}))
+  );
+  if(inserted.error){
+    showError('groupError',`Group created but member setup failed: ${inserted.error.message}`);
+    return;
+  }
   closeModal('groupModal');await loadChats();
   await selectChat(chats.find(chat=>chat.id===created.data.id)||created.data);
 };
 
 async function manageActiveGroup(){
-  if(!active||active.kind!=='group'||active.created_by!==session.user.id){toast('Only the group leader can manage this group.');return}
-  const action=prompt('Group management:\n1. Add a contact\n2. Remove a member\n3. Transfer leadership\n\nEnter 1, 2, or 3:');
+  if(!active||active.kind!=='group'||active.created_by!==session.user.id){
+    toast('Only the group leader can manage this group.');return;
+  }
+  const action=prompt(
+    'Group management:\n1. Add a contact\n2. Remove a member\n3. Transfer leadership\n\nEnter 1, 2, or 3:'
+  );
   if(action===null)return;
 
   if(action==='1'){
+    await loadContacts();
     const available=contacts.filter(person=>!(active.member_ids||[]).includes(person.id));
     if(!available.length){toast('No contacts are available to add.');return}
     const options=available.map((person,index)=>`${index+1}. ${person.nickname||person.display_name}`).join('\n');
     const answer=prompt(`Choose a contact number:\n\n${options}`);if(answer===null)return;
-    const person=available[Number(answer.trim())-1];if(!person){toast('Choose a valid contact number.');return}
-    const result=await supabase.rpc('nbchat_add_group_member',{target_chat_id:active.id,target_user_id:person.id});
+    const person=available[Number(answer.trim())-1];
+    if(!person){toast('Choose a valid contact number.');return}
+    const result=await supabase.rpc('nbchat_add_group_member',{
+      target_chat_id:active.id,target_user_id:person.id
+    });
     if(result.error){toast(result.error.message);return}
     toast(`${person.display_name} added to the group.`);
   }else if(action==='2'){
-    const removable=(active.chat_members||[]).filter(member=>member.user_id!==active.created_by);
-    if(!removable.length){toast('There are no members to remove.');return}
-    const options=removable.map((member,index)=>`${index+1}. ${member.profiles?.display_name||member.user_id}`).join('\n');
+    const members=(active.chat_members||[]).filter(member=>member.user_id!==active.created_by);
+    if(!members.length){toast('There are no members to remove.');return}
+    const options=members.map((member,index)=>
+      `${index+1}. ${member.profiles?.display_name||member.user_id}`
+    ).join('\n');
     const answer=prompt(`Choose a member number to remove:\n\n${options}`);if(answer===null)return;
-    const member=removable[Number(answer.trim())-1];if(!member){toast('Choose a valid member number.');return}
-    const result=await supabase.rpc('nbchat_remove_group_member',{target_chat_id:active.id,target_user_id:member.user_id});
+    const member=members[Number(answer.trim())-1];
+    if(!member){toast('Choose a valid member number.');return}
+    const result=await supabase.rpc('nbchat_remove_group_member',{
+      target_chat_id:active.id,target_user_id:member.user_id
+    });
     if(result.error){toast(result.error.message);return}
     toast('Member removed.');
   }else if(action==='3'){
     const candidates=(active.chat_members||[]).filter(member=>member.user_id!==session.user.id);
     if(!candidates.length){toast('There are no other members to become leader.');return}
-    const options=candidates.map((member,index)=>`${index+1}. ${member.profiles?.display_name||member.user_id}`).join('\n');
+    const options=candidates.map((member,index)=>
+      `${index+1}. ${member.profiles?.display_name||member.user_id}`
+    ).join('\n');
     const answer=prompt(`Choose the new leader:\n\n${options}`);if(answer===null)return;
-    const member=candidates[Number(answer.trim())-1];if(!member){toast('Choose a valid member number.');return}
-    const result=await supabase.rpc('nbchat_transfer_group_leadership',{target_chat_id:active.id,target_user_id:member.user_id});
+    const member=candidates[Number(answer.trim())-1];
+    if(!member){toast('Choose a valid member number.');return}
+    const result=await supabase.rpc('nbchat_transfer_group_leadership',{
+      target_chat_id:active.id,target_user_id:member.user_id
+    });
     if(result.error){toast(result.error.message);return}
     toast('Leadership transferred.');
   }else{toast('Choose 1, 2, or 3.');return}
@@ -656,7 +813,6 @@ async function manageActiveGroup(){
   if(refreshed)await selectChat(refreshed);
 }
 el('manageGroupButton').onclick=manageActiveGroup;
-el('boardButton').onclick=()=>window.open('public-board.html','_blank','noopener');
 
 el('profileSettings').onclick=()=>{
   el('profileName').value=profile?.display_name||'';el('avatarInput').value='';
@@ -668,7 +824,9 @@ el('saveProfile').onclick=async()=>{
   if(!name||name.length>40){showError('profileError','Username must be 1–40 characters.');return}
   const file=el('avatarInput').files[0];let avatarUrl=profile.avatar_url||null;
   if(file){
-    if(!file.type.startsWith('image/')||file.size>5*1024*1024){showError('profileError','Choose an image no larger than 5 MB.');return}
+    if(!file.type.startsWith('image/')||file.size>5*1024*1024){
+      showError('profileError','Choose an image no larger than 5 MB.');return;
+    }
     const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
     const path=`${session.user.id}/profile/${crypto.randomUUID()}.${ext}`;
     const upload=await supabase.storage.from('nbchat-avatars').upload(path,file,{contentType:file.type,upsert:false});
@@ -682,8 +840,13 @@ el('saveProfile').onclick=async()=>{
   setAvatar(el('myAvatar'),profile,profile.display_name);closeModal('profileModal');
   await loadContacts();await loadChats();toast('Profile saved');
 };
-el('copyId').onclick=async()=>{await navigator.clipboard.writeText(session.user.id);toast('Your Nbchat ID was copied')};
-document.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>closeModal(button.dataset.close));
+el('copyId').onclick=async()=>{
+  try{await navigator.clipboard.writeText(session.user.id);toast('Your Nbchat ID was copied')}
+  catch{prompt('Copy your Nbchat ID:',session.user.id)}
+};
+document.querySelectorAll('[data-close]').forEach(button=>{
+  button.onclick=()=>closeModal(button.dataset.close);
+});
 
 function setAnnouncementEditMode(item=null){
   editingAnnouncementId=item?.id||null;
@@ -700,13 +863,14 @@ async function loadAnnouncements(){
     .order('created_at',{ascending:false}).limit(100);
   if(!canManageAnnouncements)query=query.eq('published',true);
   const result=await query;
-  if(result.error){el('announcementStatus').textContent=`Could not load announcements. (${result.error.message})`;return}
+  if(result.error){el('announcementStatus').textContent=`Could not load announcements: ${result.error.message}`;return}
   el('announcementStatus').textContent=result.data?.length?'':'No announcements have been published yet.';
   for(const item of result.data||[]){
     const card=document.createElement('article');card.className='announcement-item';
     const title=document.createElement('h3');title.textContent=item.title;
     const body=document.createElement('p');body.textContent=item.body;
-    const date=document.createElement('small');date.textContent=`${new Date(item.created_at).toLocaleString()}${item.published?'':' · Draft'}`;
+    const date=document.createElement('small');
+    date.textContent=`${new Date(item.created_at).toLocaleString()}${item.published?'':' · Draft'}`;
     card.append(title,body,date);
     if(canManageAnnouncements){
       const actions=document.createElement('div');actions.className='announcement-actions';
@@ -714,15 +878,15 @@ async function loadAnnouncements(){
       edit.onclick=()=>{setAnnouncementEditMode(item);el('announcementTitle').focus()};
       const publish=document.createElement('button');publish.type='button';publish.textContent=item.published?'Unpublish':'Publish';
       publish.onclick=async()=>{
-        const update=await supabase.from('nbchat_announcements')
+        const result=await supabase.from('nbchat_announcements')
           .update({published:!item.published,updated_at:new Date().toISOString()}).eq('id',item.id);
-        if(update.error)el('announcementStatus').textContent=update.error.message;else await loadAnnouncements();
+        if(result.error)el('announcementStatus').textContent=result.error.message;else await loadAnnouncements();
       };
       const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';
       remove.onclick=async()=>{
         if(!confirm('Delete this announcement?'))return;
-        const deletion=await supabase.from('nbchat_announcements').delete().eq('id',item.id);
-        if(deletion.error)el('announcementStatus').textContent=deletion.error.message;else await loadAnnouncements();
+        const result=await supabase.from('nbchat_announcements').delete().eq('id',item.id);
+        if(result.error)el('announcementStatus').textContent=result.error.message;else await loadAnnouncements();
       };
       actions.append(edit,publish,remove);card.appendChild(actions);
     }
@@ -734,7 +898,8 @@ el('announcementsToggle').onclick=async()=>{
   canManageAnnouncements=false;setAnnouncementEditMode();
   const permission=await supabase.rpc('has_nbchat_permission',{required_permission:'manage_announcements'});
   if(permission.error){el('announcementStatus').textContent=permission.error.message;return}
-  canManageAnnouncements=!!permission.data;el('announcementAdmin').hidden=!canManageAnnouncements;
+  canManageAnnouncements=!!permission.data;
+  el('announcementAdmin').hidden=!canManageAnnouncements;
   await loadAnnouncements();
 };
 el('announcementForm').onsubmit=async event=>{
@@ -758,31 +923,41 @@ el('adminPanelToggle').onclick=()=>{
 };
 el('adminPanelModal').addEventListener('close',()=>el('adminPanelFrame').src='about:blank');
 
-function loadSettings(){
+function settingsInit(){
   let prefs={};try{prefs=JSON.parse(localStorage.getItem('nbchat-display-settings')||'{}')}catch{}
   el('themeSetting').value=['light','dark','system'].includes(prefs.theme)?prefs.theme:'system';
   el('textSetting').value=prefs.text==='large'?'large':'normal';
-  el('contrastSetting').checked=!!prefs.contrast;el('motionSetting').checked=!!prefs.reducedMotion;
+  el('contrastSetting').checked=!!prefs.contrast;
+  el('motionSetting').checked=!!prefs.reducedMotion;
   applyDisplaySettings();
 }
 async function enterApp(){
   if(entering)return;entering=true;
   try{
-    await loadProfile();el('authModal').classList.remove('open');el('app').hidden=false;
-    loadSettings();await checkAdminPanelAccess();listen();
+    await loadProfile();
+    el('authModal').classList.remove('open');el('app').hidden=false;
+    settingsInit();await checkAdminPanelAccess();listen();
   }finally{entering=false}
 }
-loadSettings();
-['themeSetting','textSetting','contrastSetting','motionSetting'].forEach(id=>el(id).addEventListener('change',applyDisplaySettings));
+settingsInit();
+['themeSetting','textSetting','contrastSetting','motionSetting'].forEach(id=>{
+  el(id).addEventListener('change',applyDisplaySettings);
+});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{
   if(el('themeSetting').value==='system')applyDisplaySettings();
 });
 let settingsOpener=null;
-el('settingsToggle').onclick=()=>{settingsOpener=document.activeElement;openModal('settingsModal');el('themeSetting').focus()};
-document.querySelector('[data-close="settingsModal"]').onclick=()=>{closeModal('settingsModal');settingsOpener?.focus()};
+el('settingsToggle').onclick=()=>{
+  settingsOpener=document.activeElement;openModal('settingsModal');el('themeSetting').focus();
+};
+document.querySelector('[data-close="settingsModal"]').onclick=()=>{
+  closeModal('settingsModal');settingsOpener?.focus();
+};
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'){
-    document.querySelectorAll('.modal.open').forEach(modal=>{if(modal.id!=='authModal')closeModal(modal.id)});
+    document.querySelectorAll('.modal.open').forEach(modal=>{
+      if(modal.id!=='authModal')closeModal(modal.id);
+    });
     settingsOpener?.focus();
   }
 });
@@ -790,6 +965,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
   if(!nextSession){
     session=null;canOpenAdminPanel=false;el('adminPanelToggle').hidden=true;
     messagesChannel?.unsubscribe();pinsChannel?.unsubscribe();typingChannel?.unsubscribe();
+    boardChannel?.unsubscribe();clearInterval(typingExpiryTimer);
     return;
   }
   session=nextSession;
