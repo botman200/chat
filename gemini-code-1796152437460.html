@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat: The Chat — Admin Control Panel</title>
+<style>
+*{box-sizing:border-box;border-radius:0}
+html,body{margin:0;padding:0;background:#e7eef7;color:#111;font:12px Verdana,Arial,sans-serif}
+button,input,select{font:inherit}
+button{
+  cursor:pointer;
+  background:#e2e8f0;
+  color:#111;
+  border-width:2px;
+  border-style:outset;
+  border-top-color:#ffffff;
+  border-left-color:#ffffff;
+  border-right-color:#7f9db9;
+  border-bottom-color:#7f9db9;
+  padding:3px 8px;
+}
+button:hover:not(:disabled){background:#edf2f7}
+button:active:not(:disabled){
+  border-style:inset;
+  border-top-color:#7f9db9;
+  border-left-color:#7f9db9;
+  border-right-color:#ffffff;
+  border-bottom-color:#ffffff;
+  padding:4px 7px 2px 9px;
+}
+button:disabled{opacity:0.55;cursor:not-allowed}
+button.primary{
+  background:#2b5b8c;
+  color:#fff;
+  font-weight:bold;
+  border-top-color:#689cd2;
+  border-left-color:#689cd2;
+  border-right-color:#133150;
+  border-bottom-color:#133150;
+}
+button.primary:hover:not(:disabled){background:#346ca4}
+button.btn-danger{
+  background:#dc2626;
+  color:#fff;
+  border-top-color:#fca5a5;
+  border-left-color:#fca5a5;
+  border-right-color:#7f1d1d;
+  border-bottom-color:#7f1d1d;
+}
+button.btn-danger:hover:not(:disabled){background:#b91c1c}
+button.mini{font-size:10px;padding:2px 5px}
+
+.wrap{padding:10px;max-width:1100px;margin:0 auto}
+.top-bar{
+  background:linear-gradient(180deg,#a3bce0 0%,#7e9cc7 100%);
+  color:#fff;
+  padding:6px 10px;
+  border:2px outset #d4e3f7;
+  border-right-color:#4d6b91;
+  border-bottom-color:#4d6b91;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:10px;
+  text-shadow:1px 1px 0 #4d6b91;
+}
+.top-bar h1{margin:0;font-size:15px}
+
+/* 1. Community Stats Box */
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:8px;
+  margin-bottom:12px;
+}
+.stat-card{
+  background:#f7f9fc;
+  border:2px outset #ffffff;
+  border-right-color:#7f9db9;
+  border-bottom-color:#7f9db9;
+  padding:8px 10px;
+}
+.stat-label{font-size:10px;font-weight:bold;color:#475569;text-transform:uppercase}
+.stat-val{font-size:20px;font-weight:bold;color:#036;margin-top:3px}
+.stat-sub{font-size:10px;color:#64748b;margin-top:2px}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.tab-btn{font-weight:bold;padding:5px 10px}
+.tab-btn.active{
+  border-style:inset;
+  background:#036;
+  color:#fff;
+  border-top-color:#133150;
+  border-left-color:#133150;
+  border-right-color:#689cd2;
+  border-bottom-color:#689cd2;
+}
+
+.panel{
+  background:#f0f4f8;
+  border:2px outset #ffffff;
+  border-right-color:#52627b;
+  border-bottom-color:#52627b;
+  padding:10px;
+}
+.panel[hidden]{display:none}
+.panel-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:8px;
+  padding-bottom:6px;
+  border-bottom:2px groove #91a8c1;
+}
+.panel-head h2{margin:0;font-size:14px;color:#036}
+.search-input{
+  border:2px inset #91a8c1;
+  background:#fff;
+  padding:3px 6px;
+  width:230px;
+}
+
+.table-wrap{
+  background:#fff;
+  border:2px inset #91a8c1;
+  max-height:390px;
+  overflow:auto;
+}
+table{width:100%;border-collapse:collapse;text-align:left}
+th{
+  background:#dbe7f5;
+  color:#036;
+  font-weight:bold;
+  padding:6px 8px;
+  border-bottom:2px solid #91a8c1;
+  position:sticky;
+  top:0;
+  z-index:1;
+}
+td{
+  padding:6px 8px;
+  border-bottom:1px solid #d6dfe8;
+  vertical-align:middle;
+}
+tr:hover td{background:#f5f9ff}
+
+.user-cell{display:flex;align-items:center;gap:7px}
+.avatar{
+  width:26px;height:26px;flex:none;
+  border:1px solid #777;background:#b6cee8;
+  display:grid;place-items:center;font-weight:bold;color:#036;
+}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.status-dot{display:inline-block;width:8px;height:8px;margin-right:4px}
+.status-dot.online{background:#22c55e}
+.status-dot.idle{background:#eab308}
+.status-dot.offline{background:#ef4444}
+.badge{
+  display:inline-block;padding:1px 5px;font-size:10px;font-weight:bold;
+  border:1px solid #94a3b8;background:#eef4fb;color:#036;
+}
+.badge.muted{background:#fef2f2;border-color:#f87171;color:#b91c1c}
+.badge.admin{background:#fef9c3;border-color:#eab308;color:#854d0e}
+
+/* Audit Log */
+.log-box{
+  background:#fff;
+  border:2px inset #91a8c1;
+  max-height:390px;
+  overflow-y:auto;
+  padding:6px;
+  font-family:Consolas,monospace;
+  font-size:11px;
+}
+.log-entry{
+  padding:5px 6px;
+  border-bottom:1px solid #e2e8f0;
+  display:flex;
+  gap:8px;
+  align-items:baseline;
+}
+.log-entry:last-child{border-bottom:0}
+.log-time{color:#64748b;flex:none}
+.log-actor{font-weight:bold;color:#036}
+.log-action{color:#111}
+
+.toast{
+  position:fixed;bottom:10px;left:50%;transform:translateX(-50%);
+  background:#ffffcc;border:2px outset #fff;border-right-color:#888;border-bottom-color:#888;
+  padding:6px 12px;display:none;z-index:20;
+}
+.toast.show{display:block}
+.denied{
+  background:#fef2f2;border:2px groove #dc2626;color:#991b1b;
+  padding:16px;margin:20px auto;max-width:480px;text-align:center;
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="deniedBox" hidden>
+  <div class="denied">
+    <b>Access Denied</b>
+    <p>You must be signed in with an administrator account to view the Admin Control Panel.</p>
+  </div>
+</div>
+
+<div class="wrap" id="adminWrap" hidden>
+  <div class="top-bar">
+    <h1>★ Chat: The Chat — Admin Control Panel</h1>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span id="adminIdentity" style="font-size:11px"></span>
+      <button type="button" class="mini" id="refreshAllBtn">↻ Refresh Data</button>
+    </div>
+  </div>
+
+  <!-- 1. Community Stats Box -->
+  <section class="stats-grid" aria-label="Community statistics">
+    <div class="stat-card">
+      <div class="stat-label">Registered Users</div>
+      <div class="stat-val" id="statUsers">—</div>
+      <div class="stat-sub" id="statMutedSub">0 currently muted</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Users Online Now</div>
+      <div class="stat-val" id="statOnline">—</div>
+      <div class="stat-sub" id="statIdleSub">0 idle / away</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active Groups</div>
+      <div class="stat-val" id="statGroups">—</div>
+      <div class="stat-sub" id="statDmsSub">0 direct chats</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Messages</div>
+      <div class="stat-val" id="statMessages">—</div>
+      <div class="stat-sub" id="statBoardSub">0 public board posts</div>
+    </div>
+  </section>
+
+  <!-- Navigation Tabs -->
+  <nav class="tabs">
+    <button type="button" class="tab-btn active" data-tab="directoryPanel">👥 User Directory</button>
+    <button type="button" class="tab-btn" data-tab="permissionsPanel">🔑 Permissions Manager</button>
+    <button type="button" class="tab-btn" data-tab="auditPanel">📜 Admin Action Log</button>
+  </nav>
+
+  <!-- 2. User Directory Panel -->
+  <section class="panel" id="directoryPanel">
+    <div class="panel-head">
+      <h2>User Directory &amp; Quick Moderation</h2>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="search" id="userSearchInput" class="search-input" placeholder="Search name, status, or UUID...">
+        <select id="userFilterSelect" style="border:2px inset #91a8c1;padding:3px;background:#fff">
+          <option value="all">All Users</option>
+          <option value="online">Online / Idle</option>
+          <option value="muted">Muted Only</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Presence &amp; Status</th>
+            <th>State</th>
+            <th>Moderation Actions</th>
+          </tr>
+        </thead>
+        <tbody id="directoryTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. Permissions Manager Panel -->
+  <section class="panel" id="permissionsPanel" hidden>
+    <div class="panel-head">
+      <h2>Role &amp; Permission Manager</h2>
+      <input type="search" id="permSearchInput" class="search-input" placeholder="Filter users...">
+    </div>
+    <p style="margin:0 0 8px;color:#475569">Grant or revoke staff permissions. Changes save immediately.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th style="text-align:center">Manage Announcements</th>
+            <th style="text-align:center">Manage Groups</th>
+            <th style="text-align:center">Mute / Rename Users</th>
+          </tr>
+        </thead>
+        <tbody id="permissionsTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. Admin Action Log Panel -->
+  <section class="panel" id="auditPanel" hidden>
+    <div class="panel-head">
+      <h2>Admin Action Audit Log</h2>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="mini" id="exportLogBtn">Export .TXT</button>
+        <button type="button" class="mini btn-danger" id="clearLogBtn">Clear Local Log</button>
+      </div>
+    </div>
+    <div class="log-box" id="auditLogBox"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.46.1';
+
+const supabase=createClient(
+  'https://ziwjlcsqazdftukrvmxk.supabase.co',
+  'sb_publishable_x8q6l2PeGLg9wS82ImWm_w_LFRPVHGg',
+  {auth:{persistSession:true,autoRefreshToken:true}}
+);
+
+const el=id=>document.getElementById(id);
+const toast=msg=>{
+  el('toast').textContent=msg;
+  el('toast').classList.add('show');
+  setTimeout(()=>el('toast').classList.remove('show'),3500);
+};
+
+let session=null;
+let myProfile=null;
+let allUsers=[];
+let onlinePresence=new Map();
+let permissionsMap=new Map(); // userId -> Set<perm>
+let auditLogs=[];
+let usePermissionsTable=true;
+let useAuditTable=true;
+let modChannel=null;
+let presenceChannel=null;
+
+const PERM_KEYS=['manage_announcements','manage_groups','mute_users'];
+
+/* --- Audit Log Engine --- */
+function loadLocalAuditLogs(){
+  try{
+    const raw=JSON.parse(localStorage.getItem('Chat: The Chat-admin-audit-log')||'[]');
+    if(Array.isArray(raw))auditLogs=raw;
+  }catch{}
+}
+function saveLocalAuditLogs(){
+  try{
+    localStorage.setItem('Chat: The Chat-admin-audit-log',JSON.stringify(auditLogs.slice(0,250)));
+  }catch{}
+}
+async function recordAdminAction(actionText,targetUserId=null){
+  const entry={
+    id:crypto.randomUUID(),
+    created_at:new Date().toISOString(),
+    actor_id:session.user.id,
+    actor_name:myProfile?.display_name||'Admin',
+    target_id:targetUserId,
+    action:actionText
+  };
+  auditLogs.unshift(entry);
+  saveLocalAuditLogs();
+  renderAuditLog();
+
+  if(useAuditTable){
+    const res=await supabase.from('nbchat_admin_logs').insert({
+      actor_id:entry.actor_id,
+      actor_name:entry.actor_name,
+      target_id:entry.target_id,
+      action:entry.action
+    });
+    if(res.error)useAuditTable=false;
+  }
+  await modChannel?.send({
+    type:'broadcast',event:'admin-log',payload:entry
+  });
+}
+async function fetchAuditLogs(){
+  loadLocalAuditLogs();
+  if(!useAuditTable){
+    renderAuditLog();
+    return;
+  }
+  const res=await supabase.from('nbchat_admin_logs')
+    .select('*')
+    .order('created_at',{ascending:false})
+    .limit(150);
+  if(res.error){
+    useAuditTable=false;
+  }else if(res.data){
+    auditLogs=res.data;
+    saveLocalAuditLogs();
+  }
+  renderAuditLog();
+}
+function renderAuditLog(){
+  const box=el('auditLogBox');
+  box.replaceChildren();
+  if(!auditLogs.length){
+    box.textContent='No admin actions recorded yet.';
+    return;
+  }
+  for(const item of auditLogs){
+    const row=document.createElement('div');
+    row.className='log-entry';
+    const time=document.createElement('span');
+    time.className='log-time';
+    time.textContent=`[${new Date(item.created_at).toLocaleString()}]`;
+    const actor=document.createElement('span');
+    actor.className='log-actor';
+    actor.textContent=item.actor_name||'Admin';
+    const act=document.createElement('span');
+    act.className='log-action';
+    act.textContent=item.action;
+    row.append(time,actor,act);
+    box.appendChild(row);
+  }
+}
+
+/* --- Stats Loader --- */
+async function loadCommunityStats(){
+  const [usersRes,groupsRes,dmsRes,msgsRes,boardRes]=await Promise.all([
+    supabase.from('profiles').select('id',{count:'exact',head:true}),
+    supabase.from('chats').select('id',{count:'exact',head:true}).eq('kind','group'),
+    supabase.from('chats').select('id',{count:'exact',head:true}).eq('kind','direct'),
+    supabase.from('messages').select('id',{count:'exact',head:true}),
+    supabase.from('public_board_posts').select('id',{count:'exact',head:true})
+  ]);
+
+  el('statUsers').textContent=usersRes.count??allUsers.length;
+  el('statGroups').textContent=groupsRes.count??0;
+  el('statDmsSub').textContent=`${dmsRes.count??0} direct chats`;
+  el('statMessages').textContent=msgsRes.count??0;
+  el('statBoardSub').textContent=`${boardRes.count??0} public board posts`;
+
+  const mutedCount=allUsers.filter(u=>isUserMuted(u)).length;
+  el('statMutedSub').textContent=`${mutedCount} currently muted`;
+  updateOnlineStats();
+}
+function updateOnlineStats(){
+  let online=0,idle=0;
+  for(const status of onlinePresence.values()){
+    if(status==='online')online++;
+    else if(status==='idle')idle++;
+  }
+  el('statOnline').textContent=Math.max(1,online);
+  el('statIdleSub').textContent=`${idle} idle / away`;
+}
+
+/* --- Mute Helpers --- */
+function getLocalMutes(){
+  try{return JSON.parse(localStorage.getItem('Chat: The Chat-muted-users')||'{}')}catch{return{}}
+}
+function setLocalMute(uid,untilMs){
+  const m=getLocalMutes();
+  if(untilMs>Date.now())m[uid]=untilMs;
+  else delete m[uid];
+  try{localStorage.setItem('Chat: The Chat-muted-users',JSON.stringify(m))}catch{}
+}
+function getUserMuteExpiry(u){
+  const localMutes=getLocalMutes();
+  let exp=Number(localMutes[u.id])||0;
+  if(u.muted_until){
+    const dbTs=new Date(u.muted_until).getTime();
+    if(dbTs>exp)exp=dbTs;
+  }
+  return exp>Date.now()?exp:0;
+}
+function isUserMuted(u){
+  return getUserMuteExpiry(u)>Date.now();
+}
+
+/* --- Users & Directory --- */
+async function loadUsers(){
+  const res=await supabase.from('profiles').select('*').order('display_name',{ascending:true});
+  if(res.error){
+    toast(`Failed to load users: ${res.error.message}`);
+    return;
+  }
+  allUsers=res.data||[];
+  renderDirectory();
+  renderPermissionsTable();
+}
+
+function renderDirectory(){
+  const tbody=el('directoryTbody');
+  tbody.replaceChildren();
+  const q=el('userSearchInput').value.trim().toLowerCase();
+  const filter=el('userFilterSelect').value;
+
+  const filtered=allUsers.filter(u=>{
+    const st=onlinePresence.get(u.id)||(u.id===session.user.id?'online':'offline');
+    const muted=isUserMuted(u);
+    if(filter==='online'&&st==='offline')return false;
+    if(filter==='muted'&&!muted)return false;
+    if(!q)return true;
+    return (u.display_name||'').toLowerCase().includes(q)
+      ||(u.status_message||'').toLowerCase().includes(q)
+      ||u.id.toLowerCase().includes(q);
+  });
+
+  if(!filtered.length){
+    const tr=document.createElement('tr');
+    const td=document.createElement('td');
+    td.colSpan=4;
+    td.style.textAlign='center';
+    td.style.color='#64748b';
+    td.textContent='No matching users found.';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  for(const u of filtered){
+    const tr=document.createElement('tr');
+    const st=onlinePresence.get(u.id)||(u.id===session.user.id?'online':'offline');
+    const muteExp=getUserMuteExpiry(u);
+    const muted=muteExp>Date.now();
+    const isAdmin=u.id===session.user.id||permissionsMap.get(u.id)?.has('manage_announcements');
+
+    // Col 1: User
+    const tdUser=document.createElement('td');
+    const cell=document.createElement('div');
+    cell.className='user-cell';
+    const av=document.createElement('div');
+    av.className='avatar';
+    if(u.avatar_url){
+      const img=document.createElement('img');
+      img.src=u.avatar_url;
+      img.alt='';
+      av.appendChild(img);
+    }else{
+      av.textContent=(u.display_name||'U')[0].toUpperCase();
+    }
+    const info=document.createElement('div');
+    const nameB=document.createElement('b');
+    nameB.textContent=u.display_name||'Unnamed';
+    if(u.name_color&&/^#[0-9a-f]{6}$/i.test(u.name_color))nameB.style.color=u.name_color;
+    const idSmall=document.createElement('div');
+    idSmall.style.fontSize='10px';
+    idSmall.style.color='#64748b';
+    idSmall.style.fontFamily='monospace';
+    idSmall.textContent=u.id.slice(0,18)+'…';
+    info.append(nameB,idSmall);
+    cell.append(av,info);
+    tdUser.appendChild(cell);
+
+    // Col 2: Presence & Status
+    const tdStatus=document.createElement('td');
+    const dot=document.createElement('span');
+    dot.className=`status-dot ${st}`;
+    const stLabel=document.createElement('span');
+    stLabel.style.textTransform='capitalize';
+    stLabel.textContent=st;
+    tdStatus.append(dot,stLabel);
+    if(u.status_message){
+      const msgDiv=document.createElement('div');
+      msgDiv.style.fontSize='10px';
+      msgDiv.style.fontStyle='italic';
+      msgDiv.style.color='#475569';
+      msgDiv.textContent=`“${u.status_message}”`;
+      tdStatus.appendChild(msgDiv);
+    }
+
+    // Col 3: Badges
+    const tdState=document.createElement('td');
+    if(isAdmin){
+      const b=document.createElement('span');
+      b.className='badge admin';
+      b.textContent='STAFF';
+      tdState.appendChild(b);
+    }
+    if(muted){
+      const mins=Math.ceil((muteExp-Date.now())/60000);
+      const b=document.createElement('span');
+      b.className='badge muted';
+      b.textContent=`MUTED (${mins}m)`;
+      tdState.appendChild(b);
+    }
+    if(!isAdmin&&!muted){
+      const b=document.createElement('span');
+      b.className='badge';
+      b.textContent='Member';
+      tdState.appendChild(b);
+    }
+
+    // Col 4: Actions
+    const tdAct=document.createElement('td');
+    const actWrap=document.createElement('div');
+    actWrap.style.display='flex';
+    actWrap.style.gap='4px';
+    actWrap.style.flexWrap='wrap';
+
+    const copyBtn=document.createElement('button');
+    copyBtn.type='button';
+    copyBtn.className='mini';
+    copyBtn.textContent='Copy ID';
+    copyBtn.onclick=async()=>{
+      await navigator.clipboard.writeText(u.id);
+      toast('User UUID copied');
+    };
+    actWrap.appendChild(copyBtn);
+
+    if(u.id!==session.user.id){
+      const renameBtn=document.createElement('button');
+      renameBtn.type='button';
+      renameBtn.className='mini';
+      renameBtn.textContent='Rename';
+      renameBtn.onclick=()=>handleForceRename(u);
+
+      const muteBtn=document.createElement('button');
+      muteBtn.type='button';
+      muteBtn.className='mini'+(muted?'':' btn-danger');
+      muteBtn.textContent=muted?'Unmute':'Mute';
+      muteBtn.onclick=()=>handleToggleMute(u,muted);
+
+      actWrap.append(renameBtn,muteBtn);
+    }
+    tdAct.appendChild(actWrap);
+
+    tr.append(tdUser,tdStatus,tdState,tdAct);
+    tbody.appendChild(tr);
+  }
+}
+
+async function handleForceRename(user){
+  const oldName=user.display_name||'Member';
+  const next=prompt(`Force rename "${oldName}" to (1–40 chars):`,oldName);
+  if(next===null)return;
+  const clean=next.trim();
+  if(!clean||clean.length>40){
+    toast('Display name must be 1–40 characters.');
+    return;
+  }
+  const rpcRes=await supabase.rpc('nbchat_admin_force_rename',{
+    target_user_id:user.id,new_display_name:clean
+  });
+  if(rpcRes.error){
+    const direct=await supabase.from('profiles').update({display_name:clean}).eq('id',user.id);
+    if(direct.error){
+      toast(`Rename failed: ${direct.error.message}`);
+      return;
+    }
+  }
+  user.display_name=clean;
+  await modChannel?.send({
+    type:'broadcast',event:'force-rename',payload:{user_id:user.id,display_name:clean}
+  });
+  await recordAdminAction(`force-renamed "${oldName}" (${user.id.slice(0,8)}) to "${clean}"`,user.id);
+  renderDirectory();
+  renderPermissionsTable();
+  toast(`Renamed to "${clean}"`);
+}
+
+async function handleToggleMute(user,currentlyMuted){
+  if(currentlyMuted){
+    setLocalMute(user.id,0);
+    user.muted_until=null;
+    await supabase.from('profiles').update({muted_until:null}).eq('id',user.id);
+    await modChannel?.send({
+      type:'broadcast',event:'mute-update',payload:{user_id:user.id,muted_until:0}
+    });
+    await recordAdminAction(`unmuted ${user.display_name} (${user.id.slice(0,8)})`,user.id);
+    renderDirectory();
+    loadCommunityStats();
+    toast(`Unmuted ${user.display_name}`);
+    return;
+  }
+
+  const choice=prompt(
+    `Mute ${user.display_name} for:\n1. 10 minutes\n2. 1 hour\n3. 24 hours\n4. 7 days\n\nEnter 1, 2, 3, or 4:`
+  );
+  if(choice===null)return;
+  const map={'1':['10m',10*60*1000],'2':['1h',60*60*1000],'3':['24h',24*60*60*1000],'4':['7d',7*24*60*60*1000]};
+  const picked=map[choice.trim()];
+  if(!picked){
+    toast('Enter 1, 2, 3, or 4.');
+    return;
+  }
+  const untilMs=Date.now()+picked[1];
+  const untilIso=new Date(untilMs).toISOString();
+  setLocalMute(user.id,untilMs);
+  user.muted_until=untilIso;
+  await supabase.from('profiles').update({muted_until:untilIso}).eq('id',user.id);
+  await modChannel?.send({
+    type:'broadcast',event:'mute-update',payload:{user_id:user.id,muted_until:untilMs}
+  });
+  await recordAdminAction(`muted ${user.display_name} (${user.id.slice(0,8)}) for ${picked[0]}`,user.id);
+  renderDirectory();
+  loadCommunityStats();
+  toast(`Muted ${user.display_name} for ${picked[0]}`);
+}
+
+/* --- 3. Permissions Manager --- */
+async function loadPermissions(){
+  permissionsMap.clear();
+  try{
+    const local=JSON.parse(localStorage.getItem('Chat: The Chat-user-perms')||'{}');
+    for(const[uid,arr]of Object.entries(local)){
+      if(Array.isArray(arr))permissionsMap.set(uid,new Set(arr));
+    }
+  }catch{}
+
+  if(!usePermissionsTable)return;
+  const res=await supabase.from('nbchat_user_permissions').select('user_id,permission');
+  if(res.error){
+    usePermissionsTable=false;
+    return;
+  }
+  permissionsMap.clear();
+  for(const row of res.data||[]){
+    if(!permissionsMap.has(row.user_id))permissionsMap.set(row.user_id,new Set());
+    permissionsMap.get(row.user_id).add(row.permission);
+  }
+}
+function saveLocalPermissions(){
+  try{
+    const out={};
+    for(const[uid,set]of permissionsMap.entries()){
+      out[uid]=[...set];
+    }
+    localStorage.setItem('Chat: The Chat-user-perms',JSON.stringify(out));
+  }catch{}
+}
+async function togglePermission(user,perm,granted){
+  if(!permissionsMap.has(user.id))permissionsMap.set(user.id,new Set());
+  const set=permissionsMap.get(user.id);
+  if(granted)set.add(perm);
+  else set.delete(perm);
+  saveLocalPermissions();
+
+  if(usePermissionsTable){
+    if(granted){
+      const ins=await supabase.from('nbchat_user_permissions').upsert(
+        {user_id:user.id,permission:perm},
+        {onConflict:'user_id,permission',ignoreDuplicates:true}
+      );
+      if(ins.error)toast(`Note: ${ins.error.message}`);
+    }else{
+      const del=await supabase.from('nbchat_user_permissions')
+        .delete().eq('user_id',user.id).eq('permission',perm);
+      if(del.error)toast(`Note: ${del.error.message}`);
+    }
+  }
+
+  await recordAdminAction(
+    `${granted?'granted':'revoked'} "${perm}" ${granted?'to':'from'} ${user.display_name} (${user.id.slice(0,8)})`,
+    user.id
+  );
+  renderDirectory();
+  toast(`${granted?'Granted':'Revoked'} ${perm}`);
+}
+
+function renderPermissionsTable(){
+  const tbody=el('permissionsTbody');
+  tbody.replaceChildren();
+  const q=el('permSearchInput').value.trim().toLowerCase();
+
+  const filtered=allUsers.filter(u=>
+    !q||(u.display_name||'').toLowerCase().includes(q)||u.id.toLowerCase().includes(q)
+  );
+
+  for(const u of filtered){
+    const tr=document.createElement('tr');
+    const tdName=document.createElement('td');
+    const b=document.createElement('b');
+    b.textContent=u.display_name||'Unnamed';
+    const sub=document.createElement('div');
+    sub.style.fontSize='10px';
+    sub.style.color='#64748b';
+    sub.textContent=u.id;
+    tdName.append(b,sub);
+    tr.appendChild(tdName);
+
+    const userPerms=permissionsMap.get(u.id)||new Set();
+    for(const perm of PERM_KEYS){
+      const td=document.createElement('td');
+      td.style.textAlign='center';
+      const cb=document.createElement('input');
+      cb.type='checkbox';
+      cb.checked=u.id===session.user.id||userPerms.has(perm);
+      cb.disabled=u.id===session.user.id;
+      cb.onchange=()=>togglePermission(u,perm,cb.checked);
+      td.appendChild(cb);
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+}
+
+/* --- Tabs & Controls --- */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const target=btn.dataset.tab;
+    ['directoryPanel','permissionsPanel','auditPanel'].forEach(pid=>{
+      el(pid).hidden=pid!==target;
+    });
+  };
+});
+
+el('userSearchInput').oninput=renderDirectory;
+el('userFilterSelect').onchange=renderDirectory;
+el('permSearchInput').oninput=renderPermissionsTable;
+
+el('refreshAllBtn').onclick=async()=>{
+  el('refreshAllBtn').disabled=true;
+  await Promise.all([loadPermissions(),loadUsers(),fetchAuditLogs()]);
+  await loadCommunityStats();
+  el('refreshAllBtn').disabled=false;
+  toast('Admin data refreshed');
+};
+
+el('exportLogBtn').onclick=()=>{
+  const lines=auditLogs.map(i=>`[${new Date(i.created_at).toISOString()}] ${i.actor_name}: ${i.action}`);
+  const blob=new Blob([lines.join('\n')||'No entries'],{type:'text/plain'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`chat-admin-log-${new Date().toISOString().slice(0,10)}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+el('clearLogBtn').onclick=async()=>{
+  if(!confirm('Clear local audit log entries?'))return;
+  auditLogs=[];
+  saveLocalAuditLogs();
+  renderAuditLog();
+  toast('Local log cleared');
+};
+
+/* --- Boot & Auth Verification --- */
+async function initAdminPanel(){
+  const authRes=await supabase.auth.getSession();
+  session=authRes.data?.session;
+  if(!session){
+    el('deniedBox').hidden=false;
+    return;
+  }
+
+  const permRes=await supabase.rpc('has_nbchat_permission',{
+    required_permission:'manage_announcements'
+  });
+  if(permRes.error||!permRes.data){
+    el('deniedBox').hidden=false;
+    return;
+  }
+
+  const profRes=await supabase.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+  myProfile=profRes.data||{display_name:'Admin'};
+  el('adminIdentity').textContent=`Signed in as ${myProfile.display_name}`;
+  el('adminWrap').hidden=false;
+
+  // Subscribe to live presence & moderation broadcasts
+  presenceChannel=supabase.channel('Chat: The Chat-presence');
+  presenceChannel.on('presence',{event:'sync'},()=>{
+    const state=presenceChannel.presenceState();
+    onlinePresence.clear();
+    for(const[key,list]of Object.entries(state)){
+      const latest=list[list.length-1];
+      onlinePresence.set(latest?.user_id||key,latest?.status||'online');
+    }
+    updateOnlineStats();
+    renderDirectory();
+  }).subscribe();
+
+  modChannel=supabase.channel('Chat: The Chat-moderation',{config:{broadcast:{self:false}}});
+  modChannel.on('broadcast',{event:'admin-log'},({payload})=>{
+    if(payload&&!auditLogs.some(x=>x.id===payload.id)){
+      auditLogs.unshift(payload);
+      saveLocalAuditLogs();
+      renderAuditLog();
+    }
+  }).subscribe();
+
+  await Promise.all([loadPermissions(),loadUsers(),fetchAuditLogs()]);
+  await loadCommunityStats();
+}
+
+initAdminPanel();
+</script>
+</body>
+</html>
