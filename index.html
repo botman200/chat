@@ -122,7 +122,10 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 <main class="app" id="app" hidden>
   <aside class="sidebar">
     <div class="brand">Nbchat</div>
-    <div class="actions"><button id="addContact">Add Contact</button><button id="newGroup">New Group</button></div>
+    <div class="actions">
+      <button id="addContact">Add Contact</button>
+      <button id="newGroup">New Group</button>
+    </div>
     <div class="label">Chats</div><nav class="list" id="chatList"></nav>
     <div class="label">Contacts</div><nav class="list" id="contactList"></nav>
     <div class="profile">
@@ -133,6 +136,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
       <button class="mini" id="signOut" title="Sign out">Out</button>
     </div>
   </aside>
+
   <section class="chat">
     <header class="header">
       <div>
@@ -175,7 +179,10 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   <input id="email" type="email" placeholder="Email address">
   <input id="password" type="password" placeholder="Password (6+ characters)">
   <div class="error" id="authError"></div>
-  <div class="row-actions"><button class="primary" id="signIn">Sign in</button><button class="primary" id="signUp">Create account</button></div>
+  <div class="row-actions">
+    <button class="primary" id="signIn" type="button">Sign in</button>
+    <button class="primary" id="signUp" type="button">Create account</button>
+  </div>
 </div></section>
 
 <section class="modal" id="contactModal"><div class="card">
@@ -285,10 +292,12 @@ function applyDisplaySettings(){
   document.body.classList.toggle('large-text',el('textSetting').value==='large');
   document.body.classList.toggle('high-contrast',el('contrastSetting').checked);
   document.body.classList.toggle('reduced-motion',el('motionSetting').checked);
-  localStorage.setItem('nbchat-display-settings',JSON.stringify({
-    theme,text:el('textSetting').value,contrast:el('contrastSetting').checked,
-    reducedMotion:el('motionSetting').checked
-  }));
+  try{
+    localStorage.setItem('nbchat-display-settings',JSON.stringify({
+      theme,text:el('textSetting').value,contrast:el('contrastSetting').checked,
+      reducedMotion:el('motionSetting').checked
+    }));
+  }catch(error){console.warn('Could not save display settings:',error)}
 }
 function loadSettings(){
   let prefs={};
@@ -302,7 +311,8 @@ function loadSettings(){
 function setAvatar(node,person,name='N'){
   node.replaceChildren();
   if(person?.avatar_url){
-    const img=document.createElement('img');img.className='avatar';img.alt='';img.src=person.avatar_url;node.appendChild(img);
+    const img=document.createElement('img');img.className='avatar';img.alt='';img.src=person.avatar_url;
+    node.appendChild(img);
   }else{
     node.className='avatar';node.textContent=name?.[0]?.toUpperCase()||'N';
   }
@@ -325,17 +335,23 @@ async function checkAdminPanelAccess(){
   canOpenAdminPanel=false;el('adminPanelToggle').hidden=true;
   const result=await supabase.rpc('has_nbchat_permission',{required_permission:'manage_announcements'});
   if(result.error){console.warn('Admin permission check failed:',result.error.message);return}
-  canOpenAdminPanel=!!result.data;el('adminPanelToggle').hidden=!canOpenAdminPanel;
+  canOpenAdminPanel=!!result.data;
+  el('adminPanelToggle').hidden=!canOpenAdminPanel;
 }
 function listen(){
   chatsChannel?.unsubscribe();
   chatsChannel=supabase.channel('chats-live')
-    .on('postgres_changes',{event:'*',schema:'public',table:'chat_members',filter:`user_id=eq.${session.user.id}`},loadChats)
+    .on('postgres_changes',{
+      event:'*',schema:'public',table:'chat_members',
+      filter:`user_id=eq.${session.user.id}`
+    },()=>loadChats())
     .subscribe();
 
   boardChannel?.unsubscribe();
   boardChannel=supabase.channel(BOARD_TOPIC)
-    .on('broadcast',{event:'new-post'},()=>{if(active?.kind==='board')loadBoard()})
+    .on('broadcast',{event:'new-post'},()=>{
+      if(active?.kind==='board')loadBoard();
+    })
     .subscribe();
 
   loadChats();
@@ -343,7 +359,8 @@ function listen(){
 }
 async function loadChats(){
   if(!session)return;
-  const memberships=await supabase.from('chat_members').select('chat_id').eq('user_id',session.user.id);
+  const memberships=await supabase.from('chat_members')
+    .select('chat_id').eq('user_id',session.user.id);
   if(memberships.error){toast(memberships.error.message);return}
   const ids=(memberships.data||[]).map(row=>row.chat_id);
   if(!ids.length){
@@ -351,15 +368,25 @@ async function loadChats(){
     if(active?.kind==='group'&&!(active.member_ids||[]).includes(session.user.id))resetToWelcome();
     return;
   }
-  const result=await supabase.from('chats').select('*').in('id',ids).order('created_at',{ascending:false});
+  const result=await supabase.from('chats').select('*')
+    .in('id',ids).order('created_at',{ascending:false});
   if(result.error){toast(result.error.message);return}
-  chats=(result.data||[]).map(chat=>({...chat,chat_members:(chat.member_ids||[]).map(user_id=>({user_id,profiles:null}))}));
+  chats=(result.data||[]).map(chat=>({
+    ...chat,
+    chat_members:(chat.member_ids||[]).map(user_id=>({user_id,profiles:null}))
+  }));
   const memberIds=[...new Set(chats.flatMap(chat=>chat.member_ids||[]))];
   if(memberIds.length){
-    const people=await supabase.from('profiles').select('id,display_name,avatar_url').in('id',memberIds);
+    const people=await supabase.from('profiles')
+      .select('id,display_name,avatar_url').in('id',memberIds);
     if(people.error){toast(people.error.message);return}
     const byId=new Map((people.data||[]).map(person=>[person.id,person]));
-    chats=chats.map(chat=>({...chat,chat_members:chat.chat_members.map(member=>({...member,profiles:byId.get(member.user_id)||null}))}));
+    chats=chats.map(chat=>({
+      ...chat,
+      chat_members:chat.chat_members.map(member=>({
+        ...member,profiles:byId.get(member.user_id)||null
+      }))
+    }));
   }
   renderChats();
   if(active?.kind==='group'){
@@ -381,20 +408,26 @@ function renderChats(){
     button.className='item'+(active?.id===chat.id?' active':'');
     const avatar=document.createElement('div');setAvatar(avatar,null,(chat.name||'D')[0]);
     const label=document.createElement('span');label.textContent=chatLabel(chat);
-    button.append(avatar,label);button.onclick=()=>selectChat(chat);list.appendChild(button);
+    button.append(avatar,label);
+    button.onclick=()=>selectChat(chat);
+    list.appendChild(button);
   });
 }
 async function loadContacts(){
-  const result=await supabase.from('contacts').select('contact_id,nickname').eq('owner_id',session.user.id);
+  const result=await supabase.from('contacts')
+    .select('contact_id,nickname').eq('owner_id',session.user.id);
   if(result.error){toast(result.error.message);return}
   const rows=result.data||[],ids=rows.map(row=>row.contact_id);
   let byId=new Map();
   if(ids.length){
-    const people=await supabase.from('profiles').select('id,display_name,avatar_url').in('id',ids);
+    const people=await supabase.from('profiles')
+      .select('id,display_name,avatar_url').in('id',ids);
     if(people.error){toast(people.error.message);return}
     byId=new Map((people.data||[]).map(person=>[person.id,person]));
   }
-  contacts=rows.map(row=>({...byId.get(row.contact_id),id:row.contact_id,nickname:row.nickname})).filter(person=>person.display_name);
+  contacts=rows.map(row=>({
+    ...(byId.get(row.contact_id)||{}),id:row.contact_id,nickname:row.nickname
+  })).filter(person=>person.display_name);
   renderContacts();renderChats();
 }
 function renderContacts(){
@@ -402,16 +435,20 @@ function renderContacts(){
   contacts.forEach(person=>{
     const row=document.createElement('div');row.className='item';
     const avatar=document.createElement('div');setAvatar(avatar,person,person.display_name);
-    const openButton=document.createElement('button');openButton.className='mini';
-    openButton.style.flex='1';openButton.style.textAlign='left';
-    openButton.textContent=person.nickname||person.display_name;openButton.onclick=()=>openDirect(person);
-    const nick=document.createElement('button');nick.className='mini';nick.textContent='Nick';nick.title='Set nickname';
+    const openButton=document.createElement('button');
+    openButton.className='mini';openButton.style.flex='1';openButton.style.textAlign='left';
+    openButton.textContent=person.nickname||person.display_name;
+    openButton.onclick=()=>openDirect(person);
+    const nick=document.createElement('button');
+    nick.className='mini';nick.textContent='Nick';nick.title='Set nickname';
     nick.onclick=async()=>{
       const value=prompt('Nickname for '+person.display_name,person.nickname||'');
       if(value===null)return;
-      const result=await supabase.from('contacts').update({nickname:value.trim().slice(0,40)||null})
-        .eq('owner_id',session.user.id).eq('contact_id',person.id);
-      if(result.error)toast(result.error.message);else await loadContacts();
+      const result=await supabase.from('contacts').update({
+        nickname:value.trim().slice(0,40)||null
+      }).eq('owner_id',session.user.id).eq('contact_id',person.id);
+      if(result.error)toast(result.error.message);
+      else await loadContacts();
     };
     row.append(avatar,openButton,nick);list.appendChild(row);
   });
@@ -420,25 +457,37 @@ async function openDirect(person){
   let chat=chats.find(item=>item.kind==='direct'&&item.member_ids?.includes(person.id));
   if(!chat){
     const pair=[session.user.id,person.id].sort();
-    const existing=await supabase.from('chats').select('*').eq('kind','direct').contains('member_ids',pair).maybeSingle();
+    const existing=await supabase.from('chats').select('*')
+      .eq('kind','direct').contains('member_ids',pair).maybeSingle();
     if(existing.error){toast(existing.error.message);return}
     chat=existing.data;
     if(!chat){
-      const created=await supabase.from('chats').insert({kind:'direct',name:'',member_ids:pair,created_by:session.user.id}).select().single();
+      const created=await supabase.from('chats').insert({
+        kind:'direct',name:'',member_ids:pair,created_by:session.user.id
+      }).select().single();
       if(created.error){toast(created.error.message);return}
       chat=created.data;
-      const joined=await supabase.from('chat_members').insert(pair.map(user_id=>({chat_id:chat.id,user_id})));
+      const joined=await supabase.from('chat_members').insert(
+        pair.map(user_id=>({chat_id:chat.id,user_id}))
+      );
       if(joined.error){toast(joined.error.message);return}
-      await loadChats();chat=chats.find(item=>item.id===chat.id)||chat;
+      await loadChats();
+      chat=chats.find(item=>item.id===chat.id)||chat;
     }
   }
   await selectChat(chat);
 }
 function setComposerMode(boardMode){
   el('messageInput').placeholder=boardMode?'Write a text-only public message…':'Message';
-  el('attachButton').hidden=boardMode;el('emojiToggle').hidden=boardMode;el('fileName').hidden=boardMode;
+  el('attachButton').hidden=boardMode;
+  el('emojiToggle').hidden=boardMode;
+  el('fileName').hidden=boardMode;
   el('emojiPanel').classList.remove('open');
-  if(boardMode){pendingFile=null;el('fileInput').value='';el('fileName').textContent=''}
+  if(boardMode){
+    pendingFile=null;
+    el('fileInput').value='';
+    el('fileName').textContent='';
+  }
 }
 function updateGroupControls(){
   const member=active?.kind==='group'&&(active.member_ids||[]).includes(session.user.id);
@@ -447,85 +496,136 @@ function updateGroupControls(){
 }
 function renderTypingIndicator(){
   const names=[...typingUsers.values()].map(item=>item.name||'Someone');
-  el('typingIndicator').textContent=names.length?`${names.join(', ')} ${names.length===1?'is':'are'} typing…`:'';
+  el('typingIndicator').textContent=names.length
+    ?`${names.join(', ')} ${names.length===1?'is':'are'} typing…`:'';
 }
 function resetToWelcome(){
   active=null;
-  messagesChannel?.unsubscribe();pinsChannel?.unsubscribe();typingChannel?.unsubscribe();
-  clearInterval(typingExpiryTimer);clearTimeout(typingTimer);typingUsers.clear();
-  el('manageGroupButton').hidden=true;el('leaveGroupButton').hidden=true;
-  el('typingIndicator').textContent='';el('pinnedBar').hidden=true;
-  el('chatTitle').textContent='Welcome to Nbchat';el('chatSubtitle').textContent='Add a contact or create a group';
-  el('messageInput').value='';el('messageInput').disabled=true;el('sendButton').disabled=true;
+  messagesChannel?.unsubscribe();
+  pinsChannel?.unsubscribe();
+  typingChannel?.unsubscribe();
+  clearInterval(typingExpiryTimer);
+  clearTimeout(typingTimer);
+  typingUsers.clear();
+  el('manageGroupButton').hidden=true;
+  el('leaveGroupButton').hidden=true;
+  el('typingIndicator').textContent='';
+  el('pinnedBar').hidden=true;
+  el('chatTitle').textContent='Welcome to Nbchat';
+  el('chatSubtitle').textContent='Add a contact or create a group';
+  el('messageInput').value='';
+  el('messageInput').disabled=true;
+  el('sendButton').disabled=true;
   setComposerMode(false);
   el('messages').innerHTML='<div class="empty"><b>Welcome to Nbchat</b>Select a chat or create a group.</div>';
 }
 async function selectChat(chat){
   active=chats.find(item=>item.id===chat.id)||chat;
-  el('chatTitle').textContent=chatLabel(active);
-  el('chatSubtitle').textContent=active.kind==='group'?`${active.member_ids?.length||0} members`:'Direct message';
-  el('pinnedBar').hidden=true;el('messageInput').disabled=false;el('sendButton').disabled=false;
-  setComposerMode(false);updateGroupControls();typingUsers.clear();renderTypingIndicator();
-  messagesChannel?.unsubscribe();pinsChannel?.unsubscribe();typingChannel?.unsubscribe();clearInterval(typingExpiryTimer);
-  await loadMessages();
-
   const chatId=active.id;
+  el('chatTitle').textContent=chatLabel(active);
+  el('chatSubtitle').textContent=active.kind==='group'
+    ?`${active.member_ids?.length||0} members`:'Direct message';
+  el('pinnedBar').hidden=true;
+  el('messageInput').disabled=false;
+  el('sendButton').disabled=false;
+  setComposerMode(false);
+  updateGroupControls();
+  typingUsers.clear();
+  renderTypingIndicator();
+  messagesChannel?.unsubscribe();
+  pinsChannel?.unsubscribe();
+  typingChannel?.unsubscribe();
+  clearInterval(typingExpiryTimer);
+
+  await loadMessages();
+  if(active?.id!==chatId)return;
+
   messagesChannel=supabase.channel('messages-'+chatId)
-    .on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:`chat_id=eq.${chatId}`},loadMessages).subscribe();
+    .on('postgres_changes',{
+      event:'*',schema:'public',table:'messages',filter:`chat_id=eq.${chatId}`
+    },()=>loadMessages())
+    .subscribe();
   pinsChannel=supabase.channel('pins-'+chatId)
-    .on('postgres_changes',{event:'*',schema:'public',table:'message_pins',filter:`chat_id=eq.${chatId}`},loadMessages).subscribe();
+    .on('postgres_changes',{
+      event:'*',schema:'public',table:'message_pins',filter:`chat_id=eq.${chatId}`
+    },()=>loadMessages())
+    .subscribe();
   typingChannel=supabase.channel('typing-'+chatId)
     .on('broadcast',{event:'typing'},({payload})=>{
       if(!payload||payload.user_id===session.user.id)return;
       if(payload.typing){
         const member=active?.chat_members?.find(item=>item.user_id===payload.user_id);
-        typingUsers.set(payload.user_id,{name:member?.profiles?.display_name||'Someone',expires:Date.now()+4000});
+        typingUsers.set(payload.user_id,{
+          name:member?.profiles?.display_name||'Someone',
+          expires:Date.now()+4000
+        });
       }else typingUsers.delete(payload.user_id);
       renderTypingIndicator();
-    }).subscribe();
+    })
+    .subscribe();
 
   typingExpiryTimer=setInterval(()=>{
     if(active?.id!==chatId)return;
-    for(const[id,item]of typingUsers)if(item.expires<Date.now())typingUsers.delete(id);
+    for(const[id,item]of typingUsers){
+      if(item.expires<Date.now())typingUsers.delete(id);
+    }
     renderTypingIndicator();
   },1000);
 }
 async function selectBoard(){
   active={id:BOARD_ID,kind:'board',name:'Public Board'};
-  el('chatTitle').textContent='Public Board';el('chatSubtitle').textContent='Shared text-only chat for everyone';
-  el('typingIndicator').textContent='';el('manageGroupButton').hidden=true;el('leaveGroupButton').hidden=true;
-  el('pinnedBar').hidden=true;el('messageInput').disabled=false;el('sendButton').disabled=false;
+  el('chatTitle').textContent='Public Board';
+  el('chatSubtitle').textContent='Shared text-only chat for everyone';
+  el('typingIndicator').textContent='';
+  el('manageGroupButton').hidden=true;
+  el('leaveGroupButton').hidden=true;
+  el('pinnedBar').hidden=true;
+  el('messageInput').disabled=false;
+  el('sendButton').disabled=false;
   setComposerMode(true);
-  messagesChannel?.unsubscribe();pinsChannel?.unsubscribe();typingChannel?.unsubscribe();
-  clearInterval(typingExpiryTimer);typingUsers.clear();
+  messagesChannel?.unsubscribe();
+  pinsChannel?.unsubscribe();
+  typingChannel?.unsubscribe();
+  clearInterval(typingExpiryTimer);
+  typingUsers.clear();
   await loadBoard();
 }
 async function loadBoard(){
   if(active?.kind!=='board')return;
   const result=await supabase.from('public_board_posts')
-    .select('id,user_id,body,created_at').order('created_at',{ascending:false}).limit(500);
-  if(result.error){toast(`Could not load the public board: ${result.error.message}`);return}
-  const posts=(result.data||[]).reverse(),ids=[...new Set(posts.map(post=>post.user_id).filter(Boolean))];
+    .select('id,user_id,body,created_at')
+    .order('created_at',{ascending:false}).limit(500);
+  if(result.error){
+    toast(`Could not load the public board: ${result.error.message}`);
+    return;
+  }
+  const posts=(result.data||[]).reverse();
+  const ids=[...new Set(posts.map(post=>post.user_id).filter(Boolean))];
   let peopleById=new Map();
   if(ids.length){
-    const people=await supabase.from('profiles').select('id,display_name,avatar_url').in('id',ids);
+    const people=await supabase.from('profiles')
+      .select('id,display_name,avatar_url').in('id',ids);
     if(people.error){toast(people.error.message);return}
     peopleById=new Map((people.data||[]).map(person=>[person.id,person]));
   }
   if(active?.kind!=='board')return;
-  const box=el('messages');box.replaceChildren();
+  const box=el('messages');
+  box.replaceChildren();
   if(!posts.length){
     const empty=document.createElement('div');empty.className='empty';
     const heading=document.createElement('b');heading.textContent='Public Board';
-    empty.append(heading,document.createTextNode('No posts yet. Start the conversation.'));box.appendChild(empty);
+    empty.append(heading,document.createTextNode('No posts yet. Start the conversation.'));
+    box.appendChild(empty);
   }
   for(const post of posts){
     const person=peopleById.get(post.user_id);
     const article=document.createElement('article');article.className='message';
     const avatar=document.createElement('div');setAvatar(avatar,person,person?.display_name||'M');
     const content=document.createElement('div');content.className='message-content';
-    const meta=document.createElement('div');meta.className='meta';meta.textContent=person?.display_name||'Nbchat member';
-    const time=document.createElement('time');time.textContent=new Date(post.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    const meta=document.createElement('div');meta.className='meta';
+    meta.textContent=person?.display_name||'Nbchat member';
+    const time=document.createElement('time');
+    time.textContent=new Date(post.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     meta.appendChild(time);
     const body=document.createElement('div');body.className='bubble';body.textContent=post.body;
     content.append(meta,body);article.append(avatar,content);box.appendChild(article);
@@ -534,62 +634,93 @@ async function loadBoard(){
 }
 async function announceTyping(isTyping=true){
   if(!active||active.kind==='board'||!typingChannel)return;
-  const now=Date.now();if(isTyping&&now-lastTypingSent<1200)return;
+  const now=Date.now();
+  if(isTyping&&now-lastTypingSent<1200)return;
   if(isTyping)lastTypingSent=now;
-  const result=await typingChannel.send({type:'broadcast',event:'typing',payload:{user_id:session.user.id,typing:isTyping}});
+  const result=await typingChannel.send({
+    type:'broadcast',event:'typing',
+    payload:{user_id:session.user.id,typing:isTyping}
+  });
   if(result==='error')console.warn('Could not send typing status');
 }
 async function loadMessages(){
   if(!active||!session)return;
   if(active.kind==='board'){await loadBoard();return}
   const chatId=active.id;
-  const result=await supabase.from('messages').select('*').eq('chat_id',chatId).order('created_at',{ascending:true});
+  const result=await supabase.from('messages').select('*')
+    .eq('chat_id',chatId).order('created_at',{ascending:true});
   if(result.error){toast(result.error.message);return}
-  const rows=result.data||[],senderIds=[...new Set(rows.map(message=>message.sender_id).filter(Boolean))];
+  const rows=result.data||[];
+  const senderIds=[...new Set(rows.map(message=>message.sender_id).filter(Boolean))];
   let peopleById=new Map();
   if(senderIds.length){
-    const people=await supabase.from('profiles').select('id,display_name,avatar_url').in('id',senderIds);
+    const people=await supabase.from('profiles')
+      .select('id,display_name,avatar_url').in('id',senderIds);
     if(people.error){toast(people.error.message);return}
     peopleById=new Map((people.data||[]).map(person=>[person.id,person]));
   }
-  const pinResult=await supabase.from('message_pins').select('message_id').eq('chat_id',chatId).eq('user_id',session.user.id);
+  const pinResult=await supabase.from('message_pins').select('message_id')
+    .eq('chat_id',chatId).eq('user_id',session.user.id);
   if(pinResult.error){toast(pinResult.error.message);return}
   if(active?.id!==chatId)return;
+
   const pinned=new Set((pinResult.data||[]).map(row=>String(row.message_id)));
-  const messages=rows.map(message=>({...message,profiles:peopleById.get(message.sender_id)||null}));
-  const box=el('messages');box.replaceChildren();
+  const messages=rows.map(message=>({
+    ...message,profiles:peopleById.get(message.sender_id)||null
+  }));
+  const box=el('messages');
+  box.replaceChildren();
   const pinnedMessages=messages.filter(message=>pinned.has(String(message.id)));
   el('pinnedBar').hidden=!pinnedMessages.length;
-  el('pinnedBar').textContent=pinnedMessages.length?'Pinned: '+pinnedMessages.map(message=>message.text).join(' · '):'';
+  el('pinnedBar').textContent=pinnedMessages.length
+    ?'Pinned: '+pinnedMessages.map(message=>message.text).join(' · ')
+    :'';
+
   if(!messages.length){
     const empty=document.createElement('div');empty.className='empty';
     const heading=document.createElement('b');heading.textContent=chatLabel(active);
     empty.append(heading,document.createTextNode('No messages yet. Send the first message.'));
     box.appendChild(empty);
   }
+
   for(const message of messages){
     const article=document.createElement('article');article.className='message';
-    const avatar=document.createElement('div');setAvatar(avatar,message.profiles,message.profiles?.display_name||'M');
+    const avatar=document.createElement('div');
+    setAvatar(avatar,message.profiles,message.profiles?.display_name||'M');
     const content=document.createElement('div');content.className='message-content';
-    const meta=document.createElement('div');meta.className='meta';meta.textContent=message.profiles?.display_name||'Member';
-    const time=document.createElement('time');time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    const meta=document.createElement('div');meta.className='meta';
+    meta.textContent=message.profiles?.display_name||'Member';
+    const time=document.createElement('time');
+    time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     meta.appendChild(time);
-    const body=document.createElement('div');body.className='bubble';body.textContent=message.text||'';
+    const body=document.createElement('div');body.className='bubble';
+    body.textContent=message.text||'';
     content.append(meta,body);
+
     if(message.attachment_path){
-      const signed=await supabase.storage.from('chat-attachments').createSignedUrl(message.attachment_path,3600);
+      const signed=await supabase.storage.from('chat-attachments')
+        .createSignedUrl(message.attachment_path,3600);
       if(signed.error)console.warn('Attachment URL error:',signed.error.message);
       else{
-        const link=document.createElement('a');link.className='attachment';link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener';
+        const link=document.createElement('a');
+        link.className='attachment';link.href=signed.data.signedUrl;
+        link.target='_blank';link.rel='noopener';
         if((message.attachment_type||'').startsWith('image/')){
-          const image=document.createElement('img');image.src=signed.data.signedUrl;image.alt=message.attachment_name||'Image attachment';link.appendChild(image);
+          const image=document.createElement('img');
+          image.src=signed.data.signedUrl;
+          image.alt=message.attachment_name||'Image attachment';
+          link.appendChild(image);
         }else link.textContent='Download '+(message.attachment_name||'file');
         content.appendChild(link);
       }
     }
-    const pin=document.createElement('button');pin.className='mini';pin.textContent=pinned.has(String(message.id))?'Unpin':'Pin';
+
+    const pin=document.createElement('button');pin.className='mini';
+    pin.textContent=pinned.has(String(message.id))?'Unpin':'Pin';
     pin.onclick=()=>togglePin(message,pinned.has(String(message.id)));
-    content.appendChild(pin);article.append(avatar,content);box.appendChild(article);
+    content.appendChild(pin);
+    article.append(avatar,content);
+    box.appendChild(article);
   }
   scrollMessagesToLatest();
 }
@@ -597,25 +728,31 @@ async function togglePin(message,isPinned){
   const result=isPinned
     ?await supabase.from('message_pins').delete().eq('message_id',message.id).eq('user_id',session.user.id)
     :await supabase.from('message_pins').insert({message_id:message.id,chat_id:active.id,user_id:session.user.id});
-  if(result.error)toast(result.error.message);else await loadMessages();
+  if(result.error)toast(result.error.message);
+  else await loadMessages();
 }
 async function send(){
   if(!active)return;
-  const input=el('messageInput'),text=input.value.trim();
+  const input=el('messageInput');
+  const text=input.value.trim();
   if(!text&&!pendingFile)return;
   el('sendButton').disabled=true;
   try{
     if(active.kind==='board'){
       if(!text){toast('The Public Board only accepts text posts.');return}
       if(text.length>2000){toast('Board posts are limited to 2,000 characters.');return}
-      const result=await supabase.from('public_board_posts').insert({user_id:session.user.id,body:text});
+      const result=await supabase.from('public_board_posts')
+        .insert({user_id:session.user.id,body:text});
       if(result.error)throw result.error;
-      input.value='';await loadBoard();
+      input.value='';
+      await loadBoard();
       const sent=await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
       if(sent==='error')console.warn('Board post saved, but live update broadcast failed.');
       return;
     }
-    const file=pendingFile;let path=null;
+
+    const file=pendingFile;
+    let path=null;
     if(file){
       const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'upload';
       path=`${session.user.id}/${active.id}/${crypto.randomUUID()}-${safe}`;
@@ -625,282 +762,568 @@ async function send(){
       if(upload.error)throw upload.error;
     }
     const result=await supabase.from('messages').insert({
-      chat_id:active.id,sender_id:session.user.id,text:text||file.name.slice(0,2000),
-      attachment_path:path,attachment_name:file?.name||null,attachment_type:file?.type||null
+      chat_id:active.id,
+      sender_id:session.user.id,
+      text:text||file.name.slice(0,2000),
+      attachment_path:path,
+      attachment_name:file?.name||null,
+      attachment_type:file?.type||null
     });
     if(result.error)throw result.error;
-    input.value='';pendingFile=null;el('fileName').textContent='';el('fileInput').value='';
-    clearTimeout(typingTimer);await announceTyping(false);await loadMessages();
-  }catch(error){toast(`Could not send: ${error.message}`)}
-  finally{el('sendButton').disabled=false}
+    input.value='';
+    pendingFile=null;
+    el('fileName').textContent='';
+    el('fileInput').value='';
+    clearTimeout(typingTimer);
+    await announceTyping(false);
+    await loadMessages();
+  }catch(error){
+    toast(`Could not send: ${error.message}`);
+  }finally{
+    el('sendButton').disabled=false;
+  }
 }
 
 el('sendButton').onclick=send;
 el('messageInput').addEventListener('keydown',event=>{
-  if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}
+  if(event.key==='Enter'&&!event.shiftKey){
+    event.preventDefault();
+    send();
+  }
 });
 el('messageInput').addEventListener('input',()=>{
   if(active?.kind==='board')return;
-  announceTyping(true);clearTimeout(typingTimer);typingTimer=setTimeout(()=>announceTyping(false),2500);
+  announceTyping(true);
+  clearTimeout(typingTimer);
+  typingTimer=setTimeout(()=>announceTyping(false),2500);
 });
 el('emojiToggle').onclick=()=>el('emojiPanel').classList.toggle('open');
 emojis.forEach(emoji=>{
-  const button=document.createElement('button');button.type='button';button.textContent=emoji;
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=emoji;
   button.onclick=()=>{
     const input=el('messageInput');
-    input.setRangeText(emoji,input.selectionStart,input.selectionEnd,'end');input.focus();
+    input.setRangeText(emoji,input.selectionStart,input.selectionEnd,'end');
+    input.focus();
   };
   el('emojiPanel').appendChild(button);
 });
 el('attachButton').onclick=()=>el('fileInput').click();
 el('fileInput').onchange=()=>{
-  const file=el('fileInput').files[0];if(!file)return;
-  if(file.size>20*1024*1024){toast('Maximum attachment size is 20 MB');el('fileInput').value='';return}
-  pendingFile=file;el('fileName').textContent=file.name;
+  const file=el('fileInput').files[0];
+  if(!file)return;
+  if(file.size>20*1024*1024){
+    toast('Maximum attachment size is 20 MB');
+    el('fileInput').value='';
+    return;
+  }
+  pendingFile=file;
+  el('fileName').textContent=file.name;
 };
 el('boardButton').onclick=selectBoard;
 
+/* Sign-in and account creation handlers */
+el('signIn').type='button';
 el('signIn').onclick=async()=>{
-  showError('authError','');el('signIn').disabled=true;
-  const result=await supabase.auth.signInWithPassword({email:el('email').value.trim(),password:el('password').value});
-  el('signIn').disabled=false;if(result.error)showError('authError',result.error.message);
+  showError('authError','');
+  const email=el('email').value.trim();
+  const password=el('password').value;
+  if(!email||!password){
+    showError('authError','Enter your email address and password.');
+    return;
+  }
+  el('signIn').disabled=true;
+  try{
+    const result=await supabase.auth.signInWithPassword({email,password});
+    if(result.error){
+      showError('authError',result.error.message);
+      return;
+    }
+    session=result.data.session;
+    if(session)await enterApp();
+  }catch(error){
+    showError('authError',error.message||'Sign-in failed. Please try again.');
+  }finally{
+    el('signIn').disabled=false;
+  }
 };
+
+el('signUp').type='button';
 el('signUp').onclick=async()=>{
   showError('authError','');
-  const email=el('email').value.trim(),password=el('password').value;
-  if(!email||password.length<6){showError('authError','Enter a valid email and password of at least 6 characters.');return}
+  const email=el('email').value.trim();
+  const password=el('password').value;
+  if(!email||password.length<6){
+    showError('authError','Enter a valid email and password of at least 6 characters.');
+    return;
+  }
   el('signUp').disabled=true;
-  const result=await supabase.auth.signUp({email,password,options:{emailRedirectTo:`${location.origin}${location.pathname}`}});
-  el('signUp').disabled=false;
-  if(result.error){showError('authError',result.error.message);return}
-  if(!result.data.session)showError('authError','Account created. Check your email to confirm it.');
+  try{
+    const result=await supabase.auth.signUp({
+      email,
+      password,
+      options:{emailRedirectTo:`${location.origin}${location.pathname}`}
+    });
+    if(result.error){
+      showError('authError',result.error.message);
+      return;
+    }
+    if(!result.data.session){
+      showError('authError','Account created. Check your email to confirm it.');
+      return;
+    }
+    session=result.data.session;
+    await enterApp();
+  }catch(error){
+    showError('authError',error.message||'Account creation failed. Please try again.');
+  }finally{
+    el('signUp').disabled=false;
+  }
 };
-el('signOut').onclick=async()=>{await supabase.auth.signOut();location.reload()};
 
+el('signOut').onclick=async()=>{
+  await supabase.auth.signOut();
+  location.reload();
+};
 el('addContact').onclick=()=>{
-  el('contactId').value='';showError('contactError','');openModal('contactModal');
+  el('contactId').value='';
+  showError('contactError','');
+  openModal('contactModal');
 };
 el('saveContact').onclick=async()=>{
-  const id=el('contactId').value.trim();showError('contactError','');
-  if(!id||id===session.user.id){showError('contactError',"Enter another user's UUID.");return}
+  const id=el('contactId').value.trim();
+  showError('contactError','');
+  if(!id||id===session.user.id){
+    showError('contactError',"Enter another user's UUID.");
+    return;
+  }
   const person=await supabase.from('profiles').select('id').eq('id',id).maybeSingle();
-  if(person.error||!person.data){showError('contactError','No Nbchat account found for that ID.');return}
+  if(person.error||!person.data){
+    showError('contactError','No Nbchat account found for that ID.');
+    return;
+  }
   const result=await supabase.from('contacts').insert({owner_id:session.user.id,contact_id:id});
-  if(result.error){showError('contactError',result.error.message);return}
-  closeModal('contactModal');await loadContacts();toast('Contact added');
+  if(result.error){
+    showError('contactError',result.error.message);
+    return;
+  }
+  closeModal('contactModal');
+  await loadContacts();
+  toast('Contact added');
 };
 
 el('newGroup').onclick=async()=>{
-  showError('groupError','');el('groupName').value='';await loadContacts();
-  const picker=el('contactPicker');picker.replaceChildren();
+  showError('groupError','');
+  el('groupName').value='';
+  await loadContacts();
+  const picker=el('contactPicker');
+  picker.replaceChildren();
   if(!contacts.length){
-    const message=document.createElement('p');message.textContent='No contacts yet. Add contacts first, then create a group.';
+    const message=document.createElement('p');
+    message.textContent='No contacts yet. Add contacts first, then create a group.';
     picker.appendChild(message);
-  }else contacts.forEach(person=>{
-    const label=document.createElement('label');label.className='pick-row';
-    const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=person.id;
-    label.append(checkbox,document.createTextNode(person.nickname||person.display_name));picker.appendChild(label);
-  });
+  }else{
+    contacts.forEach(person=>{
+      const label=document.createElement('label');
+      label.className='pick-row';
+      const checkbox=document.createElement('input');
+      checkbox.type='checkbox';
+      checkbox.value=person.id;
+      label.append(checkbox,document.createTextNode(person.nickname||person.display_name));
+      picker.appendChild(label);
+    });
+  }
   openModal('groupModal');
 };
 el('createGroup').onclick=async()=>{
   showError('groupError','');
   const name=el('groupName').value.trim();
   const selected=[...el('contactPicker').querySelectorAll('input:checked')].map(input=>input.value);
-  if(!name){showError('groupError','Enter a group name.');return}
-  if(!selected.length){showError('groupError','Select at least one contact.');return}
+  if(!name){
+    showError('groupError','Enter a group name.');
+    return;
+  }
+  if(!selected.length){
+    showError('groupError','Select at least one contact.');
+    return;
+  }
   const members=[...new Set([session.user.id,...selected])];
   const created=await supabase.from('chats').insert({
-    kind:'group',name:name.slice(0,50),member_ids:members,created_by:session.user.id
+    kind:'group',
+    name:name.slice(0,50),
+    member_ids:members,
+    created_by:session.user.id
   }).select().single();
-  if(created.error){showError('groupError',created.error.message);return}
-  const inserted=await supabase.from('chat_members').insert(members.map(user_id=>({chat_id:created.data.id,user_id})));
-  if(inserted.error){showError('groupError',`Group created but member setup failed: ${inserted.error.message}`);return}
-  closeModal('groupModal');await loadChats();
+  if(created.error){
+    showError('groupError',created.error.message);
+    return;
+  }
+  const inserted=await supabase.from('chat_members').insert(
+    members.map(user_id=>({chat_id:created.data.id,user_id}))
+  );
+  if(inserted.error){
+    showError('groupError',`Group created but member setup failed: ${inserted.error.message}`);
+    return;
+  }
+  closeModal('groupModal');
+  await loadChats();
   await selectChat(chats.find(chat=>chat.id===created.data.id)||created.data);
 };
 
 async function manageActiveGroup(){
-  if(!active||active.kind!=='group'||active.created_by!==session.user.id){toast('Only the group leader can manage this group.');return}
-  const action=prompt('Group management:\n1. Add a contact\n2. Remove a member\n3. Transfer leadership\n\nEnter 1, 2, or 3:');
+  if(!active||active.kind!=='group'||active.created_by!==session.user.id){
+    toast('Only the group leader can manage this group.');
+    return;
+  }
+  const action=prompt(
+    'Group management:\n1. Add a contact\n2. Remove a member\n3. Transfer leadership\n\nEnter 1, 2, or 3:'
+  );
   if(action===null)return;
+
   if(action==='1'){
     await loadContacts();
     const available=contacts.filter(person=>!(active.member_ids||[]).includes(person.id));
-    if(!available.length){toast('No contacts are available to add.');return}
-    const options=available.map((person,index)=>`${index+1}. ${person.nickname||person.display_name}`).join('\n');
-    const answer=prompt(`Choose a contact number:\n\n${options}`);if(answer===null)return;
-    const person=available[Number(answer.trim())-1];if(!person){toast('Choose a valid contact number.');return}
-    const result=await supabase.rpc('nbchat_add_group_member',{target_chat_id:active.id,target_user_id:person.id});
-    if(result.error){toast(result.error.message);return}
+    if(!available.length){
+      toast('No contacts are available to add.');
+      return;
+    }
+    const options=available.map((person,index)=>
+      `${index+1}. ${person.nickname||person.display_name}`
+    ).join('\n');
+    const answer=prompt(`Choose a contact number:\n\n${options}`);
+    if(answer===null)return;
+    const person=available[Number(answer.trim())-1];
+    if(!person){
+      toast('Choose a valid contact number.');
+      return;
+    }
+    const result=await supabase.rpc('nbchat_add_group_member',{
+      target_chat_id:active.id,
+      target_user_id:person.id
+    });
+    if(result.error){
+      toast(result.error.message);
+      return;
+    }
     toast(`${person.display_name} added to the group.`);
   }else if(action==='2'){
     const members=(active.chat_members||[]).filter(member=>member.user_id!==active.created_by);
-    if(!members.length){toast('There are no members to remove.');return}
-    const options=members.map((member,index)=>`${index+1}. ${member.profiles?.display_name||member.user_id}`).join('\n');
-    const answer=prompt(`Choose a member number to remove:\n\n${options}`);if(answer===null)return;
-    const member=members[Number(answer.trim())-1];if(!member){toast('Choose a valid member number.');return}
-    const result=await supabase.rpc('nbchat_remove_group_member',{target_chat_id:active.id,target_user_id:member.user_id});
-    if(result.error){toast(result.error.message);return}
+    if(!members.length){
+      toast('There are no members to remove.');
+      return;
+    }
+    const options=members.map((member,index)=>
+      `${index+1}. ${member.profiles?.display_name||member.user_id}`
+    ).join('\n');
+    const answer=prompt(`Choose a member number to remove:\n\n${options}`);
+    if(answer===null)return;
+    const member=members[Number(answer.trim())-1];
+    if(!member){
+      toast('Choose a valid member number.');
+      return;
+    }
+    const result=await supabase.rpc('nbchat_remove_group_member',{
+      target_chat_id:active.id,
+      target_user_id:member.user_id
+    });
+    if(result.error){
+      toast(result.error.message);
+      return;
+    }
     toast('Member removed.');
   }else if(action==='3'){
     const candidates=(active.chat_members||[]).filter(member=>member.user_id!==session.user.id);
-    if(!candidates.length){toast('There are no other members to become leader.');return}
-    const options=candidates.map((member,index)=>`${index+1}. ${member.profiles?.display_name||member.user_id}`).join('\n');
-    const answer=prompt(`Choose the new leader:\n\n${options}`);if(answer===null)return;
-    const member=candidates[Number(answer.trim())-1];if(!member){toast('Choose a valid member number.');return}
-    const result=await supabase.rpc('nbchat_transfer_group_leadership',{target_chat_id:active.id,target_user_id:member.user_id});
-    if(result.error){toast(result.error.message);return}
+    if(!candidates.length){
+      toast('There are no other members to become leader.');
+      return;
+    }
+    const options=candidates.map((member,index)=>
+      `${index+1}. ${member.profiles?.display_name||member.user_id}`
+    ).join('\n');
+    const answer=prompt(`Choose the new leader:\n\n${options}`);
+    if(answer===null)return;
+    const member=candidates[Number(answer.trim())-1];
+    if(!member){
+      toast('Choose a valid member number.');
+      return;
+    }
+    const result=await supabase.rpc('nbchat_transfer_group_leadership',{
+      target_chat_id:active.id,
+      target_user_id:member.user_id
+    });
+    if(result.error){
+      toast(result.error.message);
+      return;
+    }
     toast('Leadership transferred.');
-  }else{toast('Choose 1, 2, or 3.');return}
-  const chatId=active.id;await loadChats();
-  const refreshed=chats.find(chat=>chat.id===chatId);if(refreshed)await selectChat(refreshed);
+  }else{
+    toast('Choose 1, 2, or 3.');
+    return;
+  }
+
+  const chatId=active.id;
+  await loadChats();
+  const refreshed=chats.find(chat=>chat.id===chatId);
+  if(refreshed)await selectChat(refreshed);
 }
 el('manageGroupButton').onclick=manageActiveGroup;
+
 el('leaveGroupButton').onclick=async()=>{
   if(!active||active.kind!=='group')return;
   if(!confirm('Leave this group? If you are the leader, leadership will transfer to another member.'))return;
   const result=await supabase.rpc('nbchat_leave_group',{target_chat_id:active.id});
-  if(result.error){toast(`Could not leave group: ${result.error.message}`);return}
-  resetToWelcome();await loadChats();toast('You left the group.');
+  if(result.error){
+    toast(`Could not leave group: ${result.error.message}`);
+    return;
+  }
+  resetToWelcome();
+  await loadChats();
+  toast('You left the group.');
 };
 
 el('profileSettings').onclick=()=>{
-  el('profileName').value=profile?.display_name||'';el('avatarInput').value='';
-  showError('profileError','');openModal('profileModal');
+  el('profileName').value=profile?.display_name||'';
+  el('avatarInput').value='';
+  showError('profileError','');
+  openModal('profileModal');
 };
 el('saveProfile').onclick=async()=>{
   showError('profileError','');
   const name=el('profileName').value.trim();
-  if(!name||name.length>40){showError('profileError','Username must be 1–40 characters.');return}
-  const file=el('avatarInput').files[0];let avatarUrl=profile.avatar_url||null;
+  if(!name||name.length>40){
+    showError('profileError','Username must be 1–40 characters.');
+    return;
+  }
+  const file=el('avatarInput').files[0];
+  let avatarUrl=profile.avatar_url||null;
   if(file){
-    if(!file.type.startsWith('image/')||file.size>5*1024*1024){showError('profileError','Choose an image no larger than 5 MB.');return}
+    if(!file.type.startsWith('image/')||file.size>5*1024*1024){
+      showError('profileError','Choose an image no larger than 5 MB.');
+      return;
+    }
     const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
     const path=`${session.user.id}/profile/${crypto.randomUUID()}.${ext}`;
-    const upload=await supabase.storage.from('nbchat-avatars').upload(path,file,{contentType:file.type,upsert:false});
-    if(upload.error){showError('profileError',upload.error.message);return}
+    const upload=await supabase.storage.from('nbchat-avatars').upload(path,file,{
+      contentType:file.type,upsert:false
+    });
+    if(upload.error){
+      showError('profileError',upload.error.message);
+      return;
+    }
     avatarUrl=supabase.storage.from('nbchat-avatars').getPublicUrl(path).data.publicUrl;
   }
-  const result=await supabase.from('profiles').update({display_name:name,avatar_url:avatarUrl}).eq('id',session.user.id).select().single();
-  if(result.error){showError('profileError',result.error.message);return}
-  profile=result.data;el('myName').textContent=profile.display_name;
-  setAvatar(el('myAvatar'),profile,profile.display_name);closeModal('profileModal');
-  await loadContacts();await loadChats();toast('Profile saved');
+  const result=await supabase.from('profiles').update({
+    display_name:name,avatar_url:avatarUrl
+  }).eq('id',session.user.id).select().single();
+  if(result.error){
+    showError('profileError',result.error.message);
+    return;
+  }
+  profile=result.data;
+  el('myName').textContent=profile.display_name;
+  setAvatar(el('myAvatar'),profile,profile.display_name);
+  closeModal('profileModal');
+  await loadContacts();
+  await loadChats();
+  toast('Profile saved');
 };
 el('copyId').onclick=async()=>{
-  try{await navigator.clipboard.writeText(session.user.id);toast('Your Nbchat ID was copied')}
-  catch{prompt('Copy your Nbchat ID:',session.user.id)}
+  try{
+    await navigator.clipboard.writeText(session.user.id);
+    toast('Your Nbchat ID was copied');
+  }catch{
+    prompt('Copy your Nbchat ID:',session.user.id);
+  }
 };
-document.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>closeModal(button.dataset.close));
+document.querySelectorAll('[data-close]').forEach(button=>{
+  button.onclick=()=>closeModal(button.dataset.close);
+});
 
 function setAnnouncementEditMode(item=null){
   editingAnnouncementId=item?.id||null;
   el('announcementFormHeading').textContent=item?'Edit announcement':'Publish an announcement';
-  el('announcementTitle').value=item?.title||'';el('announcementBody').value=item?.body||'';
+  el('announcementTitle').value=item?.title||'';
+  el('announcementBody').value=item?.body||'';
   el('announcementPublished').checked=item?!!item.published:true;
   el('cancelAnnouncementEdit').hidden=!item;
   el('saveAnnouncement').textContent=item?'Save changes':'Save announcement';
 }
 async function loadAnnouncements(){
-  const list=el('announcementList');list.replaceChildren();el('announcementStatus').textContent='Loading…';
-  let query=supabase.from('nbchat_announcements').select('id,title,body,published,created_at').order('created_at',{ascending:false}).limit(100);
+  const list=el('announcementList');
+  list.replaceChildren();
+  el('announcementStatus').textContent='Loading…';
+  let query=supabase.from('nbchat_announcements')
+    .select('id,title,body,published,created_at')
+    .order('created_at',{ascending:false}).limit(100);
   if(!canManageAnnouncements)query=query.eq('published',true);
   const result=await query;
-  if(result.error){el('announcementStatus').textContent=`Could not load announcements: ${result.error.message}`;return}
+  if(result.error){
+    el('announcementStatus').textContent=`Could not load announcements: ${result.error.message}`;
+    return;
+  }
   el('announcementStatus').textContent=result.data?.length?'':'No announcements have been published yet.';
   for(const item of result.data||[]){
-    const card=document.createElement('article');card.className='announcement-item';
-    const title=document.createElement('h3');title.textContent=item.title;
-    const body=document.createElement('p');body.textContent=item.body;
-    const date=document.createElement('small');date.textContent=`${new Date(item.created_at).toLocaleString()}${item.published?'':' · Draft'}`;
+    const card=document.createElement('article');
+    card.className='announcement-item';
+    const title=document.createElement('h3');
+    title.textContent=item.title;
+    const body=document.createElement('p');
+    body.textContent=item.body;
+    const date=document.createElement('small');
+    date.textContent=`${new Date(item.created_at).toLocaleString()}${item.published?'':' · Draft'}`;
     card.append(title,body,date);
+
     if(canManageAnnouncements){
-      const actions=document.createElement('div');actions.className='announcement-actions';
-      const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';
-      edit.onclick=()=>{setAnnouncementEditMode(item);el('announcementTitle').focus()};
-      const publish=document.createElement('button');publish.type='button';publish.textContent=item.published?'Unpublish':'Publish';
-      publish.onclick=async()=>{
-        const result=await supabase.from('nbchat_announcements').update({published:!item.published,updated_at:new Date().toISOString()}).eq('id',item.id);
-        if(result.error)el('announcementStatus').textContent=result.error.message;else await loadAnnouncements();
+      const actions=document.createElement('div');
+      actions.className='announcement-actions';
+      const edit=document.createElement('button');
+      edit.type='button';
+      edit.textContent='Edit';
+      edit.onclick=()=>{
+        setAnnouncementEditMode(item);
+        el('announcementTitle').focus();
       };
-      const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';
+      const publish=document.createElement('button');
+      publish.type='button';
+      publish.textContent=item.published?'Unpublish':'Publish';
+      publish.onclick=async()=>{
+        const result=await supabase.from('nbchat_announcements')
+          .update({published:!item.published,updated_at:new Date().toISOString()})
+          .eq('id',item.id);
+        if(result.error)el('announcementStatus').textContent=result.error.message;
+        else await loadAnnouncements();
+      };
+      const remove=document.createElement('button');
+      remove.type='button';
+      remove.textContent='Delete';
       remove.onclick=async()=>{
         if(!confirm('Delete this announcement?'))return;
         const result=await supabase.from('nbchat_announcements').delete().eq('id',item.id);
-        if(result.error)el('announcementStatus').textContent=result.error.message;else await loadAnnouncements();
+        if(result.error)el('announcementStatus').textContent=result.error.message;
+        else await loadAnnouncements();
       };
-      actions.append(edit,publish,remove);card.appendChild(actions);
+      actions.append(edit,publish,remove);
+      card.appendChild(actions);
     }
     list.appendChild(card);
   }
 }
 el('announcementsToggle').onclick=async()=>{
-  openModal('announcementsModal');el('announcementAdmin').hidden=true;
-  canManageAnnouncements=false;setAnnouncementEditMode();
-  const permission=await supabase.rpc('has_nbchat_permission',{required_permission:'manage_announcements'});
-  if(permission.error){el('announcementStatus').textContent=permission.error.message;return}
-  canManageAnnouncements=!!permission.data;el('announcementAdmin').hidden=!canManageAnnouncements;
+  openModal('announcementsModal');
+  el('announcementAdmin').hidden=true;
+  canManageAnnouncements=false;
+  setAnnouncementEditMode();
+  const permission=await supabase.rpc('has_nbchat_permission',{
+    required_permission:'manage_announcements'
+  });
+  if(permission.error){
+    el('announcementStatus').textContent=permission.error.message;
+    return;
+  }
+  canManageAnnouncements=!!permission.data;
+  el('announcementAdmin').hidden=!canManageAnnouncements;
   await loadAnnouncements();
 };
 el('announcementForm').onsubmit=async event=>{
   event.preventDefault();
-  if(!canManageAnnouncements){el('announcementStatus').textContent='You are not authorized to manage announcements.';return}
-  const title=el('announcementTitle').value.trim(),body=el('announcementBody').value.trim();
+  if(!canManageAnnouncements){
+    el('announcementStatus').textContent='You are not authorized to manage announcements.';
+    return;
+  }
+  const title=el('announcementTitle').value.trim();
+  const body=el('announcementBody').value.trim();
   if(!title||!body)return;
-  const payload={title,body,published:el('announcementPublished').checked,updated_at:new Date().toISOString()};
+  const payload={
+    title,body,
+    published:el('announcementPublished').checked,
+    updated_at:new Date().toISOString()
+  };
   const result=editingAnnouncementId
     ?await supabase.from('nbchat_announcements').update(payload).eq('id',editingAnnouncementId)
     :await supabase.from('nbchat_announcements').insert({...payload,created_by:session.user.id});
-  if(result.error){el('announcementStatus').textContent=result.error.message;return}
-  setAnnouncementEditMode();el('announcementStatus').textContent='Announcement saved.';
+  if(result.error){
+    el('announcementStatus').textContent=result.error.message;
+    return;
+  }
+  setAnnouncementEditMode();
+  el('announcementStatus').textContent='Announcement saved.';
   await loadAnnouncements();
 };
 el('cancelAnnouncementEdit').onclick=()=>setAnnouncementEditMode();
 
 el('adminPanelToggle').onclick=()=>{
-  if(!canOpenAdminPanel){toast('Admin access required');return}
-  el('adminPanelFrame').src='admin-panel.html?embedded=1';openModal('adminPanelModal');
+  if(!canOpenAdminPanel){
+    toast('Admin access required');
+    return;
+  }
+  el('adminPanelFrame').src='admin-panel.html?embedded=1';
+  openModal('adminPanelModal');
 };
-el('adminPanelModal').addEventListener('close',()=>el('adminPanelFrame').src='about:blank');
+el('adminPanelModal').addEventListener('close',()=>{
+  el('adminPanelFrame').src='about:blank';
+});
 
 function settingsInit(){
-  let prefs={};try{prefs=JSON.parse(localStorage.getItem('nbchat-display-settings')||'{}')}catch{}
+  let prefs={};
+  try{prefs=JSON.parse(localStorage.getItem('nbchat-display-settings')||'{}')}catch{}
   el('themeSetting').value=['light','dark','system'].includes(prefs.theme)?prefs.theme:'system';
   el('textSetting').value=prefs.text==='large'?'large':'normal';
-  el('contrastSetting').checked=!!prefs.contrast;el('motionSetting').checked=!!prefs.reducedMotion;
+  el('contrastSetting').checked=!!prefs.contrast;
+  el('motionSetting').checked=!!prefs.reducedMotion;
   applyDisplaySettings();
 }
 async function enterApp(){
-  if(entering)return;entering=true;
+  if(entering)return;
+  entering=true;
   try{
-    await loadProfile();el('authModal').classList.remove('open');el('app').hidden=false;
-    settingsInit();await checkAdminPanelAccess();listen();
-  }finally{entering=false}
+    await loadProfile();
+    el('authModal').classList.remove('open');
+    el('app').hidden=false;
+    settingsInit();
+    await checkAdminPanelAccess();
+    listen();
+  }finally{
+    entering=false;
+  }
 }
 settingsInit();
-['themeSetting','textSetting','contrastSetting','motionSetting'].forEach(id=>id.addEventListener('change',applyDisplaySettings));
+['themeSetting','textSetting','contrastSetting','motionSetting'].forEach(id=>{
+  el(id).addEventListener('change',applyDisplaySettings);
+});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{
   if(el('themeSetting').value==='system')applyDisplaySettings();
 });
 let settingsOpener=null;
 el('settingsToggle').onclick=()=>{
-  settingsOpener=document.activeElement;openModal('settingsModal');el('themeSetting').focus();
+  settingsOpener=document.activeElement;
+  openModal('settingsModal');
+  el('themeSetting').focus();
 };
 document.querySelector('[data-close="settingsModal"]').onclick=()=>{
-  closeModal('settingsModal');settingsOpener?.focus();
+  closeModal('settingsModal');
+  settingsOpener?.focus();
 };
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'){
-    document.querySelectorAll('.modal.open').forEach(modal=>{if(modal.id!=='authModal')closeModal(modal.id)});
+    document.querySelectorAll('.modal.open').forEach(modal=>{
+      if(modal.id!=='authModal')closeModal(modal.id);
+    });
     settingsOpener?.focus();
   }
 });
+
 supabase.auth.onAuthStateChange((event,nextSession)=>{
   if(!nextSession){
-    session=null;canOpenAdminPanel=false;el('adminPanelToggle').hidden=true;
-    messagesChannel?.unsubscribe();pinsChannel?.unsubscribe();typingChannel?.unsubscribe();
-    boardChannel?.unsubscribe();clearInterval(typingExpiryTimer);clearTimeout(typingTimer);
+    session=null;
+    canOpenAdminPanel=false;
+    el('adminPanelToggle').hidden=true;
+    messagesChannel?.unsubscribe();
+    pinsChannel?.unsubscribe();
+    typingChannel?.unsubscribe();
+    boardChannel?.unsubscribe();
+    clearInterval(typingExpiryTimer);
+    clearTimeout(typingTimer);
     return;
   }
   session=nextSession;
