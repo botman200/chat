@@ -8,7 +8,8 @@
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;overflow:hidden}
 body{height:100dvh;background:#e7eef7;color:#111;font:13px Verdana,Arial,sans-serif}
-button,input,textarea{font:inherit}button{cursor:pointer}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
 .app{width:100%;height:100dvh;min-height:0;overflow:hidden;display:grid;grid-template-columns:230px minmax(0,1fr)}
 .sidebar{position:relative;min-height:0;overflow:auto;background:#dbe7f5;border-right:1px solid #7f9db9;padding:8px 8px 64px}
 .brand{font-size:22px;font-weight:bold;color:#036;border-bottom:2px solid #31557a;padding:4px 2px 8px;margin-bottom:8px}
@@ -25,7 +26,11 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .profile-text{min-width:0;flex:1}
 .profile-text b,.profile-text small{display:block;overflow:hidden;text-overflow:ellipsis}
 .profile-text small{font-size:10px;color:#555}
-.chat{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.chat{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+.chat>.header{grid-column:1;grid-row:1}
+.chat>#pinnedBar{grid-column:1;grid-row:2}
+.chat>#messages{grid-column:1;grid-row:3}
+.chat>.composer{grid-column:1;grid-row:4}
 .header{background:#f7f9fc;border-bottom:1px solid #91a8c1;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .header h1{font-size:17px;margin:0 0 3px}
 .header p{margin:0;color:#555}
@@ -43,7 +48,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}
 .attachment{display:block;max-width:min(420px,100%);max-height:360px;margin-top:7px}
 .attachment img{max-width:100%;max-height:360px;border:1px solid #91a8c1}
 .pinbar{background:#fff6c7;border:1px solid #c8ae47;padding:6px 10px}
-.composer{position:relative;z-index:1;min-width:0;flex:none;border-top:1px solid #91a8c1;background:#e7eef7;padding:8px}
+.composer{position:relative;z-index:1;min-width:0;min-height:0;overflow:visible;flex:none;border-top:1px solid #91a8c1;background:#e7eef7;padding:8px}
 .input-wrap{display:flex;align-items:flex-end;gap:5px}
 .input-wrap textarea{width:100%;min-height:35px;max-height:120px;resize:vertical;border:1px solid #7f9db9;padding:7px;background:#fff}
 .send{height:35px}
@@ -332,7 +337,8 @@ async function loadProfile(){
   el('myId').textContent=session.user.id.slice(0,12)+'…';
 }
 async function checkAdminPanelAccess(){
-  canOpenAdminPanel=false;el('adminPanelToggle').hidden=true;
+  canOpenAdminPanel=false;
+  el('adminPanelToggle').hidden=true;
   const result=await supabase.rpc('has_nbchat_permission',{required_permission:'manage_announcements'});
   if(result.error){console.warn('Admin permission check failed:',result.error.message);return}
   canOpenAdminPanel=!!result.data;
@@ -364,7 +370,8 @@ async function loadChats(){
   if(memberships.error){toast(memberships.error.message);return}
   const ids=(memberships.data||[]).map(row=>row.chat_id);
   if(!ids.length){
-    chats=[];renderChats();
+    chats=[];
+    renderChats();
     if(active?.kind==='group'&&!(active.member_ids||[]).includes(session.user.id))resetToWelcome();
     return;
   }
@@ -428,7 +435,8 @@ async function loadContacts(){
   contacts=rows.map(row=>({
     ...(byId.get(row.contact_id)||{}),id:row.contact_id,nickname:row.nickname
   })).filter(person=>person.display_name);
-  renderContacts();renderChats();
+  renderContacts();
+  renderChats();
 }
 function renderContacts(){
   const list=el('contactList');list.replaceChildren();
@@ -450,7 +458,8 @@ function renderContacts(){
       if(result.error)toast(result.error.message);
       else await loadContacts();
     };
-    row.append(avatar,openButton,nick);list.appendChild(row);
+    row.append(avatar,openButton,nick);
+    list.appendChild(row);
   });
 }
 async function openDirect(person){
@@ -628,7 +637,9 @@ async function loadBoard(){
     time.textContent=new Date(post.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     meta.appendChild(time);
     const body=document.createElement('div');body.className='bubble';body.textContent=post.body;
-    content.append(meta,body);article.append(avatar,content);box.appendChild(article);
+    content.append(meta,body);
+    article.append(avatar,content);
+    box.appendChild(article);
   }
   scrollMessagesToLatest();
 }
@@ -650,6 +661,7 @@ async function loadMessages(){
   const result=await supabase.from('messages').select('*')
     .eq('chat_id',chatId).order('created_at',{ascending:true});
   if(result.error){toast(result.error.message);return}
+
   const rows=result.data||[];
   const senderIds=[...new Set(rows.map(message=>message.sender_id).filter(Boolean))];
   let peopleById=new Map();
@@ -659,6 +671,7 @@ async function loadMessages(){
     if(people.error){toast(people.error.message);return}
     peopleById=new Map((people.data||[]).map(person=>[person.id,person]));
   }
+
   const pinResult=await supabase.from('message_pins').select('message_id')
     .eq('chat_id',chatId).eq('user_id',session.user.id);
   if(pinResult.error){toast(pinResult.error.message);return}
@@ -703,19 +716,24 @@ async function loadMessages(){
       if(signed.error)console.warn('Attachment URL error:',signed.error.message);
       else{
         const link=document.createElement('a');
-        link.className='attachment';link.href=signed.data.signedUrl;
-        link.target='_blank';link.rel='noopener';
+        link.className='attachment';
+        link.href=signed.data.signedUrl;
+        link.target='_blank';
+        link.rel='noopener';
         if((message.attachment_type||'').startsWith('image/')){
           const image=document.createElement('img');
           image.src=signed.data.signedUrl;
           image.alt=message.attachment_name||'Image attachment';
           link.appendChild(image);
-        }else link.textContent='Download '+(message.attachment_name||'file');
+        }else{
+          link.textContent='Download '+(message.attachment_name||'file');
+        }
         content.appendChild(link);
       }
     }
 
-    const pin=document.createElement('button');pin.className='mini';
+    const pin=document.createElement('button');
+    pin.className='mini';
     pin.textContent=pinned.has(String(message.id))?'Unpin':'Pin';
     pin.onclick=()=>togglePin(message,pinned.has(String(message.id)));
     content.appendChild(pin);
@@ -737,6 +755,7 @@ async function send(){
   const text=input.value.trim();
   if(!text&&!pendingFile)return;
   el('sendButton').disabled=true;
+
   try{
     if(active.kind==='board'){
       if(!text){toast('The Public Board only accepts text posts.');return}
@@ -757,10 +776,12 @@ async function send(){
       const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'upload';
       path=`${session.user.id}/${active.id}/${crypto.randomUUID()}-${safe}`;
       const upload=await supabase.storage.from('chat-attachments').upload(path,file,{
-        contentType:file.type||'application/octet-stream',upsert:false
+        contentType:file.type||'application/octet-stream',
+        upsert:false
       });
       if(upload.error)throw upload.error;
     }
+
     const result=await supabase.from('messages').insert({
       chat_id:active.id,
       sender_id:session.user.id,
@@ -770,6 +791,7 @@ async function send(){
       attachment_type:file?.type||null
     });
     if(result.error)throw result.error;
+
     input.value='';
     pendingFile=null;
     el('fileName').textContent='';
@@ -823,8 +845,6 @@ el('fileInput').onchange=()=>{
 };
 el('boardButton').onclick=selectBoard;
 
-/* Sign-in and account creation handlers */
-el('signIn').type='button';
 el('signIn').onclick=async()=>{
   showError('authError','');
   const email=el('email').value.trim();
@@ -848,8 +868,6 @@ el('signIn').onclick=async()=>{
     el('signIn').disabled=false;
   }
 };
-
-el('signUp').type='button';
 el('signUp').onclick=async()=>{
   showError('authError','');
   const email=el('email').value.trim();
@@ -881,11 +899,11 @@ el('signUp').onclick=async()=>{
     el('signUp').disabled=false;
   }
 };
-
 el('signOut').onclick=async()=>{
   await supabase.auth.signOut();
   location.reload();
 };
+
 el('addContact').onclick=()=>{
   el('contactId').value='';
   showError('contactError','');
@@ -903,7 +921,9 @@ el('saveContact').onclick=async()=>{
     showError('contactError','No Nbchat account found for that ID.');
     return;
   }
-  const result=await supabase.from('contacts').insert({owner_id:session.user.id,contact_id:id});
+  const result=await supabase.from('contacts').insert({
+    owner_id:session.user.id,contact_id:id
+  });
   if(result.error){
     showError('contactError',result.error.message);
     return;
