@@ -1,6 +1,6 @@
 # Nbchat
 
-A Chromebook-friendly chat website by Jaxon with Supabase email sign-in, direct and group chats, file sharing, profile settings, nicknames, pinned messages, and emoji.
+A lightweight live chat website with Supabase email sign-in, direct and group chats, file sharing, profile settings, nicknames, pinned messages, and emoji.
 
 ## Configure Supabase
 
@@ -25,7 +25,3 @@ For the admin database policies, run these scripts in this order from Supabase *
 ## Using Nbchat
 
 Create an account with email and password. Copy your UUID using **ID** in the sidebar and share it with a person you trust. Add their UUID as a contact and click their name to open a direct chat. Use **Nick** to set a local nickname. **Edit** opens profile settings for your username and picture. In a chat, attach an image or file (up to 20 MB), use the emoji picker, and pin or unpin messages. Pins are per-user. Profile pictures are public; chat attachments are private to chat members and use temporary signed download URLs.
-
-## Credits
-
-Created for Jaxon.
