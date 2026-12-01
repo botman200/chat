@@ -56,6 +56,11 @@ button{cursor:pointer}
 .emoji-panel{display:none;background:#fff;border:1px solid #91a8c1;padding:5px;margin-top:4px}
 .emoji-panel.open{display:flex;flex-wrap:wrap;gap:3px}
 .emoji-panel button{border:0;background:#fff;font-size:20px;padding:3px}
+.chat-list-row{display:flex;align-items:stretch;width:100%;border-bottom:1px solid #d6dfe8;background:#fff}
+.chat-list-row>.item{width:auto;min-width:0;flex:1;border:0}
+.chat-pin{width:34px;flex:none;border:0;background:transparent;color:#52627b;font-size:19px;padding:2px}
+.chat-pin:hover{background:#eef4fb}
+.chat-pin[aria-pressed="true"]{color:#ae8210}
 .modal{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:#dfe8f3}
 .modal.open{display:grid}
 .card{width:min(430px,calc(100% - 24px));max-height:92vh;overflow:auto;border:1px solid #718ba4;background:#f8fafc;padding:16px;box-shadow:2px 2px 0 #b6c3d0}
@@ -107,6 +112,9 @@ body[data-theme="dark"] .pinbar{background:#51451d;color:#fff1b8;border-color:#a
 body[data-theme="dark"] .version-badge{background:#202a36;color:#d7e1ed;border-color:#536477}
 body[data-theme="dark"] .toast{background:#343016;color:#fff1b8;border-color:#ad9442}
 body[data-theme="dark"] .message{border-color:#344252}
+body[data-theme="dark"] .chat-list-row{background:#111820;border-color:#344252}
+body[data-theme="dark"] .chat-pin{background:#111820;color:#f2d675}
+body[data-theme="dark"] .chat-pin:hover{background:#29394b}
 body.high-contrast{filter:contrast(1.25)}
 body.high-contrast :focus-visible{outline:3px solid #d20!important;outline-offset:2px}
 body:not(.high-contrast) :focus-visible{outline:2px solid #1769aa;outline-offset:2px}
@@ -276,13 +284,47 @@ const closeModal=id=>el(id).classList.remove('open');
 
 let session=null,profile=null,contacts=[],chats=[],active=null;
 let chatsChannel=null,messagesChannel=null,pinsChannel=null,typingChannel=null,boardChannel=null;
+let chatActivityChannel=null,chatRefreshTimer=null;
 let typingTimer=null,typingExpiryTimer=null,lastTypingSent=0,pendingFile=null;
 let entering=false,canManageAnnouncements=false,editingAnnouncementId=null,canOpenAdminPanel=false;
+let pinnedChatIds=new Set();
 const typingUsers=new Map();
 const emojis=['😀','😂','😍','🥳','😎','😭','👍','👎','❤️','🔥','🎉','🙏','😊','🤔','👋','💯'];
 const BOARD_ID='nbchat-public-board';
 const BOARD_TOPIC='nbchat-public-board-live';
 
+function loadPinnedChats(){
+  pinnedChatIds=new Set();
+  if(!session)return;
+  try{
+    const saved=JSON.parse(localStorage.getItem(`nbchat-pinned-chats:${session.user.id}`)||'[]');
+    if(Array.isArray(saved))pinnedChatIds=new Set(saved.filter(id=>typeof id==='string'));
+  }catch(error){
+    console.warn('Could not load pinned chats:',error);
+  }
+}
+function savePinnedChats(){
+  if(!session)return;
+  try{
+    localStorage.setItem(
+      `nbchat-pinned-chats:${session.user.id}`,
+      JSON.stringify([...pinnedChatIds])
+    );
+  }catch(error){
+    console.warn('Could not save pinned chats:',error);
+    toast('Could not save pinned chats on this device.');
+  }
+}
+function toggleChatPin(chatId){
+  if(pinnedChatIds.has(chatId))pinnedChatIds.delete(chatId);
+  else pinnedChatIds.add(chatId);
+  savePinnedChats();
+  renderChats();
+}
+function scheduleChatRefresh(){
+  clearTimeout(chatRefreshTimer);
+  chatRefreshTimer=setTimeout(()=>loadChats(),300);
+}
 function scrollMessagesToLatest(){
   const box=el('messages');
   requestAnimationFrame(()=>{
@@ -316,10 +358,12 @@ function loadSettings(){
 function setAvatar(node,person,name='N'){
   node.replaceChildren();
   if(person?.avatar_url){
-    const img=document.createElement('img');img.className='avatar';img.alt='';img.src=person.avatar_url;
+    const img=document.createElement('img');
+    img.className='avatar';img.alt='';img.src=person.avatar_url;
     node.appendChild(img);
   }else{
-    node.className='avatar';node.textContent=name?.[0]?.toUpperCase()||'N';
+    node.className='avatar';
+    node.textContent=name?.[0]?.toUpperCase()||'N';
   }
 }
 async function loadProfile(){
@@ -328,7 +372,8 @@ async function loadProfile(){
   profile=result.data;
   if(!profile){
     const name=el('displayName').value.trim().slice(0,40)||session.user.email?.split('@')[0]||'Nbchat member';
-    const inserted=await supabase.from('profiles').insert({id:session.user.id,display_name:name}).select().single();
+    const inserted=await supabase.from('profiles')
+      .insert({id:session.user.id,display_name:name}).select().single();
     if(inserted.error)throw inserted.error;
     profile=inserted.data;
   }
@@ -339,7 +384,9 @@ async function loadProfile(){
 async function checkAdminPanelAccess(){
   canOpenAdminPanel=false;
   el('adminPanelToggle').hidden=true;
-  const result=await supabase.rpc('has_nbchat_permission',{required_permission:'manage_announcements'});
+  const result=await supabase.rpc('has_nbchat_permission',{
+    required_permission:'manage_announcements'
+  });
   if(result.error){console.warn('Admin permission check failed:',result.error.message);return}
   canOpenAdminPanel=!!result.data;
   el('adminPanelToggle').hidden=!canOpenAdminPanel;
@@ -350,7 +397,14 @@ function listen(){
     .on('postgres_changes',{
       event:'*',schema:'public',table:'chat_members',
       filter:`user_id=eq.${session.user.id}`
-    },()=>loadChats())
+    },scheduleChatRefresh)
+    .subscribe();
+
+  chatActivityChannel?.unsubscribe();
+  chatActivityChannel=supabase.channel('chat-activity-live')
+    .on('postgres_changes',{
+      event:'INSERT',schema:'public',table:'messages'
+    },scheduleChatRefresh)
     .subscribe();
 
   boardChannel?.unsubscribe();
@@ -365,41 +419,75 @@ function listen(){
 }
 async function loadChats(){
   if(!session)return;
+
   const memberships=await supabase.from('chat_members')
     .select('chat_id').eq('user_id',session.user.id);
   if(memberships.error){toast(memberships.error.message);return}
-  const ids=(memberships.data||[]).map(row=>row.chat_id);
+
+  const ids=[...new Set((memberships.data||[]).map(row=>row.chat_id))];
   if(!ids.length){
     chats=[];
     renderChats();
     if(active?.kind==='group'&&!(active.member_ids||[]).includes(session.user.id))resetToWelcome();
     return;
   }
-  const result=await supabase.from('chats').select('*')
-    .in('id',ids).order('created_at',{ascending:false});
+
+  const result=await supabase.from('chats').select('*').in('id',ids);
   if(result.error){toast(result.error.message);return}
-  chats=(result.data||[]).map(chat=>({
+
+  let updatedChats=(result.data||[]).map(chat=>({
     ...chat,
     chat_members:(chat.member_ids||[]).map(user_id=>({user_id,profiles:null}))
   }));
-  const memberIds=[...new Set(chats.flatMap(chat=>chat.member_ids||[]))];
+
+  const memberIds=[...new Set(updatedChats.flatMap(chat=>chat.member_ids||[]))];
   if(memberIds.length){
     const people=await supabase.from('profiles')
       .select('id,display_name,avatar_url').in('id',memberIds);
     if(people.error){toast(people.error.message);return}
-    const byId=new Map((people.data||[]).map(person=>[person.id,person]));
-    chats=chats.map(chat=>({
+    const profilesById=new Map((people.data||[]).map(person=>[person.id,person]));
+    updatedChats=updatedChats.map(chat=>({
       ...chat,
       chat_members:chat.chat_members.map(member=>({
-        ...member,profiles:byId.get(member.user_id)||null
+        ...member,profiles:profilesById.get(member.user_id)||null
       }))
     }));
   }
+
+  // Read each room's latest message time so activity, not creation date,
+  // determines the order of unpinned chats.
+  const activity=await Promise.all(updatedChats.map(async chat=>{
+    const latest=await supabase.from('messages')
+      .select('created_at')
+      .eq('chat_id',chat.id)
+      .order('created_at',{ascending:false})
+      .limit(1);
+    return {
+      chatId:chat.id,
+      timestamp:latest.data?.[0]?.created_at||chat.created_at||''
+    };
+  }));
+  const activityById=new Map(activity.map(item=>[item.chatId,item.timestamp]));
+
+  chats=updatedChats
+    .map(chat=>({...chat,last_activity:activityById.get(chat.id)||chat.created_at||''}))
+    .sort((a,b)=>{
+      const aPinned=pinnedChatIds.has(a.id);
+      const bPinned=pinnedChatIds.has(b.id);
+      if(aPinned!==bPinned)return aPinned?-1:1;
+      return new Date(b.last_activity).getTime()-new Date(a.last_activity).getTime();
+    });
+
   renderChats();
+
   if(active?.kind==='group'){
     const refreshed=chats.find(chat=>chat.id===active.id);
-    if(refreshed){active=refreshed;updateGroupControls()}
-    else resetToWelcome();
+    if(refreshed){
+      active=refreshed;
+      updateGroupControls();
+    }else{
+      resetToWelcome();
+    }
   }
 }
 function chatLabel(chat){
@@ -409,46 +497,90 @@ function chatLabel(chat){
   return contact?.nickname||other?.profiles?.display_name||'Direct chat';
 }
 function renderChats(){
-  const list=el('chatList');list.replaceChildren();
+  const list=el('chatList');
+  list.replaceChildren();
+
   chats.forEach(chat=>{
-    const button=document.createElement('button');
-    button.className='item'+(active?.id===chat.id?' active':'');
-    const avatar=document.createElement('div');setAvatar(avatar,null,(chat.name||'D')[0]);
-    const label=document.createElement('span');label.textContent=chatLabel(chat);
-    button.append(avatar,label);
-    button.onclick=()=>selectChat(chat);
-    list.appendChild(button);
+    const row=document.createElement('div');
+    row.className='chat-list-row';
+
+    const openButton=document.createElement('button');
+    openButton.type='button';
+    openButton.className='item'+(active?.id===chat.id?' active':'');
+    openButton.title=chatLabel(chat);
+
+    const avatar=document.createElement('div');
+    setAvatar(avatar,null,(chat.name||'D')[0]);
+
+    const label=document.createElement('span');
+    label.textContent=chatLabel(chat);
+
+    openButton.append(avatar,label);
+    openButton.onclick=()=>selectChat(chat);
+
+    const pinButton=document.createElement('button');
+    pinButton.type='button';
+    pinButton.className='chat-pin';
+    pinButton.textContent=pinnedChatIds.has(chat.id)?'★':'☆';
+    pinButton.title=pinnedChatIds.has(chat.id)?'Unpin chat':'Pin chat';
+    pinButton.setAttribute('aria-label',pinButton.title);
+    pinButton.setAttribute('aria-pressed',String(pinnedChatIds.has(chat.id)));
+    pinButton.onclick=event=>{
+      event.stopPropagation();
+      toggleChatPin(chat.id);
+    };
+
+    row.append(openButton,pinButton);
+    list.appendChild(row);
   });
 }
 async function loadContacts(){
   const result=await supabase.from('contacts')
     .select('contact_id,nickname').eq('owner_id',session.user.id);
   if(result.error){toast(result.error.message);return}
-  const rows=result.data||[],ids=rows.map(row=>row.contact_id);
+
+  const rows=result.data||[];
+  const ids=rows.map(row=>row.contact_id);
   let byId=new Map();
+
   if(ids.length){
     const people=await supabase.from('profiles')
       .select('id,display_name,avatar_url').in('id',ids);
     if(people.error){toast(people.error.message);return}
     byId=new Map((people.data||[]).map(person=>[person.id,person]));
   }
+
   contacts=rows.map(row=>({
-    ...(byId.get(row.contact_id)||{}),id:row.contact_id,nickname:row.nickname
+    ...(byId.get(row.contact_id)||{}),
+    id:row.contact_id,
+    nickname:row.nickname
   })).filter(person=>person.display_name);
+
   renderContacts();
   renderChats();
 }
 function renderContacts(){
-  const list=el('contactList');list.replaceChildren();
+  const list=el('contactList');
+  list.replaceChildren();
+
   contacts.forEach(person=>{
-    const row=document.createElement('div');row.className='item';
-    const avatar=document.createElement('div');setAvatar(avatar,person,person.display_name);
+    const row=document.createElement('div');
+    row.className='item';
+
+    const avatar=document.createElement('div');
+    setAvatar(avatar,person,person.display_name);
+
     const openButton=document.createElement('button');
-    openButton.className='mini';openButton.style.flex='1';openButton.style.textAlign='left';
+    openButton.className='mini';
+    openButton.style.flex='1';
+    openButton.style.textAlign='left';
     openButton.textContent=person.nickname||person.display_name;
     openButton.onclick=()=>openDirect(person);
+
     const nick=document.createElement('button');
-    nick.className='mini';nick.textContent='Nick';nick.title='Set nickname';
+    nick.className='mini';
+    nick.textContent='Nick';
+    nick.title='Set nickname';
     nick.onclick=async()=>{
       const value=prompt('Nickname for '+person.display_name,person.nickname||'');
       if(value===null)return;
@@ -458,28 +590,33 @@ function renderContacts(){
       if(result.error)toast(result.error.message);
       else await loadContacts();
     };
+
     row.append(avatar,openButton,nick);
     list.appendChild(row);
   });
 }
 async function openDirect(person){
   let chat=chats.find(item=>item.kind==='direct'&&item.member_ids?.includes(person.id));
+
   if(!chat){
     const pair=[session.user.id,person.id].sort();
     const existing=await supabase.from('chats').select('*')
       .eq('kind','direct').contains('member_ids',pair).maybeSingle();
     if(existing.error){toast(existing.error.message);return}
+
     chat=existing.data;
     if(!chat){
       const created=await supabase.from('chats').insert({
         kind:'direct',name:'',member_ids:pair,created_by:session.user.id
       }).select().single();
       if(created.error){toast(created.error.message);return}
+
       chat=created.data;
       const joined=await supabase.from('chat_members').insert(
         pair.map(user_id=>({chat_id:chat.id,user_id}))
       );
       if(joined.error){toast(joined.error.message);return}
+
       await loadChats();
       chat=chats.find(item=>item.id===chat.id)||chat;
     }
@@ -531,9 +668,11 @@ function resetToWelcome(){
 async function selectChat(chat){
   active=chats.find(item=>item.id===chat.id)||chat;
   const chatId=active.id;
+
   el('chatTitle').textContent=chatLabel(active);
   el('chatSubtitle').textContent=active.kind==='group'
-    ?`${active.member_ids?.length||0} members`:'Direct message';
+    ?`${active.member_ids?.length||0} members`
+    :'Direct message';
   el('pinnedBar').hidden=true;
   el('messageInput').disabled=false;
   el('sendButton').disabled=false;
@@ -541,6 +680,7 @@ async function selectChat(chat){
   updateGroupControls();
   typingUsers.clear();
   renderTypingIndicator();
+
   messagesChannel?.unsubscribe();
   pinsChannel?.unsubscribe();
   typingChannel?.unsubscribe();
@@ -554,11 +694,13 @@ async function selectChat(chat){
       event:'*',schema:'public',table:'messages',filter:`chat_id=eq.${chatId}`
     },()=>loadMessages())
     .subscribe();
+
   pinsChannel=supabase.channel('pins-'+chatId)
     .on('postgres_changes',{
       event:'*',schema:'public',table:'message_pins',filter:`chat_id=eq.${chatId}`
     },()=>loadMessages())
     .subscribe();
+
   typingChannel=supabase.channel('typing-'+chatId)
     .on('broadcast',{event:'typing'},({payload})=>{
       if(!payload||payload.user_id===session.user.id)return;
@@ -568,7 +710,9 @@ async function selectChat(chat){
           name:member?.profiles?.display_name||'Someone',
           expires:Date.now()+4000
         });
-      }else typingUsers.delete(payload.user_id);
+      }else{
+        typingUsers.delete(payload.user_id);
+      }
       renderTypingIndicator();
     })
     .subscribe();
@@ -601,42 +745,57 @@ async function selectBoard(){
 }
 async function loadBoard(){
   if(active?.kind!=='board')return;
+
   const result=await supabase.from('public_board_posts')
     .select('id,user_id,body,created_at')
-    .order('created_at',{ascending:false}).limit(500);
+    .order('created_at',{ascending:false})
+    .limit(500);
   if(result.error){
     toast(`Could not load the public board: ${result.error.message}`);
     return;
   }
+
   const posts=(result.data||[]).reverse();
   const ids=[...new Set(posts.map(post=>post.user_id).filter(Boolean))];
   let peopleById=new Map();
+
   if(ids.length){
     const people=await supabase.from('profiles')
       .select('id,display_name,avatar_url').in('id',ids);
     if(people.error){toast(people.error.message);return}
     peopleById=new Map((people.data||[]).map(person=>[person.id,person]));
   }
+
   if(active?.kind!=='board')return;
   const box=el('messages');
   box.replaceChildren();
+
   if(!posts.length){
-    const empty=document.createElement('div');empty.className='empty';
-    const heading=document.createElement('b');heading.textContent='Public Board';
+    const empty=document.createElement('div');
+    empty.className='empty';
+    const heading=document.createElement('b');
+    heading.textContent='Public Board';
     empty.append(heading,document.createTextNode('No posts yet. Start the conversation.'));
     box.appendChild(empty);
   }
+
   for(const post of posts){
     const person=peopleById.get(post.user_id);
-    const article=document.createElement('article');article.className='message';
-    const avatar=document.createElement('div');setAvatar(avatar,person,person?.display_name||'M');
-    const content=document.createElement('div');content.className='message-content';
-    const meta=document.createElement('div');meta.className='meta';
+    const article=document.createElement('article');
+    article.className='message';
+    const avatar=document.createElement('div');
+    setAvatar(avatar,person,person?.display_name||'M');
+    const content=document.createElement('div');
+    content.className='message-content';
+    const meta=document.createElement('div');
+    meta.className='meta';
     meta.textContent=person?.display_name||'Nbchat member';
     const time=document.createElement('time');
     time.textContent=new Date(post.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     meta.appendChild(time);
-    const body=document.createElement('div');body.className='bubble';body.textContent=post.body;
+    const body=document.createElement('div');
+    body.className='bubble';
+    body.textContent=post.body;
     content.append(meta,body);
     article.append(avatar,content);
     box.appendChild(article);
@@ -648,15 +807,21 @@ async function announceTyping(isTyping=true){
   const now=Date.now();
   if(isTyping&&now-lastTypingSent<1200)return;
   if(isTyping)lastTypingSent=now;
+
   const result=await typingChannel.send({
-    type:'broadcast',event:'typing',
+    type:'broadcast',
+    event:'typing',
     payload:{user_id:session.user.id,typing:isTyping}
   });
   if(result==='error')console.warn('Could not send typing status');
 }
 async function loadMessages(){
   if(!active||!session)return;
-  if(active.kind==='board'){await loadBoard();return}
+  if(active.kind==='board'){
+    await loadBoard();
+    return;
+  }
+
   const chatId=active.id;
   const result=await supabase.from('messages').select('*')
     .eq('chat_id',chatId).order('created_at',{ascending:true});
@@ -665,6 +830,7 @@ async function loadMessages(){
   const rows=result.data||[];
   const senderIds=[...new Set(rows.map(message=>message.sender_id).filter(Boolean))];
   let peopleById=new Map();
+
   if(senderIds.length){
     const people=await supabase.from('profiles')
       .select('id,display_name,avatar_url').in('id',senderIds);
@@ -683,6 +849,7 @@ async function loadMessages(){
   }));
   const box=el('messages');
   box.replaceChildren();
+
   const pinnedMessages=messages.filter(message=>pinned.has(String(message.id)));
   el('pinnedBar').hidden=!pinnedMessages.length;
   el('pinnedBar').textContent=pinnedMessages.length
@@ -690,31 +857,39 @@ async function loadMessages(){
     :'';
 
   if(!messages.length){
-    const empty=document.createElement('div');empty.className='empty';
-    const heading=document.createElement('b');heading.textContent=chatLabel(active);
+    const empty=document.createElement('div');
+    empty.className='empty';
+    const heading=document.createElement('b');
+    heading.textContent=chatLabel(active);
     empty.append(heading,document.createTextNode('No messages yet. Send the first message.'));
     box.appendChild(empty);
   }
 
   for(const message of messages){
-    const article=document.createElement('article');article.className='message';
+    const article=document.createElement('article');
+    article.className='message';
     const avatar=document.createElement('div');
     setAvatar(avatar,message.profiles,message.profiles?.display_name||'M');
-    const content=document.createElement('div');content.className='message-content';
-    const meta=document.createElement('div');meta.className='meta';
+    const content=document.createElement('div');
+    content.className='message-content';
+    const meta=document.createElement('div');
+    meta.className='meta';
     meta.textContent=message.profiles?.display_name||'Member';
     const time=document.createElement('time');
     time.textContent=new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     meta.appendChild(time);
-    const body=document.createElement('div');body.className='bubble';
+
+    const body=document.createElement('div');
+    body.className='bubble';
     body.textContent=message.text||'';
     content.append(meta,body);
 
     if(message.attachment_path){
       const signed=await supabase.storage.from('chat-attachments')
         .createSignedUrl(message.attachment_path,3600);
-      if(signed.error)console.warn('Attachment URL error:',signed.error.message);
-      else{
+      if(signed.error){
+        console.warn('Attachment URL error:',signed.error.message);
+      }else{
         const link=document.createElement('a');
         link.className='attachment';
         link.href=signed.data.signedUrl;
@@ -737,6 +912,7 @@ async function loadMessages(){
     pin.textContent=pinned.has(String(message.id))?'Unpin':'Pin';
     pin.onclick=()=>togglePin(message,pinned.has(String(message.id)));
     content.appendChild(pin);
+
     article.append(avatar,content);
     box.appendChild(article);
   }
@@ -760,9 +936,11 @@ async function send(){
     if(active.kind==='board'){
       if(!text){toast('The Public Board only accepts text posts.');return}
       if(text.length>2000){toast('Board posts are limited to 2,000 characters.');return}
+
       const result=await supabase.from('public_board_posts')
         .insert({user_id:session.user.id,body:text});
       if(result.error)throw result.error;
+
       input.value='';
       await loadBoard();
       const sent=await boardChannel?.send({type:'broadcast',event:'new-post',payload:{}});
@@ -799,6 +977,7 @@ async function send(){
     clearTimeout(typingTimer);
     await announceTyping(false);
     await loadMessages();
+    scheduleChatRefresh();
   }catch(error){
     toast(`Could not send: ${error.message}`);
   }finally{
@@ -903,7 +1082,6 @@ el('signOut').onclick=async()=>{
   await supabase.auth.signOut();
   location.reload();
 };
-
 el('addContact').onclick=()=>{
   el('contactId').value='';
   showError('contactError','');
@@ -939,6 +1117,7 @@ el('newGroup').onclick=async()=>{
   await loadContacts();
   const picker=el('contactPicker');
   picker.replaceChildren();
+
   if(!contacts.length){
     const message=document.createElement('p');
     message.textContent='No contacts yet. Add contacts first, then create a group.';
@@ -960,6 +1139,7 @@ el('createGroup').onclick=async()=>{
   showError('groupError','');
   const name=el('groupName').value.trim();
   const selected=[...el('contactPicker').querySelectorAll('input:checked')].map(input=>input.value);
+
   if(!name){
     showError('groupError','Enter a group name.');
     return;
@@ -968,6 +1148,7 @@ el('createGroup').onclick=async()=>{
     showError('groupError','Select at least one contact.');
     return;
   }
+
   const members=[...new Set([session.user.id,...selected])];
   const created=await supabase.from('chats').insert({
     kind:'group',
@@ -979,6 +1160,7 @@ el('createGroup').onclick=async()=>{
     showError('groupError',created.error.message);
     return;
   }
+
   const inserted=await supabase.from('chat_members').insert(
     members.map(user_id=>({chat_id:created.data.id,user_id}))
   );
@@ -986,6 +1168,7 @@ el('createGroup').onclick=async()=>{
     showError('groupError',`Group created but member setup failed: ${inserted.error.message}`);
     return;
   }
+
   closeModal('groupModal');
   await loadChats();
   await selectChat(chats.find(chat=>chat.id===created.data.id)||created.data);
@@ -996,6 +1179,7 @@ async function manageActiveGroup(){
     toast('Only the group leader can manage this group.');
     return;
   }
+
   const action=prompt(
     'Group management:\n1. Add a contact\n2. Remove a member\n3. Transfer leadership\n\nEnter 1, 2, or 3:'
   );
@@ -1092,11 +1276,13 @@ el('manageGroupButton').onclick=manageActiveGroup;
 el('leaveGroupButton').onclick=async()=>{
   if(!active||active.kind!=='group')return;
   if(!confirm('Leave this group? If you are the leader, leadership will transfer to another member.'))return;
+
   const result=await supabase.rpc('nbchat_leave_group',{target_chat_id:active.id});
   if(result.error){
     toast(`Could not leave group: ${result.error.message}`);
     return;
   }
+
   resetToWelcome();
   await loadChats();
   toast('You left the group.');
@@ -1115,6 +1301,7 @@ el('saveProfile').onclick=async()=>{
     showError('profileError','Username must be 1–40 characters.');
     return;
   }
+
   const file=el('avatarInput').files[0];
   let avatarUrl=profile.avatar_url||null;
   if(file){
@@ -1133,6 +1320,7 @@ el('saveProfile').onclick=async()=>{
     }
     avatarUrl=supabase.storage.from('nbchat-avatars').getPublicUrl(path).data.publicUrl;
   }
+
   const result=await supabase.from('profiles').update({
     display_name:name,avatar_url:avatarUrl
   }).eq('id',session.user.id).select().single();
@@ -1140,6 +1328,7 @@ el('saveProfile').onclick=async()=>{
     showError('profileError',result.error.message);
     return;
   }
+
   profile=result.data;
   el('myName').textContent=profile.display_name;
   setAvatar(el('myAvatar'),profile,profile.display_name);
@@ -1173,19 +1362,24 @@ async function loadAnnouncements(){
   const list=el('announcementList');
   list.replaceChildren();
   el('announcementStatus').textContent='Loading…';
+
   let query=supabase.from('nbchat_announcements')
     .select('id,title,body,published,created_at')
     .order('created_at',{ascending:false}).limit(100);
   if(!canManageAnnouncements)query=query.eq('published',true);
+
   const result=await query;
   if(result.error){
     el('announcementStatus').textContent=`Could not load announcements: ${result.error.message}`;
     return;
   }
+
   el('announcementStatus').textContent=result.data?.length?'':'No announcements have been published yet.';
+
   for(const item of result.data||[]){
     const card=document.createElement('article');
     card.className='announcement-item';
+
     const title=document.createElement('h3');
     title.textContent=item.title;
     const body=document.createElement('p');
@@ -1197,6 +1391,7 @@ async function loadAnnouncements(){
     if(canManageAnnouncements){
       const actions=document.createElement('div');
       actions.className='announcement-actions';
+
       const edit=document.createElement('button');
       edit.type='button';
       edit.textContent='Edit';
@@ -1204,6 +1399,7 @@ async function loadAnnouncements(){
         setAnnouncementEditMode(item);
         el('announcementTitle').focus();
       };
+
       const publish=document.createElement('button');
       publish.type='button';
       publish.textContent=item.published?'Unpublish':'Publish';
@@ -1214,6 +1410,7 @@ async function loadAnnouncements(){
         if(result.error)el('announcementStatus').textContent=result.error.message;
         else await loadAnnouncements();
       };
+
       const remove=document.createElement('button');
       remove.type='button';
       remove.textContent='Delete';
@@ -1223,6 +1420,7 @@ async function loadAnnouncements(){
         if(result.error)el('announcementStatus').textContent=result.error.message;
         else await loadAnnouncements();
       };
+
       actions.append(edit,publish,remove);
       card.appendChild(actions);
     }
@@ -1234,6 +1432,7 @@ el('announcementsToggle').onclick=async()=>{
   el('announcementAdmin').hidden=true;
   canManageAnnouncements=false;
   setAnnouncementEditMode();
+
   const permission=await supabase.rpc('has_nbchat_permission',{
     required_permission:'manage_announcements'
   });
@@ -1241,6 +1440,7 @@ el('announcementsToggle').onclick=async()=>{
     el('announcementStatus').textContent=permission.error.message;
     return;
   }
+
   canManageAnnouncements=!!permission.data;
   el('announcementAdmin').hidden=!canManageAnnouncements;
   await loadAnnouncements();
@@ -1251,9 +1451,11 @@ el('announcementForm').onsubmit=async event=>{
     el('announcementStatus').textContent='You are not authorized to manage announcements.';
     return;
   }
+
   const title=el('announcementTitle').value.trim();
   const body=el('announcementBody').value.trim();
   if(!title||!body)return;
+
   const payload={
     title,body,
     published:el('announcementPublished').checked,
@@ -1262,10 +1464,12 @@ el('announcementForm').onsubmit=async event=>{
   const result=editingAnnouncementId
     ?await supabase.from('nbchat_announcements').update(payload).eq('id',editingAnnouncementId)
     :await supabase.from('nbchat_announcements').insert({...payload,created_by:session.user.id});
+
   if(result.error){
     el('announcementStatus').textContent=result.error.message;
     return;
   }
+
   setAnnouncementEditMode();
   el('announcementStatus').textContent='Announcement saved.';
   await loadAnnouncements();
@@ -1298,6 +1502,7 @@ async function enterApp(){
   entering=true;
   try{
     await loadProfile();
+    loadPinnedChats();
     el('authModal').classList.remove('open');
     el('app').hidden=false;
     settingsInit();
@@ -1314,6 +1519,7 @@ settingsInit();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{
   if(el('themeSetting').value==='system')applyDisplaySettings();
 });
+
 let settingsOpener=null;
 el('settingsToggle').onclick=()=>{
   settingsOpener=document.activeElement;
@@ -1337,24 +1543,23 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
   if(!nextSession){
     session=null;
     canOpenAdminPanel=false;
+    pinnedChatIds=new Set();
     el('adminPanelToggle').hidden=true;
     messagesChannel?.unsubscribe();
     pinsChannel?.unsubscribe();
     typingChannel?.unsubscribe();
+    chatsChannel?.unsubscribe();
+    chatActivityChannel?.unsubscribe();
     boardChannel?.unsubscribe();
     clearInterval(typingExpiryTimer);
     clearTimeout(typingTimer);
+    clearTimeout(chatRefreshTimer);
     return;
   }
+
   session=nextSession;
   if(event==='SIGNED_IN'||event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED'){
     queueMicrotask(()=>enterApp().catch(error=>{
       console.error('Nbchat enterApp error:',error);
       toast(`Unable to open app: ${error.message}`);
       showError('authError',`Unable to open app: ${error.message}`);
-    }));
-  }
-});
-</script>
-</body>
-</html>
