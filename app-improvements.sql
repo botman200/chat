@@ -15,6 +15,7 @@ alter table public.message_reads enable row level security;
 grant select,insert,update on public.message_reads to authenticated;
 drop policy if exists "Members read receipts in chats" on public.message_reads;
 drop policy if exists "Users manage own read receipts" on public.message_reads;
+drop policy if exists "Users update own read receipts" on public.message_reads;
 create policy "Members read receipts in chats" on public.message_reads for select to authenticated using (
   exists(select 1 from public.chat_members cm where cm.chat_id=message_reads.chat_id and cm.user_id=(select auth.uid()))
 );
