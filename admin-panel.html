@@ -243,7 +243,7 @@ tr:hover td{background:#f5f9ff}
 
   <!-- Global visual effects -->
   <section style="margin:14px 0;padding:12px;border:2px solid #d977a8;background:#fff7fb">
-    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.12</small></h2>
+    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.13</small></h2>
     <p style="margin:0 0 10px;color:#6b4458;font-size:12px">These play immediately for everyone currently online, regardless of the After Hours schedule.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="mini" id="globalCutsceneBtn" style="background:#8e3c69;color:#fff;border-color:#6f2850">▶ Play After Hours Cutscene (no skeleton)</button>
@@ -870,7 +870,7 @@ async function initAdminPanel(){
   el('adminWrap').hidden=false;
 
   // Subscribe to live presence & moderation broadcasts
-  presenceChannel=supabase.channel('Chat: The Chat-presence');
+  presenceChannel=supabase.channel('chat: the chat-presence',{config:{presence:{key:session.user.id}}});
   presenceChannel.on('presence',{event:'sync'},()=>{
     const state=presenceChannel.presenceState();
     onlinePresence.clear();
@@ -915,8 +915,7 @@ async function initAdminPanel(){
     );
     if(!sent)return;
     globalWindowsEnabled=nextState;
-    el('globalWindowsBtn').textContent=globalWindowsEnabled?'🪟 Turn Windows Desktop OFF':'🪟 Turn Windows Desktop ON';
-    el('globalWindowsBtn').textContent=globalWindowsEnabled?'🪟 TURN WINDOWS 98 OFF':'🪟 TURN WINDOWS 98 ON';
+    el('globalWindowsBtn').textContent=el('globalWindowsBtn').textContent=globalWindowsEnabled?'🪟 TURN WINDOWS 98 OFF':'🪟 TURN WINDOWS 98 ON';
   };
 
   await Promise.all([loadPermissions(),loadUsers(),fetchAuditLogs()]);
