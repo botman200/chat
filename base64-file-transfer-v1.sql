@@ -4,6 +4,9 @@
 -- separate chunks; message rows contain only a short marker and file metadata.
 
 alter table public.messages add column if not exists file_size bigint;
+alter table public.messages drop constraint if exists messages_file_size_limit;
+alter table public.messages add constraint messages_file_size_limit
+  check (file_size is null or file_size between 1 and 15728640);
 alter table public.messages drop constraint if exists messages_text_check;
 alter table public.messages add constraint messages_text_check
   check (char_length(text) between 1 and 2000);
@@ -12,7 +15,7 @@ create table if not exists public.message_file_chunks (
   message_id bigint not null references public.messages(id) on delete cascade,
   chat_id uuid not null references public.chats(id) on delete cascade,
   sender_id uuid not null references auth.users(id) on delete cascade,
-  chunk_index integer not null check (chunk_index >= 0),
+  chunk_index integer not null check (chunk_index between 0 and 81),
   chunk_data text not null check (char_length(chunk_data) <= 300000),
   created_at timestamptz not null default now(),
   primary key (message_id, chunk_index)
