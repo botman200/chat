@@ -210,6 +210,11 @@ button.mini:active:not(:disabled){padding:3px 4px 1px 6px}
 .messages{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px;background:#fff}
 .empty{border:2px groove #b7c6d5;background:#f5f8fc;padding:16px;margin:10px auto;width:min(500px,90%);text-align:center;color:#555}
 .empty b{display:block;font-size:16px;color:#036;margin-bottom:5px}
+ .global-announcement-message{margin:10px 12px;padding:10px 12px;border:2px solid #c65b91;background:#fff0f7;color:#54223a;box-shadow:2px 2px 0 #e5b2ca;white-space:pre-wrap;overflow-wrap:anywhere}
+.global-announcement-label{font-size:10px;font-weight:900;letter-spacing:1.2px;color:#a12d68;margin-bottom:6px}
+.global-announcement-body{font-size:13px;line-height:1.45}
+body[data-theme="dark"] .global-announcement-message{background:#321c2b;color:#ffe5ef;border-color:#a64d78}
+body[data-theme="dark"] .global-announcement-label{color:#ffacd0}
 .message{display:flex;gap:10px;margin:0 0 12px;padding:7px;border-bottom:1px solid #e3e9ef;transition:background 0.3s}
 .message.mentioned-me{background:#fffbeb;border-left:3px solid #eab308}
 .message.flash-highlight{background:#dbeafe}
@@ -947,7 +952,7 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.27</div>
+<div class="version-badge">v0.4.28</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -1150,6 +1155,7 @@ document.addEventListener('visibilitychange',()=>{
 
 let session=null,profile=null,contacts=[],incomingRequests=[],outgoingRequests=[],chats=[],active=null;
 let chatsChannel=null,messagesChannel=null,typingChannel=null,boardChannel=null,presenceChannel=null,moderationChannel=null,friendsChannel=null;
+let currentGlobalAnnouncement=null;
 let chatActivityChannel=null,chatRefreshTimer=null;
 let typingTimer=null,typingExpiryTimer=null,lastTypingSent=0,pendingFile=null;
 let enteringPromise=null,canManageAnnouncements=false,editingAnnouncementId=null;
@@ -3186,7 +3192,9 @@ function listen(){
     })
     .on('broadcast',{event:'refresh-all-users'},()=>location.reload())
     .on('broadcast',{event:'site-lock-updated'},({payload})=>applySiteControl(payload))
+    .on('postgres_changes',{event:'*',schema:'public',table:'global_announcements'},()=>refreshGlobalAnnouncement())
     .subscribe();
+  refreshGlobalAnnouncement();
 
   clearInterval(muteCheckInterval);
   muteCheckInterval=setInterval(()=>{
@@ -4258,6 +4266,13 @@ function scrollToMessage(messageId){
   setTimeout(()=>target.classList.remove('flash-highlight'),1400);
 }
 
+async function refreshGlobalAnnouncement(){
+  const result=await supabase.from('global_announcements').select('body,updated_at').eq('id',1).maybeSingle();
+  if(result.error){console.warn('Global announcement load failed:',result.error.message);return;}
+  currentGlobalAnnouncement=result.data?.body?.trim()?result.data:null;
+  if(active&&active.kind!=='board')loadMessages(false);
+}
+
 async function loadMessages(forceScrollBottom=false){
   if(!active||!session)return;
   if(active.kind==='board'){
@@ -4329,6 +4344,18 @@ async function loadMessages(forceScrollBottom=false){
     }
 
     const frag=document.createDocumentFragment();
+    if(currentGlobalAnnouncement?.body&&!q){
+      const announcement=document.createElement('article');
+      announcement.className='global-announcement-message';
+      const label=document.createElement('div');
+      label.className='global-announcement-label';
+      label.textContent='GLOBAL ANNOUNCEMENT';
+      const body=document.createElement('div');
+      body.className='global-announcement-body';
+      body.textContent=currentGlobalAnnouncement.body;
+      announcement.append(label,body);
+      frag.appendChild(announcement);
+    }
 
     if(hasMore&&!q)frag.appendChild(makeLoadOlderBtn(box,()=>{messageLimit+=50;loadMessages(false)}));
     if(!messages.length){
