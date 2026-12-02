@@ -2847,7 +2847,6 @@ function startHammerMode(){
     const scope=root===document?el('messages'):root;
     if(scope instanceof Element&&scope.matches('.message .avatar,.message img:not(.avatar img),.message button,.global-announcement-message img,.global-announcement-message button'))targets.push(scope);
     if(scope?.querySelectorAll){
-      targets.push(...scope.querySelectorAll('.message .avatar,.message img,.message button,.global-announcement-message img,.global-announcement-message button').filter?[]:[]);
       for(const asset of scope.querySelectorAll('.message .avatar,.message img,.message button,.global-announcement-message img,.global-announcement-message button')){
         if(asset.tagName==='IMG'&&asset.closest('.avatar'))continue;
         targets.push(asset);
