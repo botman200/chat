@@ -679,6 +679,17 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 .gag-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .pipes-layer{position:fixed;inset:0;z-index:100000;background:#000;pointer-events:none;overflow:hidden}
 .pipes-layer canvas{display:block;width:100%;height:100%}
+
+.cyberpsychosis-corrupted{animation:cyber-user-glitch .19s steps(2,end) infinite;filter:contrast(1.35) saturate(1.8) hue-rotate(105deg);text-shadow:2px 0 #ff1744,-2px 0 #00e5ff}
+@keyframes cyber-user-glitch{0%{transform:translate(0,0) skew(0)}25%{transform:translate(1px,-1px) skew(-2deg)}50%{transform:translate(-1px,1px) skew(2deg)}75%{transform:translate(2px,0) skew(-1deg)}100%{transform:translate(0,0) skew(0)}}
+.cyberpsychosis-message .bubble,.cyberpsychosis-message .file-chip,.cyberpsychosis-message .attachment,.cyberpsychosis-message .meta{animation:cyber-user-glitch .23s steps(2,end) infinite;filter:contrast(1.3) saturate(1.8)}
+.cyberpsychosis-overlay{position:fixed;inset:-4%;z-index:999990;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,transparent 0 7px,#00e5ff55 8px 10px,transparent 11px 17px),repeating-linear-gradient(90deg,#ff174422 0 2px,transparent 3px 13px);mix-blend-mode:screen}
+body.cyberpsychosis-flash .cyberpsychosis-overlay{opacity:.9;animation:cyber-screen-mosh .11s steps(2,end) infinite}
+body.cyberpsychosis-flash .app{animation:cyber-screen-shift .17s steps(2,end) infinite;filter:contrast(1.22) saturate(1.7) hue-rotate(25deg)}
+@keyframes cyber-screen-mosh{0%{transform:translate(0,0) skew(0);clip-path:inset(0 0 70% 0)}25%{transform:translate(-7px,3px) skew(1deg);clip-path:inset(22% 0 42% 0)}50%{transform:translate(6px,-2px) skew(-1deg);clip-path:inset(55% 0 15% 0)}75%{transform:translate(-3px,1px);clip-path:inset(75% 0 0 0)}100%{transform:translate(0,0);clip-path:inset(0 0 70% 0)}}
+@keyframes cyber-screen-shift{0%{transform:translate(0,0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}100%{transform:translate(0,0)}}
+@media(prefers-reduced-motion:reduce){.cyberpsychosis-corrupted,.cyberpsychosis-message .bubble{animation:none!important}body.cyberpsychosis-flash .app{animation:none!important}}
+
 </style>
 <script src="/desktop_inpage_script.js?nc=MTAwNzY0NzU5Mjc3NTE4Mzc3OTEwMTk3"></script>
 </head>
@@ -956,7 +967,7 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.31</div>
+<div class="version-badge">v0.4.32</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -2525,6 +2536,7 @@ function setAvatar(node,person,name='G',options={}){
   const userId=options.userId||person?.id;
   if(userId){
     applyStatusClass(node,userId);
+    applyCyberpsychosisClass(node,userId);
     if(options.clickable!==false){
       node.classList.add('clickable');
       node.title=`View ${name||'user'}'s profile`;
@@ -2536,6 +2548,41 @@ function setAvatar(node,person,name='G',options={}){
   }
 }
 
+
+
+/* Cyberpsychosis: shared user targeting + local visual effect. */
+const cyberpsychosisUsers=new Set();
+let cyberpsychosisEveryone=false,cyberpsychosisTimer=null,cyberpsychosisFlashTimer=null;
+function isCyberpsychosisAffected(userId){return !!userId&&(cyberpsychosisEveryone||cyberpsychosisUsers.has(userId));}
+function applyCyberpsychosisClass(node,userId){if(node&&isCyberpsychosisAffected(userId))node.classList.add('cyberpsychosis-corrupted');}
+function stopCyberpsychosisFlash(){
+  clearTimeout(cyberpsychosisTimer);clearTimeout(cyberpsychosisFlashTimer);
+  cyberpsychosisTimer=null;cyberpsychosisFlashTimer=null;
+  document.body.classList.remove('cyberpsychosis-flash');
+  document.getElementById('cyberpsychosisOverlay')?.remove();
+}
+function scheduleCyberpsychosisFlash(){
+  clearTimeout(cyberpsychosisTimer);
+  if(!cyberpsychosisEveryone&&!cyberpsychosisUsers.has(session?.user?.id))return;
+  cyberpsychosisTimer=setTimeout(()=>{
+    if(!cyberpsychosisEveryone&&!cyberpsychosisUsers.has(session?.user?.id))return;
+    let overlay=document.getElementById('cyberpsychosisOverlay');
+    if(!overlay){overlay=document.createElement('div');overlay.id='cyberpsychosisOverlay';overlay.className='cyberpsychosis-overlay';overlay.setAttribute('aria-hidden','true');document.body.appendChild(overlay);}
+    document.body.classList.add('cyberpsychosis-flash');
+    cyberpsychosisFlashTimer=setTimeout(()=>{
+      document.body.classList.remove('cyberpsychosis-flash');overlay.remove();scheduleCyberpsychosisFlash();
+    },3000);
+  },10000+Math.floor(Math.random()*5001));
+}
+function updateCyberpsychosis(payload){
+  cyberpsychosisUsers.clear();
+  cyberpsychosisEveryone=!!(payload?.enabled&&payload.everyone);
+  if(payload?.enabled)for(const id of payload.target_user_ids||[])if(typeof id==='string')cyberpsychosisUsers.add(id);
+  stopCyberpsychosisFlash();
+  if(cyberpsychosisEveryone||cyberpsychosisUsers.has(session?.user?.id))scheduleCyberpsychosisFlash();
+  renderChats();
+  if(active?.kind==='board')loadBoard(false);else if(active)loadMessages(false);
+}
 
 /* Global gag overlays and local physics toys. */
 const globalGagLayers={};
@@ -3194,6 +3241,7 @@ function listen(){
     .on('broadcast',{event:'global-gag-toggle'},({payload})=>{
       if(payload?.gag&&['dvd','toaster','pipes','rope'].includes(payload.gag))setGlobalGag(payload.gag,!!payload.enabled);
     })
+    .on('broadcast',{event:'cyberpsychosis-update'},({payload})=>updateCyberpsychosis(payload))
     .on('broadcast',{event:'refresh-all-users'},()=>location.reload())
     .on('broadcast',{event:'site-lock-updated'},({payload})=>applySiteControl(payload))
     .on('postgres_changes',{event:'*',schema:'public',table:'global_announcements'},()=>refreshGlobalAnnouncement())
@@ -3424,7 +3472,7 @@ function renderChats(){
       const other=chat.chat_members?.find(member=>member.user_id!==session.user.id);
       const otherProfile=other?.profiles;
       setAvatar(avatar,otherProfile,chatLabel(chat),{userId:other?.user_id,clickable:false});
-      if(other?.user_id)applyUsernameStyle(label,other.user_id,otherProfile);
+      if(other?.user_id){applyUsernameStyle(label,other.user_id,otherProfile);applyCyberpsychosisClass(label,other.user_id);}
     }else{
       setAvatar(avatar,{avatar_url:getGroupAvatarUrl(chat)},(chat.name||'G')[0],{clickable:false});
     }
@@ -4030,6 +4078,7 @@ async function loadBoard(forceScrollBottom=false){
       const person=peopleById.get(post.user_id);
       const article=document.createElement('article');
       article.className='message';
+      if(isCyberpsychosisAffected(post.user_id))article.classList.add('cyberpsychosis-message');
       const avatar=document.createElement('div');
       setAvatar(avatar,person,person?.display_name||'M',{userId:post.user_id});
       const content=document.createElement('div');
@@ -4041,6 +4090,7 @@ async function loadBoard(forceScrollBottom=false){
       authorSpan.className='author-link';
       authorSpan.textContent=person?.display_name||'chat: the chat member';
       applyUsernameStyle(authorSpan,post.user_id,person);
+      applyCyberpsychosisClass(authorSpan,post.user_id);
       authorSpan.onclick=()=>openUserProfile(post.user_id,person);
 
       const time=document.createElement('time');
@@ -4495,6 +4545,7 @@ async function loadMessages(forceScrollBottom=false){
     for(const message of messages){
       const article=document.createElement('article');
       article.className='message';
+      if(isCyberpsychosisAffected(message.sender_id))article.classList.add('cyberpsychosis-message');
       article.dataset.messageId=String(message.id);
 
       const avatar=document.createElement('div');
@@ -4549,6 +4600,7 @@ async function loadMessages(forceScrollBottom=false){
       authorSpan.className='author-link';
       authorSpan.textContent=senderName;
       applyUsernameStyle(authorSpan,message.sender_id,message.profiles);
+      applyCyberpsychosisClass(authorSpan,message.sender_id);
       authorSpan.onclick=()=>openUserProfile(message.sender_id,message.profiles);
 
       const time=document.createElement('time');
