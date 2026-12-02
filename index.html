@@ -453,8 +453,10 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;pointer-events:none;background:rgba(255,105,180,.055);mix-blend-mode:screen}
 #chatTheChatIntroLogo{position:absolute;left:50%;top:calc(50% - 125px);width:min(300px,68vw,36vh);height:auto;max-height:34vh;object-fit:contain;opacity:0;transform:translate(-50%,-50%) scale(.92);filter:drop-shadow(0 0 12px rgba(255,70,190,.85));will-change:transform,opacity,filter}
 #afterHoursOverlay.flicker #chatTheChatIntroLogo{animation:afterHoursIgnite .95s steps(1,end) forwards,afterHoursRise 2.9s 1.15s cubic-bezier(.18,.68,.22,1) forwards}
-#skeletonRunner{position:fixed;z-index:99998;left:0;top:50%;width:clamp(280px,34vw,440px);height:auto;max-height:62vh;object-fit:contain;pointer-events:none;opacity:0;will-change:transform,opacity}
-#skeletonRunner.run{animation:skeletonDash .8s linear both}
+/* The runner lives behind the app and is invisible until its pass begins. */
+.app{position:relative;z-index:1}
+#skeletonRunner{position:fixed;z-index:0;left:0;top:50%;width:clamp(280px,34vw,440px);height:auto;max-height:62vh;object-fit:contain;pointer-events:none;opacity:0;visibility:hidden;will-change:transform,opacity}
+#skeletonRunner.run{visibility:visible;animation:skeletonDash .8s linear both}
 @keyframes skeletonDash{0%{opacity:0;transform:translate3d(-110%,-50%,0) scale(.92)}4%{opacity:1}94%{opacity:1}100%{opacity:0;transform:translate3d(110vw,-50%,0) scale(1.04)}}
 /* After-hours takeover */
 #afterHoursOverlay{
@@ -838,11 +840,17 @@ const skeletonRunner=el('skeletonRunner');
 function runSkeleton(){
   if(!skeletonRunner)return;
   skeletonRunner.classList.remove('run');
-  // Reload the GIF so every pass starts on its first frame.
+  // Restart the GIF at its first frame for each single cross-screen pass.
   skeletonRunner.src='skeleton-running-past.gif?run='+Date.now();
   void skeletonRunner.offsetWidth;
   skeletonRunner.classList.add('run');
 }
+skeletonRunner?.addEventListener('animationend',event=>{
+  if(event.animationName!=='skeletonDash')return;
+  // Stay completely hidden between passes, then immediately begin a fresh pass.
+  skeletonRunner.classList.remove('run');
+  if(!document.hidden)requestAnimationFrame(runSkeleton);
+});
 function scheduleSkeleton(){
   clearTimeout(skeletonTimer);
   skeletonTimer=setTimeout(runSkeleton,afterHoursActive?5100:2500);
