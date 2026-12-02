@@ -4151,6 +4151,7 @@ async function announceTyping(isTyping=true){
 const CHAT_ATTACHMENT_BUCKET='chat-attachments';
 const CHAT_ATTACHMENT_MAX_BYTES=15*1024*1024;
 const BASE64_FILE_MARKER='[[nbchat-file:v1]]';
+const BASE64_FILE_PENDING_MARKER='[[nbchat-file:pending:v1]]';
 const BASE64_FILE_MAX_BYTES=15*1024*1024;
 const BASE64_FILE_CHUNK_BYTES=192*1024;
 const BASE64_FILE_BATCH_SIZE=8;
@@ -4601,7 +4602,7 @@ async function loadMessages(forceScrollBottom=false){
         editWrap.append(editArea,editActions);
         content.appendChild(editWrap);
         setTimeout(()=>editArea.focus(),0);
-      }else if(parsed.body&&!parsed.body.startsWith(BASE64_FILE_MARKER)&&(!message.attachment_path||parsed.body!==message.attachment_name)){
+      }else if(parsed.body&&!parsed.body.startsWith(BASE64_FILE_MARKER)&&!parsed.body.startsWith(BASE64_FILE_PENDING_MARKER)&&(!message.attachment_path||parsed.body!==message.attachment_name)){
         const body=document.createElement('div');
         body.className='bubble';
         if(renderFormattedText(body,parsed.body)){
@@ -4610,7 +4611,19 @@ async function loadMessages(forceScrollBottom=false){
         content.appendChild(body);
       }
 
-      if(parsed.body.startsWith(BASE64_FILE_MARKER)){
+      if(parsed.body.startsWith(BASE64_FILE_PENDING_MARKER)){
+        const pendingCaption=parsed.body.slice(BASE64_FILE_PENDING_MARKER.length).replace(/^\n/,'');
+        if(pendingCaption){
+          const pendingBubble=document.createElement('div');
+          pendingBubble.className='bubble';
+          renderFormattedText(pendingBubble,pendingCaption);
+          content.appendChild(pendingBubble);
+        }
+        const pendingNote=document.createElement('div');
+        pendingNote.className='file-chip';
+        pendingNote.textContent='📎 '+(message.attachment_name||'File')+' — uploading…';
+        content.appendChild(pendingNote);
+      }else if(parsed.body.startsWith(BASE64_FILE_MARKER)){
         const caption=parsed.body.slice(BASE64_FILE_MARKER.length).replace(/^\n/,'');
         if(caption){
           const captionBubble=document.createElement('div');
@@ -4792,7 +4805,7 @@ async function send(){
     const targetChatId=active.id;
     if(file&&file.size>BASE64_FILE_MAX_BYTES)throw new Error('Files must be 15 MB or smaller');
     const baseText=file
-      ?BASE64_FILE_MARKER+(rawText?'\n'+rawText:'')
+      ?BASE64_FILE_PENDING_MARKER+(rawText?'\n'+rawText:'')
       :(rawText||(file?.name||'Attachment').slice(0,2000));
     const finalText=encodeMessagePayload(baseText,replyingTo,false);
 
@@ -4811,6 +4824,10 @@ async function send(){
     if(file){
       try{
         await uploadBase64FileChunks(file,sentMessageId,targetChatId);
+        const completedText=encodeMessagePayload(BASE64_FILE_MARKER+(rawText?'\n'+rawText:''),replyingTo,false);
+        const completion=await supabase.from('messages').update({text:completedText})
+          .eq('id',sentMessageId).eq('sender_id',session.user.id);
+        if(completion.error)throw new Error('File uploaded but could not mark it complete: '+completion.error.message);
       }catch(chunkError){
         await supabase.from('messages').delete().eq('id',sentMessageId).eq('sender_id',session.user.id);
         throw chunkError;
