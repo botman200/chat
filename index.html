@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chat: The Chat</title>
+<title>hi guys wlcome to chat: the chat</title>
 <link rel="icon" type="image/x-icon" href="./iconnb.ico">
 <style>
 *{box-sizing:border-box;border-radius:0}
@@ -525,7 +525,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 <body>
 <main class="app" id="app" hidden>
   <aside class="sidebar">
-    <div class="brand">Chat: The Chat</div>
+    <div class="brand">chat: the chat</div>
     <div class="actions">
       <button id="addContact">Add Friend</button>
       <button id="newGroup">New Group</button>
@@ -768,7 +768,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 
 <section class="modal" id="adminPanelModal"><div class="card admin-panel-card">
   <div class="admin-panel-heading"><h2>admin panel</h2><button class="cancel" data-close="adminPanelModal">Close</button></div>
-  <iframe id="adminPanelFrame" class="admin-panel-frame" title="Chat: The Chat admin panel" src="about:blank"></iframe>
+  <iframe id="adminPanelFrame" class="admin-panel-frame" title="chat: the chat admin panel" src="about:blank"></iframe>
 </div></section>
 
 <section class="modal" id="settingsModal"><div class="card settings-card">
@@ -920,7 +920,7 @@ let unreadCounts=new Map();
 let lastReadTimestamps=new Map();
 
 // Tab Title Mention Counter
-const BASE_TITLE='Chat: The Chat';
+const BASE_TITLE='chat: the chat';
 let unreadMentionCount=0;
 
 function updateTabTitle(){
@@ -990,7 +990,7 @@ function getDefaultWotd(){
 function getRoomWotd(roomId){
   if(customWotdCache.has(roomId))return customWotdCache.get(roomId);
   try{
-    const raw=localStorage.getItem(`Chat: The Chat-wotd:${roomId}`);
+    const raw=localStorage.getItem(`chat: the chat-wotd:${roomId}`);
     if(raw){
       const parsed=JSON.parse(raw);
       if(parsed?.word){
@@ -1004,10 +1004,10 @@ function getRoomWotd(roomId){
 function saveRoomWotd(roomId,wotdObj){
   if(wotdObj&&wotdObj.word){
     customWotdCache.set(roomId,wotdObj);
-    try{localStorage.setItem(`Chat: The Chat-wotd:${roomId}`,JSON.stringify(wotdObj))}catch{}
+    try{localStorage.setItem(`chat: the chat-wotd:${roomId}`,JSON.stringify(wotdObj))}catch{}
   }else{
     customWotdCache.delete(roomId);
-    try{localStorage.removeItem(`Chat: The Chat-wotd:${roomId}`)}catch{}
+    try{localStorage.removeItem(`chat: the chat-wotd:${roomId}`)}catch{}
   }
 }
 
@@ -1281,7 +1281,7 @@ function getGroupAvatarUrl(chat){
   if(chat.avatar_url)return chat.avatar_url;
   if(groupAvatarCache.has(chat.id))return groupAvatarCache.get(chat.id);
   try{
-    const local=localStorage.getItem(`Chat: The Chat-group-avatar:${chat.id}`)||'';
+    const local=localStorage.getItem(`chat: the chat-group-avatar:${chat.id}`)||'';
     if(local){
       groupAvatarCache.set(chat.id,local);
       return local;
@@ -1293,8 +1293,8 @@ function setGroupAvatarUrl(chatId,url){
   if(url)groupAvatarCache.set(chatId,url);
   else groupAvatarCache.delete(chatId);
   try{
-    if(url)localStorage.setItem(`Chat: The Chat-group-avatar:${chatId}`,url);
-    else localStorage.removeItem(`Chat: The Chat-group-avatar:${chatId}`);
+    if(url)localStorage.setItem(`chat: the chat-group-avatar:${chatId}`,url);
+    else localStorage.removeItem(`chat: the chat-group-avatar:${chatId}`);
   }catch{}
 }
 function renderHeaderGroupAvatar(chat){
@@ -1324,7 +1324,7 @@ function getStoredStatusMessage(userId,personObj=null){
   }
   if(customStatusCache.has(userId))return customStatusCache.get(userId);
   try{
-    const local=localStorage.getItem(`Chat: The Chat-status-msg:${userId}`)||'';
+    const local=localStorage.getItem(`chat: the chat-status-msg:${userId}`)||'';
     if(local){
       customStatusCache.set(userId,local);
       return local;
@@ -1348,7 +1348,7 @@ function updateMySidebarStatus(){
 /* --- Mute & Moderation Helpers --- */
 function loadLocalMutes(){
   try{
-    const raw=JSON.parse(localStorage.getItem('Chat: The Chat-muted-users')||'{}');
+    const raw=JSON.parse(localStorage.getItem('chat: the chat-muted-users')||'{}');
     const now=Date.now();
     for(const[uid,until]of Object.entries(raw)){
       const ts=Number(until);
@@ -1363,7 +1363,7 @@ function saveLocalMutes(){
     for(const[uid,until]of mutedUsersMap.entries()){
       if(until>now)obj[uid]=until;
     }
-    localStorage.setItem('Chat: The Chat-muted-users',JSON.stringify(obj));
+    localStorage.setItem('chat: the chat-muted-users',JSON.stringify(obj));
   }catch{}
 }
 function getMuteExpiry(userId,personObj=null){
@@ -1457,7 +1457,7 @@ function getStoredNameStyle(userId,personObj=null){
   if(personObj?.name_color)return personObj.name_color;
   if(nameStylesCache.has(userId))return nameStylesCache.get(userId);
   try{
-    const local=localStorage.getItem(`Chat: The Chat-name-color:${userId}`);
+    const local=localStorage.getItem(`chat: the chat-name-color:${userId}`);
     if(local){
       nameStylesCache.set(userId,local);
       return local;
@@ -1674,7 +1674,7 @@ function loadReadState(){
   lastReadTimestamps=new Map();
   if(!session)return;
   try{
-    const saved=JSON.parse(localStorage.getItem(`Chat: The Chat-read-ts:${session.user.id}`)||'{}');
+    const saved=JSON.parse(localStorage.getItem(`chat: the chat-read-ts:${session.user.id}`)||'{}');
     if(saved&&typeof saved==='object'){
       for(const[k,v]of Object.entries(saved)){
         if(typeof v==='string')lastReadTimestamps.set(k,v);
@@ -1687,7 +1687,7 @@ function saveReadState(){
   try{
     const obj={};
     for(const[k,v]of lastReadTimestamps.entries())obj[k]=v;
-    localStorage.setItem(`Chat: The Chat-read-ts:${session.user.id}`,JSON.stringify(obj));
+    localStorage.setItem(`chat: the chat-read-ts:${session.user.id}`,JSON.stringify(obj));
   }catch(e){console.warn('Could not save read state:',e)}
 }
 function markChatAsRead(chatId,latestTimestamp=null){
@@ -1711,7 +1711,7 @@ function formatUnreadCount(count){
 /* --- Message Reactions Engine --- */
 function loadLocalReactions(chatId){
   try{
-    const raw=JSON.parse(localStorage.getItem(`Chat: The Chat-reactions:${chatId}`)||'{}');
+    const raw=JSON.parse(localStorage.getItem(`chat: the chat-reactions:${chatId}`)||'{}');
     for(const[msgId,emojiMap]of Object.entries(raw)){
       const m=new Map();
       for(const[emoji,users]of Object.entries(emojiMap)){
@@ -1731,7 +1731,7 @@ function saveLocalReactions(chatId){
       }
       if(Object.keys(obj).length)out[msgId]=obj;
     }
-    localStorage.setItem(`Chat: The Chat-reactions:${chatId}`,JSON.stringify(out));
+    localStorage.setItem(`chat: the chat-reactions:${chatId}`,JSON.stringify(out));
   }catch{}
 }
 async function fetchReactionsForMessages(chatId,messageIds){
@@ -2158,14 +2158,14 @@ function loadPinnedChats(){
   pinnedChatIds=new Set();
   if(!session)return;
   try{
-    const saved=JSON.parse(localStorage.getItem(`Chat: The Chat-pinned-chats:${session.user.id}`)||'[]');
+    const saved=JSON.parse(localStorage.getItem(`chat: the chat-pinned-chats:${session.user.id}`)||'[]');
     if(Array.isArray(saved))pinnedChatIds=new Set(saved.filter(id=>typeof id==='string'));
   }catch(error){console.warn('Could not load pinned chats:',error)}
 }
 function savePinnedChats(){
   if(!session)return;
   try{
-    localStorage.setItem(`Chat: The Chat-pinned-chats:${session.user.id}`,JSON.stringify([...pinnedChatIds]));
+    localStorage.setItem(`chat: the chat-pinned-chats:${session.user.id}`,JSON.stringify([...pinnedChatIds]));
   }catch(error){
     console.warn('Could not save pinned chats:',error);
     toast('couldn\'t save stars here.');
@@ -2210,7 +2210,7 @@ function applyDisplaySettings(){
   document.body.classList.toggle('high-contrast',el('contrastSetting').checked);
   document.body.classList.toggle('reduced-motion',el('motionSetting').checked);
   try{
-    localStorage.setItem('Chat: The Chat-display-settings',JSON.stringify({
+    localStorage.setItem('chat: the chat-display-settings',JSON.stringify({
       theme,text:el('textSetting').value,contrast:el('contrastSetting').checked,
       reducedMotion:el('motionSetting').checked
     }));
@@ -2255,12 +2255,12 @@ async function openUserProfile(userId,fallbackPerson=null){
   let localBio='';
   let localStatusMsg='';
   try{
-    localBio=localStorage.getItem(`Chat: The Chat-bio:${userId}`)||'';
-    localStatusMsg=localStorage.getItem(`Chat: The Chat-status-msg:${userId}`)||'';
+    localBio=localStorage.getItem(`chat: the chat-bio:${userId}`)||'';
+    localStatusMsg=localStorage.getItem(`chat: the chat-status-msg:${userId}`)||'';
   }catch{}
 
   const nameHeading=el('viewProfileName');
-  nameHeading.textContent=person.display_name||'Chat: The Chat Member';
+  nameHeading.textContent=person.display_name||'chat: the chat Member';
   applyUsernameStyle(nameHeading,userId,person);
 
   const initialStatusMsg=person.status_message??localStatusMsg;
@@ -2292,7 +2292,7 @@ async function openUserProfile(userId,fallbackPerson=null){
     if(person.status_message)customStatusCache.set(userId,person.status_message);
     profileCache.set(userId,person);
     if(viewedProfileUserId===userId){
-      nameHeading.textContent=person.display_name||'Chat: The Chat Member';
+      nameHeading.textContent=person.display_name||'chat: the chat Member';
       applyUsernameStyle(nameHeading,userId,person);
       if(person.status_message){
         statusLineEl.hidden=false;
@@ -2556,7 +2556,7 @@ async function loadProfile(){
   if(result.error)throw result.error;
   profile=result.data;
   if(!profile){
-    const name=el('displayName').value.trim().slice(0,40)||session.user.email?.split('@')[0]||'Chat: The Chat member';
+    const name=el('displayName').value.trim().slice(0,40)||session.user.email?.split('@')[0]||'chat: the chat member';
     const inserted=await supabase.from('profiles').insert({id:session.user.id,display_name:name}).select().single();
     if(inserted.error)throw inserted.error;
     profile=inserted.data;
@@ -2565,9 +2565,9 @@ async function loadProfile(){
   let localColor='';
   let localStatusMsg='';
   try{
-    localBio=localStorage.getItem(`Chat: The Chat-bio:${session.user.id}`)||'';
-    localColor=localStorage.getItem(`Chat: The Chat-name-color:${session.user.id}`)||'';
-    localStatusMsg=localStorage.getItem(`Chat: The Chat-status-msg:${session.user.id}`)||'';
+    localBio=localStorage.getItem(`chat: the chat-bio:${session.user.id}`)||'';
+    localColor=localStorage.getItem(`chat: the chat-name-color:${session.user.id}`)||'';
+    localStatusMsg=localStorage.getItem(`chat: the chat-status-msg:${session.user.id}`)||'';
   }catch{}
   const resolvedColor=profile.name_color??localColor;
   const resolvedStatusMsg=profile.status_message??localStatusMsg;
@@ -2610,7 +2610,7 @@ async function checkAdminPanelAccess(){
 }
 function listen(){
   presenceChannel?.unsubscribe();
-  presenceChannel=supabase.channel('Chat: The Chat-presence',{
+  presenceChannel=supabase.channel('chat: the chat-presence',{
     config:{presence:{key:session.user.id}}
   });
   presenceChannel
@@ -2649,7 +2649,7 @@ function listen(){
     });
 
   friendsChannel?.unsubscribe();
-  friendsChannel=supabase.channel('Chat: The Chat-friends',{
+  friendsChannel=supabase.channel('chat: the chat-friends',{
     config:{broadcast:{self:false}}
   })
     .on('broadcast',{event:'friend-sync'},({payload})=>{
@@ -2673,7 +2673,7 @@ function listen(){
     .subscribe();
 
   moderationChannel?.unsubscribe();
-  moderationChannel=supabase.channel('Chat: The Chat-moderation',{
+  moderationChannel=supabase.channel('chat: the chat-moderation',{
     config:{broadcast:{self:true}}
   })
     .on('broadcast',{event:'force-rename'},({payload})=>{
@@ -3595,7 +3595,7 @@ async function loadBoard(forceScrollBottom=false){
 
       const authorSpan=document.createElement('span');
       authorSpan.className='author-link';
-      authorSpan.textContent=person?.display_name||'Chat: The Chat member';
+      authorSpan.textContent=person?.display_name||'chat: the chat member';
       applyUsernameStyle(authorSpan,post.user_id,person);
       authorSpan.onclick=()=>openUserProfile(post.user_id,person);
 
@@ -4723,11 +4723,11 @@ el('saveProfile').onclick=async()=>{
     }
 
     try{
-      localStorage.setItem(`Chat: The Chat-bio:${session.user.id}`,bio);
-      if(statusMsg)localStorage.setItem(`Chat: The Chat-status-msg:${session.user.id}`,statusMsg);
-      else localStorage.removeItem(`Chat: The Chat-status-msg:${session.user.id}`);
-      if(chosenStyle)localStorage.setItem(`Chat: The Chat-name-color:${session.user.id}`,chosenStyle);
-      else localStorage.removeItem(`Chat: The Chat-name-color:${session.user.id}`);
+      localStorage.setItem(`chat: the chat-bio:${session.user.id}`,bio);
+      if(statusMsg)localStorage.setItem(`chat: the chat-status-msg:${session.user.id}`,statusMsg);
+      else localStorage.removeItem(`chat: the chat-status-msg:${session.user.id}`);
+      if(chosenStyle)localStorage.setItem(`chat: the chat-name-color:${session.user.id}`,chosenStyle);
+      else localStorage.removeItem(`chat: the chat-name-color:${session.user.id}`);
     }catch{}
 
     if(chosenStyle)nameStylesCache.set(session.user.id,chosenStyle);
@@ -4940,7 +4940,7 @@ el('adminPanelModal').addEventListener('close',()=>{
 
 function settingsInit(){
   let prefs={};
-  try{prefs=JSON.parse(localStorage.getItem('Chat: The Chat-display-settings')||'{}')}catch{}
+  try{prefs=JSON.parse(localStorage.getItem('chat: the chat-display-settings')||'{}')}catch{}
   el('themeSetting').value=['light','dark','system'].includes(prefs.theme)?prefs.theme:'system';
   el('textSetting').value=prefs.text==='large'?'large':'normal';
   el('contrastSetting').checked=!!prefs.contrast;
@@ -5033,7 +5033,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     setTimeout(()=>{
       if(session?.user?.id!==nextSession.user.id)return;
       enterApp().catch(error=>{
-        console.error('Chat: The Chat enterApp error:',error);
+        console.error('chat: the chat enterApp error:',error);
         toast(`couldn't open app: ${error.message}`);
         showError('authError',`couldn't open app: ${error.message}`);
       });
