@@ -496,15 +496,10 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 
 /* After-hours pink atmosphere and one-shot skeleton pass */
 body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;pointer-events:none;background:rgba(235,125,165,.12);mix-blend-mode:multiply}
-/* Original transparent GIF gag, sized large enough to read clearly. */
 .app{position:relative;z-index:1}
 #skeletonRunner{position:fixed;z-index:100000;left:0;top:50%;width:clamp(420px,48vw,620px);height:auto;max-height:76vh;object-fit:contain;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(calc(-100% - 24px),-50%,0);will-change:transform,opacity}
 #skeletonRunner.run{visibility:visible;animation:skeletonDash .6s linear both}
 @keyframes skeletonDash{0%{opacity:0;transform:translate3d(calc(-100% - 24px),-50%,0) scale(.96)}3%{opacity:1}100%{opacity:1;transform:translate3d(calc(100vw + 24px),-50%,0) scale(1.04)}}
-  4%{opacity:1}
-  50%{transform:translate3d(50vw,-50%,0) rotate(4deg) scale(1.04)}
-  100%{opacity:1;transform:translate3d(calc(100vw + 24px),-50%,0) rotate(-5deg) scale(.96)}
-}
 /* After-hours takeover */
 #afterHoursOverlay{
   position:fixed;inset:0;z-index:99999;display:none;overflow:hidden;
@@ -845,7 +840,7 @@ body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;po
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.4.5</div>
+<div class="version-badge">v0.4.6</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -891,11 +886,11 @@ if(afterHoursActive){
   document.body.classList.add('after-hours-active');
 }
 function runSkeleton(){
-  if(!skeletonRunner||!document.body.classList.contains('after-hours-active'))return;
+  if(!skeletonRunner||!afterHoursActive)return;
   // Wait for the original GIF to finish loading before starting the short pass.
   if(!skeletonRunner.complete||!skeletonRunner.naturalWidth){
     skeletonRunner.addEventListener('load',()=>{
-      if(document.body.classList.contains('after-hours-active'))runSkeleton();
+      if(afterHoursActive)runSkeleton();
     },{once:true});
     return;
   }
@@ -912,7 +907,7 @@ function stopSkeleton(){
 }
 function scheduleSkeleton(){
   clearTimeout(skeletonTimer);
-  if(!document.body.classList.contains('after-hours-active')){stopSkeleton();return;}
+  if(!afterHoursActive){stopSkeleton();return;}
   skeletonTimer=setTimeout(runSkeleton,5300);
 }
 
@@ -931,7 +926,7 @@ function playAfterHoursIntro(){
   overlay.classList.add('active');
   void overlay.offsetWidth;
   overlay.classList.add('flicker');
-  setTimeout(()=>{if(document.body.classList.contains('after-hours-active'))overlay.classList.add('lighting');},900);
+  setTimeout(()=>{if(afterHoursActive)overlay.classList.add('lighting');},900);
   afterHoursFinishTimer=setTimeout(()=>{
     overlay.classList.remove('active','lighting','flicker','logo-flicker');
   },5100);
@@ -942,19 +937,18 @@ function stopAfterHoursExperience(){
   el('afterHoursOverlay').classList.remove('active','lighting','flicker','logo-flicker');
 }
 function syncAfterHours(){
+  const wasScheduled=afterHoursActive;
   const shouldBeActive=isAfterHoursNow();
-  if(shouldBeActive===afterHoursActive)return;
+  if(shouldBeActive===wasScheduled)return;
   afterHoursActive=shouldBeActive;
-  const before=document.body.classList.contains('after-hours-active');
   applyDisplaySettings();
-  const now=document.body.classList.contains('after-hours-active');
-  if(now&&!before){playAfterHoursIntro();scheduleSkeleton();}
-  else if(!now&&before){stopAfterHoursExperience();}
+  if(shouldBeActive){playAfterHoursIntro();scheduleSkeleton();}
+  else{stopAfterHoursExperience();}
 }
 // Start the scheduled intro without waiting on GIF decoding. The runner
 // is preloaded and loops invisibly while the intro plays.
 setTimeout(()=>{
-  if(document.body.classList.contains('after-hours-active')){
+  if(afterHoursActive){
     playAfterHoursIntro();
     scheduleSkeleton();
   }
