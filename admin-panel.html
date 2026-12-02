@@ -220,23 +220,13 @@ tr:hover td{background:#f5f9ff}
   </div>
 
   <section id="jollyvisionControls" style="margin:14px 0;padding:14px;border:4px ridge #15803d;background:repeating-linear-gradient(135deg,#f0fdf4 0 12px,#fee2e2 12px 24px);box-shadow:0 0 0 3px #facc15,0 0 18px rgba(185,28,28,.35)">
-    <h2 style="margin:0 0 6px;color:#166534">🎄 Jollyvision <small style="font-size:11px">ADMIN BUILD v0.4.54</small></h2>
+    <h2 style="margin:0 0 6px;color:#166534">🎄 Jollyvision <small style="font-size:11px">ADMIN BUILD v0.4.55</small></h2>
     <p style="margin:0 0 10px;color:#14532d;font-size:12px">A persistent Christmas takeover for every non-admin user. Reloading will not remove it. Only an admin can switch it off.</p>
     <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
       <button type="button" id="jollyvisionToggleBtn" class="mini btn-danger" aria-pressed="false">🎄 TURN JOLLYVISION ON</button>
       <strong id="jollyvisionStatus" style="font-size:12px;color:#166534">Loading state…</strong>
     </div>
     <p id="jollyvisionHint" style="font-size:10px;color:#166534;margin:8px 0 0">Run jollyvision.sql once in Supabase before enabling.</p>
-  </section>
-
-  <section id="hammerModeControls" style="margin:14px 0;padding:13px;border:3px ridge #64748b;background:linear-gradient(135deg,#f8fafc,#dbeafe)">
-    <h2 style="margin:0 0 6px;color:#1e3a8a">🔨 Hammer Mode <small style="font-size:11px">ADMIN BUILD v0.4.54</small></h2>
-    <p style="margin:0 0 9px;color:#334155;font-size:12px">Turn the chat into a physics playground. Click message boxes and visible assets with the hammer to launch them. Objects collide, bounce, and stay on screen until you reload the chat.</p>
-    <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
-      <button type="button" id="hammerModeToggleBtn" class="mini btn-danger" aria-pressed="false">🔨 ACTIVATE HAMMER MODE</button>
-      <strong id="hammerModeStatus" style="font-size:12px;color:#1e3a8a">Inactive</strong>
-    </div>
-    <p style="font-size:10px;color:#475569;margin:8px 0 0">Admin-only and local to the admin's open chat tab. Reloading restores the normal layout.</p>
   </section>
 
   <!-- 1. Community Stats Box -->
@@ -1089,19 +1079,6 @@ async function initAdminPanel(){
   el('adminWrap').hidden=false;
   await loadSiteControl();
   el('jollyvisionToggleBtn').onclick=toggleJollyvision;
-  let hammerModeEnabled=false;
-  el('hammerModeToggleBtn').onclick=async()=>{
-    if(!modChannel){toast('Admin channel is not ready yet.');return;}
-    const enabled=!hammerModeEnabled;
-    const result=await modChannel.send({type:'broadcast',event:'hammer-mode-toggle',payload:{enabled}});
-    if(result!=='ok'){toast('Could not toggle Hammer Mode.');return;}
-    hammerModeEnabled=enabled;
-    el('hammerModeToggleBtn').textContent=enabled?'🔨 DEACTIVATE HAMMER MODE':'🔨 ACTIVATE HAMMER MODE';
-    el('hammerModeToggleBtn').setAttribute('aria-pressed',String(enabled));
-    el('hammerModeStatus').textContent=enabled?'Active in your main chat tab':'Inactive';
-    await recordAdminAction((enabled?'activated':'deactivated')+' local Hammer Mode');
-    toast(enabled?'Hammer Mode activated. Switch to your main chat tab.':'Hammer Mode deactivated.');
-  };
   el('jollyvisionJumpBtn').onclick=()=>el('jollyvisionControls').scrollIntoView({behavior:'smooth',block:'start'});
   await loadJollyvisionAdminState();
 
