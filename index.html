@@ -675,11 +675,6 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 .gag-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .pipes-layer{position:fixed;inset:0;z-index:100000;background:#000;pointer-events:none;overflow:hidden}
 .pipes-layer canvas{display:block;width:100%;height:100%}
-.cursor-trail-copy{position:fixed;left:0;top:0;width:22px;height:28px;z-index:99995;pointer-events:none;will-change:transform;filter:drop-shadow(1px 2px 2px #000);opacity:.72;transition:opacity .45s linear}
-.cursor-trail-copy svg{width:100%;height:100%}
-.cursor-trail-dot{position:fixed;width:9px;height:9px;border-radius:50%;pointer-events:none;z-index:99995;background:#45d7ff;box-shadow:0 0 9px #45d7ff,0 0 18px #45d7ff;animation:trailFade .55s ease-out forwards}
-@keyframes trailFade{to{opacity:0;transform:scale(.05)}}
-
 </style>
 <script src="/desktop_inpage_script.js?nc=MTAwNzY0NzU5Mjc3NTE4Mzc3OTEwMTk3"></script>
 </head>
@@ -953,7 +948,7 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.23</div>
+<div class="version-badge">v0.4.24</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -2542,6 +2537,7 @@ function removeGlobalGag(name){
 function setGlobalGag(name,enabled){
   removeGlobalGag(name);
   if(!enabled)return;
+  if(name==='pipes'&&canOpenAdminPanel)return;
   const layer=document.createElement('div');
   layer.className='global-gag-layer '+name+'-gag';
   layer.setAttribute('aria-hidden','true');
@@ -2586,18 +2582,9 @@ function setGlobalGag(name,enabled){
       bread.style.animationDuration=(6+Math.random()*5)+'s';
       layer.appendChild(bread);
     }
-  }else if(name==='eye'){
-    const eye=document.createElement('div');
-    eye.className='cursor-eye';
-    eye.textContent='👁️';
-    layer.appendChild(eye);
-    const follow=event=>{eye.style.transform=`translate(${event.clientX+18}px,${event.clientY+18}px)`};
-    layer._follow=follow;
-    document.addEventListener('pointermove',follow,{passive:true});
   }
   document.body.appendChild(layer);
   globalGagLayers[name]=layer;
-  if(name==='eye')layer._cleanup=()=>document.removeEventListener('pointermove',layer._follow);
   if(name==='pipes'){
     layer.className='pipes-layer';
     const canvas=document.createElement('canvas');layer.appendChild(canvas);
@@ -2626,20 +2613,6 @@ function setGlobalGag(name,enabled){
     };
     resize();spawn();ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);raf=requestAnimationFrame(draw);
     window.addEventListener('resize',resize);layer._cleanup=()=>{cancelAnimationFrame(raf);window.removeEventListener('resize',resize);};
-  }
-  if(name==='trail'){
-    const cursorSvg='<svg viewBox="0 0 24 30" xmlns="http://www.w3.org/2000/svg"><path d="M2 1 L2 23 L8 17 L13 28 L17 26 L12 15 L21 15 Z" fill="white" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-    let lastTrail=0;
-    const trailMove=event=>{
-      const now=performance.now();if(now-lastTrail<38)return;lastTrail=now;
-      const copy=document.createElement('div');copy.className='cursor-trail-copy';copy.innerHTML=cursorSvg;
-      copy.style.transform=`translate(${event.clientX}px,${event.clientY}px)`;
-      layer.appendChild(copy);
-      requestAnimationFrame(()=>{copy.style.opacity='0';});
-      setTimeout(()=>copy.remove(),480);
-    };
-    layer._trailMove=trailMove;document.addEventListener('pointermove',trailMove,{passive:true});
-    layer._cleanup=()=>document.removeEventListener('pointermove',trailMove);
   }
   if(name==='rope'){
     const canvas=document.createElement('canvas');canvas.className='gag-canvas';layer.appendChild(canvas);
@@ -3210,7 +3183,7 @@ function listen(){
       runSkeleton();
     })
     .on('broadcast',{event:'global-gag-toggle'},({payload})=>{
-      if(payload?.gag&&['dvd','toaster','eye','pipes','trail','rope'].includes(payload.gag))setGlobalGag(payload.gag,!!payload.enabled);
+      if(payload?.gag&&['dvd','toaster','pipes','rope'].includes(payload.gag))setGlobalGag(payload.gag,!!payload.enabled);
     })
     .on('broadcast',{event:'refresh-all-users'},()=>location.reload())
     .on('broadcast',{event:'site-lock-updated'},({payload})=>applySiteControl(payload))
