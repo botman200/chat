@@ -577,19 +577,22 @@ body.reduced-motion #skeletonRunner.run{animation-duration:.6s!important;animati
 #win98Desktop{display:none;position:fixed;inset:0;z-index:9998;background:#008080;color:#111;font:13px Tahoma,Verdana,sans-serif;padding:18px 14px 42px;overflow:hidden}
 #win98Desktop.active{display:block}
 .win98-icons{display:grid;grid-auto-flow:row;grid-template-columns:76px;gap:18px;width:90px}
-.win98-icon{width:72px;color:#fff;text-align:center;text-shadow:1px 1px #000;display:flex;flex-direction:column;align-items:center;gap:5px}
+.win98-icon{width:72px;min-height:68px;color:#fff;text-align:center;text-shadow:1px 1px #000;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border:0;padding:4px}
+.win98-icon:hover{background:#ffffff22;outline:1px dotted #fff}
 .win98-icon-symbol{font-size:30px;line-height:1.1;text-shadow:1px 1px #000}
-.win98-window{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 34px));background:#c0c0c0;border:2px outset #fff;padding:3px;box-shadow:2px 2px 0 #333}
-.win98-titlebar{height:23px;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:bold;padding:4px 6px;display:flex;justify-content:space-between;align-items:center}
-.win98-close{background:#c0c0c0;border:2px outset #fff;width:19px;height:18px;line-height:12px;text-align:center;font-weight:bold}
-.win98-window-body{padding:22px 18px;display:flex;align-items:center;gap:16px;min-height:130px}
-.win98-alert-icon{font-size:38px}
-.win98-window-actions{display:flex;justify-content:center;padding:0 0 12px}
-.win98-window-actions span{padding:4px 28px;background:#c0c0c0;border:2px outset #fff}
 .win98-taskbar{position:absolute;left:0;right:0;bottom:0;height:38px;background:#c0c0c0;border-top:2px solid #fff;display:flex;align-items:center;padding:4px;gap:6px;box-shadow:0 -1px #808080}
-.win98-start{font-weight:bold;padding:4px 9px;border:2px outset #fff;background:#c0c0c0}
-.win98-task{border:2px inset #fff;padding:5px 12px;min-width:130px;background:#c0c0c0}
-.win98-clock{margin-left:auto;border:2px inset #fff;padding:5px 9px}
+.win98-start,.win98-task{font-weight:bold;padding:4px 9px;border:2px outset #fff;background:#c0c0c0;color:#111}
+.win98-task{border-style:inset;min-width:130px;font-weight:normal}
+.win98-clock{margin-left:auto;border:2px inset #fff;padding:5px 9px;background:#c0c0c0}
+.win98-start-menu{display:none;position:absolute;left:4px;bottom:38px;width:190px;padding:5px;background:#c0c0c0;border:2px outset #fff;box-shadow:2px 2px #333;z-index:2}
+.win98-start-menu.open{display:grid;gap:4px}
+.win98-menu-item{width:100%;text-align:left;padding:7px;background:#c0c0c0;color:#111;border:1px solid transparent}
+.win98-menu-item:hover{background:#000080;color:#fff}
+.win98-app-window{display:none;position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 30px));background:#c0c0c0;border:2px outset #fff;padding:3px;box-shadow:2px 2px #333}
+.win98-app-window.open{display:block}
+.win98-titlebar{height:23px;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:bold;padding:4px 6px;display:flex;justify-content:space-between;align-items:center}
+.win98-close{background:#c0c0c0;color:#111;border:2px outset #fff;padding:0 6px;font-weight:bold}
+.win98-app-body{padding:16px;min-height:90px;background:#fff;margin-top:3px;color:#111}
 </style>
 <script src="/desktop_inpage_script.js?nc=MTAwNzY0NzU5Mjc3NTE4Mzc3OTEwMTk3"></script>
 </head>
@@ -858,7 +861,7 @@ body.reduced-motion #skeletonRunner.run{animation-duration:.6s!important;animati
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.4.13</div>
+<div class="version-badge">v0.4.14</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -867,17 +870,21 @@ body.reduced-motion #skeletonRunner.run{animation-duration:.6s!important;animati
 </div>
 <div id="win98Desktop" aria-hidden="true">
   <div class="win98-icons">
-    <div class="win98-icon"><span class="win98-icon-symbol">🖥️</span><span>My Computer</span></div>
-    <div class="win98-icon"><span class="win98-icon-symbol">📁</span><span>My Documents</span></div>
-    <div class="win98-icon"><span class="win98-icon-symbol">🌐</span><span>Internet Explorer</span></div>
-    <div class="win98-icon"><span class="win98-icon-symbol">🗑️</span><span>Recycle Bin</span></div>
+    <button type="button" class="win98-icon" data-win-app="My Computer"><span class="win98-icon-symbol">🖥️</span><span>My Computer</span></button>
+    <button type="button" class="win98-icon" data-win-app="My Documents"><span class="win98-icon-symbol">📁</span><span>My Documents</span></button>
+    <button type="button" class="win98-icon" data-win-app="Internet Explorer"><span class="win98-icon-symbol">🌐</span><span>Internet Explorer</span></button>
+    <button type="button" class="win98-icon" data-win-app="Recycle Bin"><span class="win98-icon-symbol">🗑️</span><span>Recycle Bin</span></button>
   </div>
-  <div class="win98-window">
-    <div class="win98-titlebar"><span>chat: the chat - System Message</span><span class="win98-close">×</span></div>
-    <div class="win98-window-body"><span class="win98-alert-icon">ℹ️</span><span>Welcome to Windows 98.<br><br>chat: the chat is experiencing a nostalgic software moment.</span></div>
-    <div class="win98-window-actions"><span>OK</span></div>
+  <div class="win98-app-window" id="win98AppWindow" aria-hidden="true">
+    <div class="win98-titlebar"><span id="win98AppTitle">My Computer</span><button type="button" class="win98-close" id="win98AppClose" aria-label="Close window">×</button></div>
+    <div class="win98-app-body" id="win98AppBody">This PC</div>
   </div>
-  <div class="win98-taskbar"><span class="win98-start">⊞ Start</span><span class="win98-task">🖥️ chat: the chat</span><span class="win98-clock">9:41 PM</span></div>
+  <div class="win98-start-menu" id="win98StartMenu">
+    <button type="button" class="win98-menu-item" data-win-menu="My Computer">🖥️ My Computer</button>
+    <button type="button" class="win98-menu-item" data-win-menu="Internet Explorer">🌐 Internet Explorer</button>
+    <button type="button" class="win98-menu-item" data-win-menu="shutdown">⏻ Shut Down</button>
+  </div>
+  <div class="win98-taskbar"><button type="button" class="win98-start" id="win98Start">⊞ Start</button><button type="button" class="win98-task" id="win98Task">🖥️ chat: the chat</button><span class="win98-clock" id="win98Clock">9:41 PM</span></div>
 </div>
 <img id="skeletonRunner" src="./d2a2aa65eeeb61248df8bde83e039f8f-ezgif.com-remove-background%20(1).gif" alt="" aria-hidden="true">
 
@@ -2727,6 +2734,46 @@ async function checkAdminPanelAccess(){
   updateCozyBanner();
   if(canOpenAdminPanel)await loadChats();
 }
+function closeWin98App(){
+  const app=el('win98AppWindow');
+  if(app){app.classList.remove('open');app.setAttribute('aria-hidden','true')}
+}
+function openWin98App(name){
+  const app=el('win98AppWindow'),title=el('win98AppTitle'),body=el('win98AppBody');
+  if(!app||!title||!body)return;
+  title.textContent=name;
+  const descriptions={
+    'My Computer':'Local drives and system devices',
+    'My Documents':'There are no documents in this folder.',
+    'Internet Explorer':'The page cannot be displayed.',
+    'Recycle Bin':'The Recycle Bin is empty.'
+  };
+  body.textContent=descriptions[name]||name;
+  app.classList.add('open');
+  app.setAttribute('aria-hidden','false');
+  el('win98StartMenu')?.classList.remove('open');
+}
+function setupWin98Desktop(){
+  el('win98Start')?.addEventListener('click',()=>el('win98StartMenu')?.classList.toggle('open'));
+  el('win98Task')?.addEventListener('click',()=>{
+    const app=el('win98AppWindow');
+    if(app?.classList.contains('open'))closeWin98App();
+    else openWin98App('My Computer');
+  });
+  el('win98AppClose')?.addEventListener('click',closeWin98App);
+  document.querySelectorAll('[data-win-app]').forEach(btn=>btn.addEventListener('click',()=>openWin98App(btn.dataset.winApp)));
+  document.querySelectorAll('[data-win-menu]').forEach(btn=>btn.addEventListener('click',()=>{
+    if(btn.dataset.winMenu==='shutdown'){
+      const desktop=el('win98Desktop');
+      desktop?.classList.remove('active');
+      desktop?.setAttribute('aria-hidden','true');
+      el('win98StartMenu')?.classList.remove('open');
+    }else openWin98App(btn.dataset.winMenu);
+  }));
+  el('win98Clock')?.addEventListener('click',()=>{el('win98Clock').textContent=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})});
+}
+setupWin98Desktop();
+
 function listen(){
   presenceChannel?.unsubscribe();
   presenceChannel=supabase.channel('chat: the chat-presence',{
@@ -2884,9 +2931,11 @@ function listen(){
     })
     .on('broadcast',{event:'global-windows-desktop'},({payload})=>{
       const desktop=el('win98Desktop');
-      if(!desktop)return;
-      desktop.classList.toggle('active',!!payload?.enabled);
-      desktop.setAttribute('aria-hidden',String(!payload?.enabled));
+      if(!desktop||canOpenAdminPanel)return;
+      const enabled=!!payload?.enabled;
+      desktop.classList.toggle('active',enabled);
+      desktop.setAttribute('aria-hidden',String(!enabled));
+      if(!enabled)closeWin98App();
     })
     .on('broadcast',{event:'global-skeleton-run'},()=>{
       runSkeleton();
