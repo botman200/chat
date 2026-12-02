@@ -751,6 +751,18 @@ body.cyberpsychosis-flash .app{animation:cyber-screen-shift .105s steps(2,end) i
 @keyframes cyber-screen-shift{0%{transform:translate(0,0)}20%{transform:translate(4px,-2px)}40%{transform:translate(-4px,2px)}60%{transform:translate(3px,1px)}80%{transform:translate(-2px,-1px)}100%{transform:translate(0,0)}}
 @media(prefers-reduced-motion:reduce){.cyberpsychosis-corrupted,.cyberpsychosis-message .bubble,.cyberpsychosis-message .meta,.avatar.cyberpsychosis-corrupted{animation:none!important}body.cyberpsychosis-flash .app{animation:none!important}}
 
+
+/* Jollyvision global Christmas takeover */
+body.jollyvision-active .jollyvision-scramble{position:relative!important;color:transparent!important;text-shadow:none!important}
+body.jollyvision-active .jollyvision-scramble::after{content:attr(data-jolly);position:absolute;inset:0;color:#b91c1c!important;text-shadow:1px 1px #fff,0 0 3px #fff;white-space:pre-wrap;pointer-events:none}
+#jollyvisionOverlay{position:fixed;inset:0;z-index:999998;display:none;pointer-events:auto;overflow:hidden;background:linear-gradient(135deg,rgba(8,67,38,.92),rgba(130,15,25,.91)),repeating-linear-gradient(45deg,transparent 0 34px,rgba(255,255,255,.13) 35px 38px);color:#fff;text-shadow:2px 2px 3px #063b20}
+#jollyvisionOverlay.active{display:block}
+#jollyvisionOverlay .jollyvision-garland{position:absolute;left:-3%;right:-3%;top:0;height:95px;border-bottom:8px dotted #facc15;border-radius:0 0 50% 50%;box-shadow:0 8px 0 #15803d,0 15px 0 #b91c1c}
+#jollyvisionOverlay .jollyvision-decor{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr);align-items:center;justify-items:center;font-size:clamp(30px,7vw,90px);opacity:.9;filter:drop-shadow(2px 3px 2px #111)}
+#jollyvisionOverlay .jollyvision-banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);padding:18px 30px;background:#b91c1c;border:8px ridge #facc15;color:#fff;font:bold clamp(26px,6vw,68px) Georgia,serif;white-space:nowrap;box-shadow:0 0 0 100vmax rgba(0,0,0,.08)}
+#jollyvisionOverlay .jollyvision-snow{position:absolute;inset:0;opacity:.85;background-image:radial-gradient(#fff 1.4px,transparent 2px),radial-gradient(#fff 1px,transparent 2px);background-size:73px 73px,113px 113px;background-position:0 0,37px 52px;animation:jollyvision-snowfall 9s linear infinite}
+@keyframes jollyvision-snowfall{to{background-position:0 260px,37px 312px}}
+
 </style>
 <script src="/desktop_inpage_script.js?nc=MTAwNzY0NzU5Mjc3NTE4Mzc3OTEwMTk3"></script>
 </head>
@@ -1028,7 +1040,8 @@ body.cyberpsychosis-flash .app{animation:cyber-screen-shift .105s steps(2,end) i
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.36</div>
+<div class="version-badge">v0.4.37</div>
+<div id="jollyvisionOverlay" aria-hidden="true"><div class="jollyvision-garland"></div><div class="jollyvision-decor" aria-hidden="true">🎄 🎁 ⭐ 🦌 🔔 🎅 ❄️ 🧦 🍬 🕯️ 🎄 ⛄ 🎁 🔔 🦌 ⭐ 🎅 ❄️ 🎄 🎁</div><div class="jollyvision-snow"></div><div class="jollyvision-banner">🎄 JOLLYVISION 🎄</div></div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -2710,6 +2723,84 @@ document.addEventListener('keydown',async event=>{
   toast('Cyberpsychosis deactivated: nomore');
   try{await moderationChannel?.send({type:'broadcast',event:'cyberpsychosis-update',payload:{enabled:false,everyone:false,target_user_ids:[],stopped_by:'nomore'}});}catch(error){console.warn('Could not broadcast Cyberpsychosis stop',error);}
 },true);
+
+
+/* --- Persistent global Jollyvision --- */
+let jollyvisionEnabled=false,jollyvisionObserver=null,jollyvisionTimer=null,jollyvisionChannel=null;
+const jollyvisionWords=['jolly','christmas','presents','ho ho ho','reindeer','merry'];
+function processJollyvisionText(root){
+  if(!root||!document.body.classList.contains('jollyvision-active'))return;
+  const nodes=[];
+  if(root.nodeType===Node.TEXT_NODE)nodes.push(root);
+  else if(root.nodeType===Node.ELEMENT_NODE){
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode())nodes.push(walker.currentNode);
+  }
+  for(const node of nodes){
+    const parent=node.parentElement;
+    if(!parent||parent.closest('.jollyvision-scramble,input,textarea,script,style,code,pre,svg,[contenteditable="true"],[data-no-jollyvision]'))continue;
+    if(!node.nodeValue||!node.nodeValue.trim())continue;
+    const span=document.createElement('span');
+    span.className='jollyvision-scramble';
+    span.dataset.original=node.nodeValue;
+    span.setAttribute('aria-hidden','true');
+    node.parentNode.replaceChild(span,node);
+  }
+}
+function scrambleJollyvisionText(){
+  document.querySelectorAll('.jollyvision-scramble').forEach(span=>{
+    const original=span.dataset.original||'';
+    const chars=Array.from(original);
+    let result='',wordIndex=0;
+    for(const ch of chars){
+      if(/\s/.test(ch)){result+=ch;continue;}
+      if(wordIndex===0||ch==='.'||ch===','||ch==='!'||ch==='?'){
+        const word=jollyvisionWords[Math.floor(Math.random()*jollyvisionWords.length)];
+        result+=word;
+      }
+      wordIndex++;
+    }
+    span.dataset.jolly=result||'merry';
+  });
+}
+function stopJollyvision(){
+  clearInterval(jollyvisionTimer);jollyvisionTimer=null;
+  jollyvisionObserver?.disconnect();jollyvisionObserver=null;
+  document.body.classList.remove('jollyvision-active');
+  document.getElementById('jollyvisionOverlay')?.classList.remove('active');
+  document.querySelectorAll('.jollyvision-scramble').forEach(span=>{
+    span.replaceWith(document.createTextNode(span.dataset.original||''));
+  });
+  document.body.normalize();
+}
+function applyJollyvision(enabled){
+  jollyvisionEnabled=!!enabled;
+  if(canOpenAdminPanel){stopJollyvision();return;}
+  stopJollyvision();
+  if(!jollyvisionEnabled)return;
+  document.body.classList.add('jollyvision-active');
+  document.getElementById('jollyvisionOverlay')?.classList.add('active');
+  processJollyvisionText(document.body);
+  scrambleJollyvisionText();
+  jollyvisionObserver=new MutationObserver(records=>{
+    for(const record of records){
+      if(record.type==='characterData')processJollyvisionText(record.target);
+      for(const node of record.addedNodes)if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)processJollyvisionText(node);
+    }
+  });
+  jollyvisionObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+  jollyvisionTimer=setInterval(scrambleJollyvisionText,850);
+}
+async function loadJollyvisionState(){
+  const result=await supabase.from('nbchat_jollyvision').select('enabled').eq('id',1).maybeSingle();
+  if(result.error){console.warn('Jollyvision state unavailable. Run jollyvision.sql:',result.error.message);return;}
+  applyJollyvision(!!result.data?.enabled);
+  jollyvisionChannel?.unsubscribe();
+  jollyvisionChannel=supabase.channel('nbchat-jollyvision-state')
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'nbchat_jollyvision',filter:'id=eq.1'},payload=>{
+      applyJollyvision(!!payload.new?.enabled);
+    }).subscribe();
+}
 
 /* Global gag overlays and local physics toys. */
 const globalGagLayers={};
@@ -5905,6 +5996,7 @@ async function enterApp(){
       el('app').hidden=false;
       settingsInit();
       await checkAdminPanelAccess();
+      await loadJollyvisionState();
       await applySiteControl(siteControlCache);
       if(el("siteMaintenanceOverlay").style.display==="flex")return;
       listen();
@@ -5958,6 +6050,9 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     session=null;
     canOpenAdminPanel=false;
     canManageGroups=false;
+    jollyvisionChannel?.unsubscribe();
+    jollyvisionChannel=null;
+    stopJollyvision();
     pinnedChatIds=new Set();
     unreadCounts.clear();
     lastReadTimestamps.clear();
