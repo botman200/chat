@@ -840,7 +840,7 @@ body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;po
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.4.6</div>
+<div class="version-badge">v0.4.7</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -908,7 +908,7 @@ function stopSkeleton(){
 function scheduleSkeleton(){
   clearTimeout(skeletonTimer);
   if(!afterHoursActive){stopSkeleton();return;}
-  skeletonTimer=setTimeout(runSkeleton,5300);
+  skeletonTimer=setTimeout(runSkeleton,4500);
 }
 
 function isAfterHoursNow(){
