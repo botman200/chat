@@ -447,14 +447,13 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   .members-sidebar{width:140px}
 }
 
-/* After-hours atmosphere and running skeleton */
+/* After-hours pink atmosphere and one-shot skeleton pass */
 body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;pointer-events:none;background:rgba(255,105,180,.055);mix-blend-mode:screen}
-#chatTheChatIntroLogo{position:absolute;left:50%;top:50%;width:min(340px,76vw,40vh);height:auto;max-height:70vh;object-fit:contain;opacity:0;transform:translate(-50%,-50%) scale(.94);filter:drop-shadow(0 0 12px rgba(255,70,190,.85))}
-#afterHoursOverlay.logo-flicker #chatTheChatIntroLogo{animation:chatLogoFlicker .95s steps(1,end) forwards}
-@keyframes chatLogoFlicker{0%,100%{opacity:1;filter:brightness(1.3) drop-shadow(0 0 18px #ff5ac8)}12%{opacity:.08}19%{opacity:1}28%{opacity:.2}36%{opacity:1}48%{opacity:.18}56%{opacity:1}67%{opacity:.55}78%{opacity:1}}
-#skeletonRunner{position:fixed;z-index:99998;left:0;top:50%;width:clamp(110px,16vw,210px);height:auto;max-height:34vh;object-fit:contain;pointer-events:none;opacity:0;mix-blend-mode:screen;will-change:transform,opacity}
-#skeletonRunner.run{animation:skeletonDash 1.05s linear both}
-@keyframes skeletonDash{0%{opacity:0;transform:translate3d(-120%,-50%,0) scale(.92)}5%{opacity:1}92%{opacity:1}100%{opacity:0;transform:translate3d(110vw,-50%,0) scale(1.04)}}
+#chatTheChatIntroLogo{position:absolute;left:50%;top:calc(50% - 125px);width:min(300px,68vw,36vh);height:auto;max-height:34vh;object-fit:contain;opacity:0;transform:translate(-50%,-50%) scale(.92);filter:drop-shadow(0 0 12px rgba(255,70,190,.85));will-change:transform,opacity,filter}
+#afterHoursOverlay.flicker #chatTheChatIntroLogo{animation:afterHoursIgnite .95s steps(1,end) forwards,afterHoursRise 2.9s 1.15s cubic-bezier(.18,.68,.22,1) forwards}
+#skeletonRunner{position:fixed;z-index:99998;left:0;top:50%;width:clamp(280px,34vw,440px);height:auto;max-height:62vh;object-fit:contain;pointer-events:none;opacity:0;will-change:transform,opacity}
+#skeletonRunner.run{animation:skeletonDash .8s linear both}
+@keyframes skeletonDash{0%{opacity:0;transform:translate3d(-110%,-50%,0) scale(.92)}4%{opacity:1}94%{opacity:1}100%{opacity:0;transform:translate3d(110vw,-50%,0) scale(1.04)}}
 /* After-hours takeover */
 #afterHoursOverlay{
   position:fixed;inset:0;z-index:99999;display:none;overflow:hidden;
@@ -835,14 +834,16 @@ let afterHoursFinishTimer=null;
 let skeletonTimer=null;
 const skeletonRunner=el('skeletonRunner');
 function runSkeleton(){
+  if(!skeletonRunner)return;
   skeletonRunner.classList.remove('run');
+  // Reload the GIF so every pass starts on its first frame.
+  skeletonRunner.src='skeleton-running-past.gif?run='+Date.now();
   void skeletonRunner.offsetWidth;
   skeletonRunner.classList.add('run');
 }
 function scheduleSkeleton(){
-  clearInterval(skeletonTimer);
-  skeletonTimer=setInterval(runSkeleton,18000);
-  setTimeout(runSkeleton,afterHoursActive?6000:2500);
+  clearTimeout(skeletonTimer);
+  skeletonTimer=setTimeout(runSkeleton,afterHoursActive?5100:2500);
 }
 
 function isAfterHoursNow(){
@@ -858,18 +859,12 @@ function playAfterHoursIntro(){
   clearTimeout(afterHoursFinishTimer);
   overlay.classList.remove('lighting','flicker','logo-flicker');
   overlay.classList.add('active');
-  // Flicker the Chat The Chat logo first, then the After Hours sign.
+  // The Chat The Chat logo and After Hours sign flash together.
   void overlay.offsetWidth;
-  overlay.classList.add('logo-flicker');
-  afterHoursFinishTimer=setTimeout(()=>{
-    if(!afterHoursActive)return;
-    overlay.classList.remove('logo-flicker');
-    overlay.classList.add('flicker');
-    setTimeout(()=>{if(afterHoursActive)overlay.classList.add('lighting');},900);
-  },1000);
+  overlay.classList.add('flicker');
+  setTimeout(()=>{if(afterHoursActive)overlay.classList.add('lighting');},900);
   afterHoursFinishTimer=setTimeout(()=>{
     if(afterHoursActive)overlay.classList.remove('active','lighting','flicker','logo-flicker');
-    if(afterHoursActive)runSkeleton();
   },5100);
 }
 function syncAfterHours(){
