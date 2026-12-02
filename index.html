@@ -841,7 +841,7 @@ body.reduced-motion #skeletonRunner.run{animation-duration:.6s!important;animati
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.4.9</div>
+<div class="version-badge">v0.4.10</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -887,7 +887,7 @@ if(afterHoursActive){
   document.body.classList.add('after-hours-active');
 }
 function runSkeleton(){
-  if(!skeletonRunner||!afterHoursActive)return;
+  if(!skeletonRunner)return;
   skeletonRunner.classList.remove('run');
   void skeletonRunner.offsetWidth;
   skeletonRunner.classList.add('run');
@@ -913,14 +913,14 @@ function isAfterHoursNow(){
   const minutes=Number(parts.hour)*60+Number(parts.minute);
   return minutes>=14*60+28||minutes<7*60;
 }
-function playAfterHoursIntro(){
+function playAfterHoursIntro(force=false){
   const overlay=el('afterHoursOverlay');
   clearTimeout(afterHoursFinishTimer);
   overlay.classList.remove('lighting','flicker','logo-flicker');
   overlay.classList.add('active');
   void overlay.offsetWidth;
   overlay.classList.add('flicker');
-  setTimeout(()=>{if(afterHoursActive)overlay.classList.add('lighting');},900);
+  setTimeout(()=>{if(force||afterHoursActive)overlay.classList.add('lighting');},900);
   afterHoursFinishTimer=setTimeout(()=>{
     overlay.classList.remove('active','lighting','flicker','logo-flicker');
   },5100);
@@ -2841,6 +2841,12 @@ function listen(){
       if(!payload?.room_id)return;
       saveRoomWotd(payload.room_id,payload.wotd||null);
       if(active?.id===payload.room_id)updateCozyBanner();
+    })
+    .on('broadcast',{event:'global-after-hours-cutscene'},()=>{
+      playAfterHoursIntro(true);
+    })
+    .on('broadcast',{event:'global-skeleton-run'},()=>{
+      runSkeleton();
     })
     .subscribe();
 
