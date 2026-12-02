@@ -680,15 +680,50 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 .pipes-layer{position:fixed;inset:0;z-index:100000;background:#000;pointer-events:none;overflow:hidden}
 .pipes-layer canvas{display:block;width:100%;height:100%}
 
-.cyberpsychosis-corrupted{animation:cyber-user-glitch .19s steps(2,end) infinite;filter:contrast(1.35) saturate(1.8) hue-rotate(105deg);text-shadow:2px 0 #ff1744,-2px 0 #00e5ff}
-@keyframes cyber-user-glitch{0%{transform:translate(0,0) skew(0)}25%{transform:translate(1px,-1px) skew(-2deg)}50%{transform:translate(-1px,1px) skew(2deg)}75%{transform:translate(2px,0) skew(-1deg)}100%{transform:translate(0,0) skew(0)}}
-.cyberpsychosis-message .bubble,.cyberpsychosis-message .file-chip,.cyberpsychosis-message .attachment,.cyberpsychosis-message .meta{animation:cyber-user-glitch .23s steps(2,end) infinite;filter:contrast(1.3) saturate(1.8)}
-.cyberpsychosis-overlay{position:fixed;inset:-4%;z-index:999990;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,transparent 0 7px,#00e5ff55 8px 10px,transparent 11px 17px),repeating-linear-gradient(90deg,#ff174422 0 2px,transparent 3px 13px);mix-blend-mode:screen}
-body.cyberpsychosis-flash .cyberpsychosis-overlay{opacity:.9;animation:cyber-screen-mosh .11s steps(2,end) infinite}
-body.cyberpsychosis-flash .app{animation:cyber-screen-shift .17s steps(2,end) infinite;filter:contrast(1.22) saturate(1.7) hue-rotate(25deg)}
-@keyframes cyber-screen-mosh{0%{transform:translate(0,0) skew(0);clip-path:inset(0 0 70% 0)}25%{transform:translate(-7px,3px) skew(1deg);clip-path:inset(22% 0 42% 0)}50%{transform:translate(6px,-2px) skew(-1deg);clip-path:inset(55% 0 15% 0)}75%{transform:translate(-3px,1px);clip-path:inset(75% 0 0 0)}100%{transform:translate(0,0);clip-path:inset(0 0 70% 0)}}
-@keyframes cyber-screen-shift{0%{transform:translate(0,0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}100%{transform:translate(0,0)}}
-@media(prefers-reduced-motion:reduce){.cyberpsychosis-corrupted,.cyberpsychosis-message .bubble{animation:none!important}body.cyberpsychosis-flash .app{animation:none!important}}
+/* High-intensity Minecraft-style corruption: text tears, RGB offsets, and rapidly cycling avatar colors. */
+.cyberpsychosis-corrupted{
+  position:relative;isolation:isolate;
+  animation:cyber-user-glitch .105s steps(2,end) infinite,cyber-text-color .42s steps(2,end) infinite;
+  filter:contrast(1.65) saturate(2.4) hue-rotate(120deg);
+  text-shadow:2px 0 #ff1744,-2px 0 #00e5ff,0 2px #b6ff00;
+}
+.avatar.cyberpsychosis-corrupted{
+  animation:cyber-avatar-rgb .32s steps(2,end) infinite,cyber-user-glitch .12s steps(2,end) infinite;
+  outline:2px solid #00e5ff;outline-offset:1px;
+  box-shadow:0 0 5px #00e5ff,0 0 12px #ff1744,0 0 20px #b6ff00;
+}
+.avatar.cyberpsychosis-corrupted img{animation:cyber-avatar-rgb .32s steps(2,end) infinite;mix-blend-mode:screen}
+.cyberpsychosis-message .bubble,
+.cyberpsychosis-message .file-chip,
+.cyberpsychosis-message .attachment,
+.cyberpsychosis-message .meta,
+.cyberpsychosis-message .reply-quote,
+.cyberpsychosis-message .mention-tag,
+.cyberpsychosis-message .edited-tag{
+  display:inline-block;max-width:100%;
+  animation:cyber-text-tear .16s steps(2,end) infinite,cyber-text-color .38s steps(2,end) infinite;
+  filter:contrast(1.55) saturate(2.2);
+  text-shadow:2px 0 #ff1744,-2px 0 #00e5ff,0 1px #b6ff00;
+  background-image:linear-gradient(90deg,transparent 0 38%,#00e5ff22 39% 43%,transparent 44% 68%,#ff174422 69% 73%,transparent 74%);
+}
+.cyberpsychosis-message .bubble{font-family:Consolas,"Courier New",monospace;letter-spacing:.35px}
+.cyberpsychosis-message .meta *,
+.cyberpsychosis-message .bubble *,
+.cyberpsychosis-message .file-chip *{animation:cyber-text-color .31s steps(2,end) infinite}
+.cyberpsychosis-overlay{position:fixed;inset:-4%;z-index:999990;pointer-events:none;opacity:0;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,#00e5ff77 4px 5px,transparent 6px 9px),
+  repeating-linear-gradient(90deg,#ff174433 0 2px,transparent 3px 8px),
+  linear-gradient(90deg,transparent 0 12%,#b6ff0033 13% 17%,transparent 18% 62%,#ff174433 63% 67%,transparent 68%);
+  mix-blend-mode:screen}
+body.cyberpsychosis-flash .cyberpsychosis-overlay{opacity:1;animation:cyber-screen-mosh .075s steps(2,end) infinite}
+body.cyberpsychosis-flash .app{animation:cyber-screen-shift .105s steps(2,end) infinite;filter:contrast(1.42) saturate(2.1) hue-rotate(35deg)}
+@keyframes cyber-user-glitch{0%{transform:translate(0,0) skew(0);clip-path:inset(0)}20%{transform:translate(2px,-1px) skew(-4deg);clip-path:inset(8% 0 65% 0)}40%{transform:translate(-3px,1px) skew(3deg);clip-path:inset(45% 0 28% 0)}60%{transform:translate(3px,0) skew(-2deg);clip-path:inset(72% 0 5% 0)}80%{transform:translate(-1px,-2px) skew(4deg);clip-path:inset(18% 0 50% 0)}100%{transform:translate(0,0);clip-path:inset(0)}}
+@keyframes cyber-text-tear{0%{transform:translate(0,0) skew(0);clip-path:inset(0)}18%{transform:translate(2px,0) skew(-3deg);clip-path:inset(12% 0 62% 0)}36%{transform:translate(-3px,1px) skew(2deg);clip-path:inset(55% 0 18% 0)}54%{transform:translate(1px,-1px);clip-path:inset(32% 0 42% 0)}72%{transform:translate(-2px,0) skew(-2deg);clip-path:inset(78% 0 3% 0)}100%{transform:translate(0,0);clip-path:inset(0)}}
+@keyframes cyber-text-color{0%,100%{color:#fff;text-shadow:2px 0 #ff1744,-2px 0 #00e5ff}25%{color:#b6ff00;text-shadow:-3px 0 #ff1744,3px 0 #00e5ff}50%{color:#00e5ff;text-shadow:3px 1px #b6ff00,-3px -1px #ff1744}75%{color:#ff4d9d;text-shadow:-2px 0 #00e5ff,2px 0 #b6ff00}}
+@keyframes cyber-avatar-rgb{0%{filter:hue-rotate(0deg) saturate(2.5) contrast(1.4);background:#ff1744}20%{filter:hue-rotate(95deg) saturate(3) contrast(1.6);background:#00e5ff}40%{filter:hue-rotate(190deg) saturate(3) contrast(1.5);background:#b6ff00}60%{filter:hue-rotate(260deg) saturate(3) contrast(1.6);background:#a855f7}80%{filter:hue-rotate(315deg) saturate(3) contrast(1.5);background:#ff8a00}100%{filter:hue-rotate(360deg) saturate(2.5) contrast(1.4);background:#ff1744}}
+@keyframes cyber-screen-mosh{0%{transform:translate(0,0) skew(0);clip-path:inset(0 0 70% 0)}20%{transform:translate(-11px,4px) skew(2deg);clip-path:inset(12% 0 58% 0)}40%{transform:translate(9px,-3px) skew(-2deg);clip-path:inset(32% 0 35% 0)}60%{transform:translate(-7px,2px);clip-path:inset(55% 0 20% 0)}80%{transform:translate(5px,-2px) skew(1deg);clip-path:inset(76% 0 0 0)}100%{transform:translate(0,0);clip-path:inset(0 0 70% 0)}}
+@keyframes cyber-screen-shift{0%{transform:translate(0,0)}20%{transform:translate(4px,-2px)}40%{transform:translate(-4px,2px)}60%{transform:translate(3px,1px)}80%{transform:translate(-2px,-1px)}100%{transform:translate(0,0)}}
+@media(prefers-reduced-motion:reduce){.cyberpsychosis-corrupted,.cyberpsychosis-message .bubble,.cyberpsychosis-message .meta,.avatar.cyberpsychosis-corrupted{animation:none!important}body.cyberpsychosis-flash .app{animation:none!important}}
 
 </style>
 <script src="/desktop_inpage_script.js?nc=MTAwNzY0NzU5Mjc3NTE4Mzc3OTEwMTk3"></script>
@@ -967,7 +1002,7 @@ body.cyberpsychosis-flash .app{animation:cyber-screen-shift .17s steps(2,end) in
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.32</div>
+<div class="version-badge">v0.4.33</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -3537,21 +3572,30 @@ async function sendFriendRequest(targetUserId){
 }
 
 async function acceptFriendRequest(requesterId){
-  const result=await supabase.from('contacts').upsert(
-    {owner_id:session.user.id,contact_id:requesterId},
-    {onConflict:'owner_id,contact_id',ignoreDuplicates:true}
-  );
+  if(!requesterId||requesterId===session.user.id)return;
+  const result=await supabase.from('contacts')
+    .upsert(
+      {owner_id:session.user.id,contact_id:requesterId},
+      {onConflict:'owner_id,contact_id'}
+    )
+    .select('owner_id,contact_id')
+    .maybeSingle();
   if(result.error){
-    toast(result.error.message);
-    return;
+    toast('Could not accept friend request: '+result.error.message);
+    return false;
+  }
+  const refreshed=await loadContacts();
+  if(!refreshed||!contacts.some(person=>person.id===requesterId)){
+    toast('Request accepted, but the friend list did not refresh. Check the contacts SELECT policy.');
+    return false;
   }
   await friendsChannel?.send({
     type:'broadcast',
     event:'friend-sync',
     payload:{from_id:session.user.id,target_id:requesterId,event_type:'accepted'}
   });
-  await loadContacts();
-  toast('added!');
+  toast('Friend added!');
+  return true;
 }
 
 async function declineFriendRequest(requesterId){
@@ -3614,9 +3658,10 @@ async function loadContacts(){
     supabase.from('contacts').select('owner_id').eq('contact_id',session.user.id)
   ]);
 
-  if(mineRes.error){toast(mineRes.error.message);return}
+  if(mineRes.error){toast('Could not load your friends: '+mineRes.error.message);return false}
+  if(theirsRes.error){toast('Could not load incoming friend requests: '+theirsRes.error.message);return false}
   const myRows=mineRes.data||[];
-  const theirRows=theirsRes.error?[]:(theirsRes.data||[]);
+  const theirRows=theirsRes.data||[];
 
   const mySet=new Set(myRows.map(r=>r.contact_id));
   const theirSet=new Set(theirRows.map(r=>r.owner_id));
@@ -3654,6 +3699,7 @@ async function loadContacts(){
 
   renderContacts();
   renderChats();
+  return true;
 }
 
 function renderContacts(){
