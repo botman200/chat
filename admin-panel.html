@@ -214,6 +214,7 @@ tr:hover td{background:#f5f9ff}
     <div style="display:flex;align-items:center;gap:8px">
       <span id="adminIdentity" style="font-size:11px"></span>
       <button type="button" class="mini" id="refreshAllBtn">↻ Refresh Data</button>
+      <button type="button" class="mini btn-danger" id="refreshUsersBtn">↻ REFRESH ALL USERS</button>
     </div>
   </div>
 
@@ -243,7 +244,7 @@ tr:hover td{background:#f5f9ff}
 
   <!-- Global visual effects -->
   <section style="margin:14px 0;padding:12px;border:2px solid #d977a8;background:#fff7fb">
-    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.15</small></h2>
+    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.19</small></h2>
     <p style="margin:0 0 10px;color:#6b4458;font-size:12px">These play immediately for everyone currently online, regardless of the After Hours schedule.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="mini" id="globalCutsceneBtn" style="background:#8e3c69;color:#fff;border-color:#6f2850">▶ Play After Hours Cutscene (no skeleton)</button>
@@ -252,6 +253,15 @@ tr:hover td{background:#f5f9ff}
     </div>
   </section>
 
+  <section style="margin:14px 0;padding:12px;border:2px solid #b45309;background:#fffbeb">
+<h2>🔧 Site Maintenance <small>ADMIN BUILD v0.4.19</small></h2>
+<p style="font-size:12px">Lock the site for testing and updates. Admins and Jax remain exempt.</p>
+<button type="button" id="siteLockBtn" class="mini btn-danger">🔒 LOCK SITE</button> <strong id="siteLockStatus">Loading…</strong>
+<p><label>Jax user ID (always allowed)<br><input id="jaxUserId" class="search-input" style="width:100%" placeholder="Jax's Nbchat UUID"></label></p>
+<p><label>Additional allowed user IDs (one per line)<br><textarea id="siteAllowIds" rows="3" class="search-input" style="width:100%"></textarea></label></p>
+<button type="button" class="mini" id="saveSiteAllowBtn">Save Allowed IDs</button>
+<p id="siteMaintenanceHint" style="font-size:11px">Run site-maintenance.sql once in Supabase to enable persistent locking.</p>
+</section>
   <!-- Navigation Tabs -->
   <nav class="tabs">
     <button type="button" class="tab-btn active" data-tab="directoryPanel">👥 User Directory</button>
@@ -349,7 +359,7 @@ let auditLogs=[];
 let usePermissionsTable=true;
 let useAuditTable=true;
 let modChannel=null;
-let presenceChannel=null;
+let presenceChannel=null,siteControl={locked:false,allowed_user_ids:[],jax_user_id:null},siteControlReady=false;
 
 const PERM_KEYS=['manage_announcements','manage_groups','mute_users'];
 
@@ -847,6 +857,39 @@ el('clearLogBtn').onclick=async()=>{
   toast('Local log cleared');
 };
 
+async function loadSiteControl(){
+ const r=await supabase.from('nbchat_site_control').select('locked,allowed_user_ids,jax_user_id').eq('id',1).maybeSingle();
+ if(r.error){el('siteMaintenanceHint').textContent='Run site-maintenance.sql in Supabase: '+r.error.message;return}
+ siteControl=r.data||{locked:false,allowed_user_ids:[],jax_user_id:null};siteControlReady=true;renderSiteControl();
+}
+function renderSiteControl(){
+ el('siteLockBtn').textContent=siteControl.locked?'🔓 UNLOCK SITE':'🔒 LOCK SITE';
+ el('siteLockStatus').textContent=siteControl.locked?'SITE IS LOCKED':'SITE IS OPEN';
+ el('siteLockStatus').style.color=siteControl.locked?'#b91c1c':'#166534';
+ el('jaxUserId').value=siteControl.jax_user_id||'';
+ el('siteAllowIds').value=(siteControl.allowed_user_ids||[]).join('\n');
+}
+async function saveSiteControl(locked){
+ if(!siteControlReady){toast('Run site-maintenance.sql first.');return}
+ const ids=[...new Set(el('siteAllowIds').value.split(/[\\s,;]+/).filter(Boolean))],jax=el('jaxUserId').value.trim()||null;
+ const valid=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
+ if(ids.some(x=>!valid(x))||(jax&&!valid(jax))){toast('Enter valid UUIDs.');return}
+ const next={id:1,locked,allowed_user_ids:ids,jax_user_id:jax,updated_at:new Date().toISOString()};
+ const r=await supabase.from('nbchat_site_control').upsert(next,{onConflict:'id'});
+ if(r.error){toast(r.error.message);return}
+ siteControl={locked,allowed_user_ids:ids,jax_user_id:jax};renderSiteControl();
+ await modChannel?.send({type:'broadcast',event:'site-lock-updated',payload:siteControl});
+ await recordAdminAction((locked?'locked':'unlocked')+' site and saved allowlist');toast(locked?'Site locked':'Site unlocked');
+}
+el('siteLockBtn').onclick=()=>saveSiteControl(!siteControl.locked);
+el('saveSiteAllowBtn').onclick=()=>saveSiteControl(siteControl.locked);
+el('refreshUsersBtn').onclick=async()=>{
+ if(!modChannel){toast('Admin channel not ready.');return}
+ const r=await modChannel.send({type:'broadcast',event:'refresh-all-users',payload:{at:Date.now()}});
+ if(r!=='ok'){toast('Refresh command failed.');return}
+ await recordAdminAction('refreshed all connected user pages');toast('Refresh sent to connected users.');
+};
+
 /* --- Boot & Auth Verification --- */
 async function initAdminPanel(){
   const authRes=await supabase.auth.getSession();
@@ -868,6 +911,7 @@ async function initAdminPanel(){
   myProfile=profRes.data||{display_name:'Admin'};
   el('adminIdentity').textContent=`Signed in as ${myProfile.display_name}`;
   el('adminWrap').hidden=false;
+  await loadSiteControl();
 
   // Subscribe to live presence & moderation broadcasts
   presenceChannel=supabase.channel('chat: the chat-presence',{config:{presence:{key:session.user.id}}});
@@ -911,7 +955,7 @@ async function initAdminPanel(){
       saveLocalAuditLogs();
       renderAuditLog();
     }
-  }).subscribe();
+  }).on('broadcast',{event:'refresh-all-users'},()=>location.reload()).subscribe();
 
   const sendGlobalEffect=async(event,actionText,extraPayload={})=>{
     if(!modChannel){toast('Global effects channel is not ready yet.');return false;}
