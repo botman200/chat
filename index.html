@@ -455,8 +455,9 @@ body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;po
 #afterHoursOverlay.flicker #chatTheChatIntroLogo{animation:afterHoursIgnite .95s steps(1,end) forwards,afterHoursRise 2.9s 1.15s cubic-bezier(.18,.68,.22,1) forwards}
 /* The runner lives behind the app and is invisible until its pass begins. */
 .app{position:relative;z-index:1}
-#skeletonRunner{position:fixed;z-index:0;left:0;top:50%;width:clamp(280px,34vw,440px);height:auto;max-height:62vh;object-fit:contain;pointer-events:none;opacity:0;visibility:hidden;will-change:transform,opacity}
-#skeletonRunner.run{visibility:visible;animation:skeletonDash .8s linear both}
+#skeletonRunner{position:fixed;z-index:0;left:0;top:50%;width:clamp(280px,34vw,440px);height:auto;max-height:62vh;object-fit:contain;pointer-events:none;opacity:0;visibility:visible;will-change:transform,opacity}
+/* Keep the GIF animating invisibly behind the interface during the logo intro. */
+#skeletonRunner.run{animation:skeletonDash .8s linear both}
 @keyframes skeletonDash{0%{opacity:0;transform:translate3d(-110%,-50%,0) scale(.92)}4%{opacity:1}94%{opacity:1}100%{opacity:0;transform:translate3d(110vw,-50%,0) scale(1.04)}}
 /* After-hours takeover */
 #afterHoursOverlay{
@@ -840,7 +841,8 @@ const skeletonRunner=el('skeletonRunner');
 function runSkeleton(){
   if(!skeletonRunner)return;
   skeletonRunner.classList.remove('run');
-  // Restart the GIF at its first frame for each single cross-screen pass.
+  // The GIF has been animating invisibly during the intro; reload it so
+  // the visible pass always begins on frame one.
   skeletonRunner.src='skeleton-running-past.gif?run='+Date.now();
   void skeletonRunner.offsetWidth;
   skeletonRunner.classList.add('run');
@@ -853,6 +855,8 @@ skeletonRunner?.addEventListener('animationend',event=>{
 });
 function scheduleSkeleton(){
   clearTimeout(skeletonTimer);
+  // During After Hours, let the hidden GIF run throughout the 5.1s logo intro.
+  // Then runSkeleton reloads it at frame one and reveals the cross-screen pass.
   skeletonTimer=setTimeout(runSkeleton,afterHoursActive?5100:2500);
 }
 
