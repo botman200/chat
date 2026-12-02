@@ -497,7 +497,9 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;pointer-events:none;background:rgba(235,125,165,.12);mix-blend-mode:multiply}
 /* Keep the runner above the app surface but below the full-screen intro overlay. */
 .app{position:relative;z-index:1}
-#skeletonRunner{position:fixed;z-index:9001;left:0;top:50%;height:min(76vh,760px);width:auto;max-width:80vw;object-fit:contain;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(calc(-100% - 24px),-50%,0);will-change:transform,opacity}
+#skeletonRunner{position:fixed;z-index:9001;left:0;top:50%;width:clamp(420px,48vw,620px);height:auto;max-height:76vh;object-fit:contain;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(calc(-100% - 24px),-50%,0);will-change:transform,opacity}
+#skeletonRunner.run{visibility:visible;animation:skeletonDash .6s linear both}
+@keyframes skeletonDash{0%{opacity:0;transform:translate3d(calc(-100% - 24px),-50%,0) scale(.96)}3%{opacity:1}100%{opacity:1;transform:translate3d(calc(100vw + 24px),-50%,0) scale(1.04)}}
 /* After-hours takeover */
 #afterHoursOverlay{
   position:fixed;inset:0;z-index:99999;display:none;overflow:hidden;
@@ -619,7 +621,6 @@ body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;po
         <button id="leaveGroupButton" type="button" hidden>Leave Group</button>
         <button id="boardButton" type="button">Public Board</button>
         <button id="announcementsToggle" type="button">News</button>
-        <button id="afterHoursToggle" type="button" aria-pressed="false" title="Toggle After Hours mode">After Hours</button>
         <button id="settingsToggle" class="settings-icon" type="button" aria-label="settings">⚙</button>
       </div>
     </header>
@@ -884,33 +885,19 @@ if(afterHoursActive){
   // until the intro is explicitly started after assets are ready.
   document.body.classList.add('after-hours-active');
 }
-let skeletonMotion=null;
 function runSkeleton(){
   if(!skeletonRunner||!document.body.classList.contains('after-hours-active'))return;
-  if(skeletonMotion)skeletonMotion.cancel();
-  skeletonRunner.style.visibility='visible';
-  skeletonRunner.style.opacity='1';
-  skeletonRunner.style.transform='translate3d(calc(-100% - 24px),-50%,0)';
-  // Restart the animated GIF at its first frame for every pass.
+  skeletonRunner.classList.remove('run');
   skeletonRunner.src='skeleton-running-past.gif?run='+Date.now();
-  const motion=skeletonRunner.animate([
-    {transform:'translate3d(calc(-100% - 24px),-50%,0) scale(.96)',opacity:0},
-    {transform:'translate3d(0,-50%,0) scale(1)',opacity:1,offset:.04},
-    {transform:'translate3d(calc(100vw + 24px),-50%,0) scale(1.04)',opacity:1}
-  ],{duration:600,easing:'linear',fill:'forwards'});
-  skeletonMotion=motion;
-  motion.onfinish=()=>{
-    if(skeletonMotion!==motion)return;
-    skeletonRunner.style.visibility='hidden';
-    skeletonRunner.style.opacity='0';
-    skeletonRunner.style.transform='translate3d(calc(-100% - 24px),-50%,0)';
-    skeletonMotion=null;
-  };
+  void skeletonRunner.offsetWidth;
+  skeletonRunner.classList.add('run');
 }
+skeletonRunner?.addEventListener('animationend',event=>{
+  if(event.animationName==='skeletonDash')skeletonRunner.classList.remove('run');
+});
 function stopSkeleton(){
   clearTimeout(skeletonTimer);
-  if(skeletonMotion){skeletonMotion.cancel();skeletonMotion=null;}
-  if(skeletonRunner){skeletonRunner.style.visibility='hidden';skeletonRunner.style.opacity='0';}
+  skeletonRunner?.classList.remove('run');
 }
 function scheduleSkeleton(){
   clearTimeout(skeletonTimer);
@@ -2312,8 +2299,6 @@ function applyDisplaySettings(){
   const useAfterHoursTheme=theme==='after-hours'||(theme==='auto'&&afterHoursActive);
   document.body.dataset.theme='dark';
   document.body.classList.toggle('after-hours-active',useAfterHoursTheme);
-  const quickToggle=el('afterHoursToggle');
-  if(quickToggle){quickToggle.setAttribute('aria-pressed',String(useAfterHoursTheme));quickToggle.textContent=useAfterHoursTheme?'After Hours: On':'After Hours: Off';}
   document.body.classList.toggle('large-text',el('textSetting').value==='large');
   document.body.classList.toggle('high-contrast',el('contrastSetting').checked);
   document.body.classList.toggle('reduced-motion',el('motionSetting').checked);
@@ -5046,13 +5031,17 @@ el('adminPanelModal').addEventListener('close',()=>{
   el('adminPanelFrame').src='about:blank';
 });
 
+let settingsLoaded=false;
 function settingsInit(){
-  let prefs={};
-  try{prefs=JSON.parse(localStorage.getItem('chat: the chat-display-settings')||'{}')}catch{}
-  el('themeSetting').value=['auto','after-hours','dark'].includes(prefs.theme)?prefs.theme:'auto';
-  el('textSetting').value=prefs.text==='large'?'large':'normal';
-  el('contrastSetting').checked=!!prefs.contrast;
-  el('motionSetting').checked=!!prefs.reducedMotion;
+  if(!settingsLoaded){
+    let prefs={};
+    try{prefs=JSON.parse(localStorage.getItem('chat: the chat-display-settings')||'{}')}catch{}
+    el('themeSetting').value=afterHoursActive?'after-hours':(['auto','after-hours','dark'].includes(prefs.theme)?prefs.theme:'auto');
+    el('textSetting').value=prefs.text==='large'?'large':'normal';
+    el('contrastSetting').checked=!!prefs.contrast;
+    el('motionSetting').checked=!!prefs.reducedMotion;
+    settingsLoaded=true;
+  }
   applyDisplaySettings();
 }
 async function enterApp(){
@@ -5079,13 +5068,6 @@ async function enterApp(){
 
 initColorPickerEvents();
 settingsInit();
-el('afterHoursToggle').addEventListener('click',()=>{
-  const turningOn=!document.body.classList.contains('after-hours-active');
-  el('themeSetting').value=turningOn?'after-hours':'dark';
-  applyDisplaySettings();
-  if(turningOn){playAfterHoursIntro();scheduleSkeleton();}
-  else stopAfterHoursExperience();
-});
 ['themeSetting','textSetting','contrastSetting','motionSetting'].forEach(id=>{
   el(id).addEventListener('change',applyDisplaySettings);
 });
