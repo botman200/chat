@@ -2798,7 +2798,7 @@ document.addEventListener('keydown',async event=>{
 
 
 /* --- Admin Hammer Mode: individual chat assets move inside the message viewport. --- */
-let hammerModeActive=false,hammerModeLayer=null,hammerModeCursor=null,hammerModeFrame=0,hammerModeObserver=null,hammerModeItems=[],hammerModePointerHandler=null,hammerModeMoveHandler=null,hammerChatChannel=null,hammerModeLastHit=0;
+let hammerModeGloballyEnabled=false,hammerModeActive=false,hammerModeLayer=null,hammerModeCursor=null,hammerModeFrame=0,hammerModeObserver=null,hammerModeItems=[],hammerModePointerHandler=null,hammerModeMoveHandler=null,hammerChatChannel=null,hammerModeLastHit=0;
 let hammerModeViewport=null;
 function stopHammerMode(){
   hammerModeActive=false;
@@ -4581,7 +4581,7 @@ async function selectChat(chat){
   active=chats.find(item=>item.id===chat.id)||chat;
   const chatId=active.id;
   bindHammerChat(chatId);
-  if(hammerModeActive)startHammerMode();
+  if(hammerModeGloballyEnabled)startHammerMode();
   editingMessageId=null;
   openReactionPickerFor=null;
   clearMessageSearch();
