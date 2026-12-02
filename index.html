@@ -5602,7 +5602,7 @@ async function enterApp(){
 
 initColorPickerEvents();
 settingsInit();
-el('runAttachmentDiagnostics').addEventListener('click',runAttachmentDiagnostics);\nel('copyAttachmentDiagnostics').addEventListener('click',()=>{\n  const report=window.__nbchatAttachmentDiagnosticReport||'';\n  if(!report)return;\n  navigator.clipboard?.writeText(report).then(()=>toast('diagnostic report copied')).catch(()=>toast('could not copy report; select and copy it manually'));\n});\n\nel('themeSetting').addEventListener('change',()=>{
+el('runAttachmentDiagnostics').addEventListener('click',runAttachmentDiagnostics);\nel('copyAttachmentDiagnostics').addEventListener('click',()=>{\n  const report=window.__nbchatAttachmentDiagnosticReport||'';\n  if(!report)return;\n  if(!navigator.clipboard?.writeText){toast('clipboard unavailable; select and copy the report manually');return;}\n  navigator.clipboard.writeText(report).then(()=>toast('diagnostic report copied')).catch(()=>toast('could not copy report; select and copy it manually'));\n});\n\nel('themeSetting').addEventListener('change',()=>{
   applyDisplaySettings();
   if(!document.body.classList.contains('after-hours-active'))stopAfterHoursExperience();
 });
