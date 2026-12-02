@@ -497,9 +497,10 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 /* After-hours pink atmosphere and one-shot skeleton pass */
 body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;pointer-events:none;background:rgba(235,125,165,.12);mix-blend-mode:multiply}
 .app{position:relative;z-index:1}
-#skeletonRunner{position:fixed;z-index:100000;left:0;top:50%;width:clamp(420px,48vw,620px);height:auto;max-height:76vh;object-fit:contain;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(calc(-100% - 24px),-50%,0);will-change:transform,opacity}
-#skeletonRunner.run{visibility:visible;animation:skeletonDash .6s linear both}
-@keyframes skeletonDash{0%{opacity:0;transform:translate3d(calc(-100% - 24px),-50%,0) scale(.96)}3%{opacity:1}100%{opacity:1;transform:translate3d(calc(100vw + 24px),-50%,0) scale(1.04)}}
+#skeletonRunner{position:fixed;z-index:100000;left:0;top:50%;width:clamp(420px,48vw,620px);height:auto;max-height:76vh;object-fit:contain;pointer-events:none;display:block;opacity:0;visibility:hidden;transform:translateY(-50%);will-change:left,opacity}
+#skeletonRunner.run{visibility:visible;opacity:1;animation:skeletonDash .6s linear both}
+@keyframes skeletonDash{from{left:-650px;opacity:1}to{left:100vw;opacity:1}}
+body.reduced-motion #skeletonRunner.run{animation-duration:.6s!important;animation-iteration-count:1!important}
 /* After-hours takeover */
 #afterHoursOverlay{
   position:fixed;inset:0;z-index:99999;display:none;overflow:hidden;
@@ -840,7 +841,7 @@ body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;po
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.4.7</div>
+<div class="version-badge">v0.4.8</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -887,13 +888,6 @@ if(afterHoursActive){
 }
 function runSkeleton(){
   if(!skeletonRunner||!afterHoursActive)return;
-  // Wait for the original GIF to finish loading before starting the short pass.
-  if(!skeletonRunner.complete||!skeletonRunner.naturalWidth){
-    skeletonRunner.addEventListener('load',()=>{
-      if(afterHoursActive)runSkeleton();
-    },{once:true});
-    return;
-  }
   skeletonRunner.classList.remove('run');
   void skeletonRunner.offsetWidth;
   skeletonRunner.classList.add('run');
@@ -908,7 +902,7 @@ function stopSkeleton(){
 function scheduleSkeleton(){
   clearTimeout(skeletonTimer);
   if(!afterHoursActive){stopSkeleton();return;}
-  skeletonTimer=setTimeout(runSkeleton,4500);
+  skeletonTimer=setTimeout(runSkeleton,3500);
 }
 
 function isAfterHoursNow(){
