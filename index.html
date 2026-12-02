@@ -857,7 +857,7 @@ body.win98-theme .version-badge{background:#c0c0c0;color:#000080;border:2px outs
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.4.15</div>
+<div class="version-badge">v0.4.16</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -904,22 +904,30 @@ if(afterHoursActive){
   // until the intro is explicitly started after assets are ready.
   document.body.classList.add('after-hours-active');
 }
-function runSkeleton(count=4){
+function runSkeleton(count=1){
   if(!skeletonSource||!skeletonLayer)return;
   const total=Math.max(1,Math.min(12,Number(count)||1));
   for(let i=0;i<total;i++){
     const runner=document.createElement('img');
-    runner.src=skeletonSource.src;
     runner.alt='';
     runner.setAttribute('aria-hidden','true');
     runner.className='skeleton-runner';
-    runner.style.top=(18+((i*17)%66))+'%';
-    runner.style.animationDelay=(i*75)+'ms';
+    // Keep each run close to the normal center path, with a small random offset.
+    runner.style.top=`calc(50% + ${Math.round(Math.random()*40-20)}px)`;
     runner.addEventListener('animationend',event=>{
       if(event.animationName==='skeletonDash')runner.remove();
     },{once:true});
     skeletonLayer.appendChild(runner);
-    requestAnimationFrame(()=>runner.classList.add('run'));
+
+    // A unique URL and randomized load start give each GIF its own playback phase.
+    const sourceUrl=new URL(skeletonSource.src,location.href);
+    sourceUrl.searchParams.set('phase',`${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    const startDelay=Math.floor(Math.random()*1100);
+    setTimeout(()=>{
+      if(!runner.isConnected)return;
+      runner.onload=()=>requestAnimationFrame(()=>runner.classList.add('run'));
+      runner.src=sourceUrl.href;
+    },startDelay);
   }
 }
 function stopSkeleton(){
@@ -929,7 +937,7 @@ function stopSkeleton(){
 function scheduleSkeleton(){
   clearTimeout(skeletonTimer);
   if(!afterHoursActive){stopSkeleton();return;}
-  skeletonTimer=setTimeout(()=>runSkeleton(4),3500);
+  skeletonTimer=setTimeout(()=>runSkeleton(1),3500);
 }
 
 function isAfterHoursNow(){
