@@ -956,7 +956,7 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.29</div>
+<div class="version-badge">v0.4.30</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -4251,7 +4251,7 @@ async function runAttachmentDiagnostics(){
   output.textContent='Checking latest attachment…';
   const report=[
     'NBChat attachment diagnostics',
-    'App version: v0.4.29',
+    'App version: v0.4.30',
     'Time: '+new Date().toISOString(),
     'Signed-in user: '+(session?.user?.id||'not signed in'),
     'Active chat: '+(active?.id||'none')
@@ -5602,7 +5602,15 @@ async function enterApp(){
 
 initColorPickerEvents();
 settingsInit();
-el('runAttachmentDiagnostics').addEventListener('click',runAttachmentDiagnostics);\nel('copyAttachmentDiagnostics').addEventListener('click',()=>{\n  const report=window.__nbchatAttachmentDiagnosticReport||'';\n  if(!report)return;\n  if(!navigator.clipboard?.writeText){toast('clipboard unavailable; select and copy the report manually');return;}\n  navigator.clipboard.writeText(report).then(()=>toast('diagnostic report copied')).catch(()=>toast('could not copy report; select and copy it manually'));\n});\n\nel('themeSetting').addEventListener('change',()=>{
+el('runAttachmentDiagnostics').addEventListener('click',runAttachmentDiagnostics);
+el('copyAttachmentDiagnostics').addEventListener('click',()=>{
+  const report=window.__nbchatAttachmentDiagnosticReport||'';
+  if(!report)return;
+  if(!navigator.clipboard?.writeText){toast('clipboard unavailable; select and copy the report manually');return;}
+  navigator.clipboard.writeText(report).then(()=>toast('diagnostic report copied')).catch(()=>toast('could not copy report; select and copy it manually'));
+});
+
+el('themeSetting').addEventListener('change',()=>{
   applyDisplaySettings();
   if(!document.body.classList.contains('after-hours-active'))stopAfterHoursExperience();
 });
