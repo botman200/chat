@@ -244,7 +244,7 @@ tr:hover td{background:#f5f9ff}
 
   <!-- Global visual effects -->
   <section style="margin:14px 0;padding:12px;border:2px solid #d977a8;background:#fff7fb">
-    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.22</small></h2>
+    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.24</small></h2>
     <p style="margin:0 0 10px;color:#6b4458;font-size:12px">These play immediately for everyone currently online, regardless of the After Hours schedule.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="mini" id="globalCutsceneBtn" style="background:#8e3c69;color:#fff;border-color:#6f2850">▶ Play After Hours Cutscene (no skeleton)</button>
@@ -252,15 +252,13 @@ tr:hover td{background:#f5f9ff}
       <button type="button" id="globalWindowsBtn" style="padding:10px 14px!important;background:#008080!important;color:#fff!important;border:2px outset #fff!important;font-weight:700!important;cursor:pointer">🪟 ENABLE WINDOWS 98 THEME</button>
       <button type="button" class="mini" id="globalDvdBtn">📀 ENABLE DVD LOGO</button>
       <button type="button" class="mini" id="globalToasterBtn">🍞 ENABLE TOASTERS</button>
-      <button type="button" class="mini" id="globalEyeBtn">👁 ENABLE THE EYE</button>
       <button type="button" class="mini" id="globalPipesBtn">🌀 ENABLE 3D PIPES</button>
-      <button type="button" class="mini" id="globalTrailBtn">✨ ENABLE CURSOR TRAIL</button>
       <button type="button" class="mini" id="globalRopeBtn">🪨 ENABLE ROPE &amp; ROCK</button>
     </div>
   </section>
 
   <section style="margin:14px 0;padding:12px;border:2px solid #b45309;background:#fffbeb">
-<h2>🔧 Site Maintenance <small>ADMIN BUILD v0.4.22</small></h2>
+<h2>🔧 Site Maintenance <small>ADMIN BUILD v0.4.24</small></h2>
 <p style="font-size:12px">Lock the site for testing and updates. Admins and Jax remain exempt.</p>
 <button type="button" id="siteLockBtn" class="mini btn-danger">🔒 LOCK SITE</button> <strong id="siteLockStatus">Loading…</strong>
 <p><label>Jax user ID (always allowed)<br><input id="jaxUserId" class="search-input" style="width:100%" placeholder="Jax's Nbchat UUID"></label></p>
@@ -981,9 +979,9 @@ async function initAdminPanel(){
   el('globalSkeletonBtn').onclick=()=>sendGlobalEffect('global-skeleton-run','triggered a global skeleton run');
   let globalWindowsEnabled=false;
 
-  const gagStates={dvd:false,toaster:false,eye:false,pipes:false,trail:false,rope:false};
-  const gagButtonNames={dvd:'Dvd',toaster:'Toaster',eye:'Eye',pipes:'Pipes',trail:'Trail',rope:'Rope'};
-  for(const [gag,label] of [['dvd','DVD LOGO'],['toaster','TOASTERS'],['eye','THE EYE'],['pipes','3D PIPES'],['trail','CURSOR TRAIL'],['rope','ROPE & ROCK']]){
+  const gagStates={dvd:false,toaster:false,pipes:false,rope:false};
+  const gagButtonNames={dvd:'Dvd',toaster:'Toaster',pipes:'Pipes',rope:'Rope'};
+  for(const [gag,label] of [['dvd','DVD LOGO'],['toaster','TOASTERS'],['pipes','3D PIPES'],['rope','ROPE & ROCK']]){
     const btn=el('global'+gagButtonNames[gag]+'Btn');
     btn.onclick=async()=>{
       const enabled=!gagStates[gag];
