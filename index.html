@@ -900,7 +900,8 @@ body.win98-theme .members-sidebar *{text-shadow:none!important}
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.4.18</div>
+<div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
+<div class="version-badge">v0.4.19</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -926,6 +927,18 @@ const toast=message=>{
 };
 const showError=(id,message)=>{el(id).textContent=message||''};
 const openModal=id=>el(id).classList.add('open');
+el('maintenanceSignOut').onclick=async()=>{await supabase.auth.signOut();location.reload()};
+async function applySiteControl(c){
+ siteControlCache=c||{locked:false,allowed_user_ids:[],jax_user_id:null};if(!session?.user)return;
+ const id=session.user.id,allowed=(siteControlCache.allowed_user_ids||[]).includes(id)||siteControlCache.jax_user_id===id;
+ let admin=!!canOpenAdminPanel;if(!admin){const p=await supabase.rpc('has_nbchat_permission',{required_permission:'manage_announcements'});admin=!!p.data}
+ const blocked=!!siteControlCache.locked&&!allowed&&!admin,overlay=el('siteMaintenanceOverlay');
+ overlay.style.display=blocked?'flex':'none';if(blocked)el('app').hidden=true;
+}
+async function loadAndApplySiteControl(){
+ const r=await supabase.from('nbchat_site_control').select('locked,allowed_user_ids,jax_user_id').eq('id',1).maybeSingle();
+ if(r.error){console.warn('Site lock unavailable:',r.error.message);return}await applySiteControl(r.data);
+}
 
 const closeModal=id=>el(id).classList.remove('open');
 
@@ -1094,6 +1107,7 @@ let chatsChannel=null,messagesChannel=null,typingChannel=null,boardChannel=null,
 let chatActivityChannel=null,chatRefreshTimer=null;
 let typingTimer=null,typingExpiryTimer=null,lastTypingSent=0,pendingFile=null;
 let enteringPromise=null,canManageAnnouncements=false,editingAnnouncementId=null;
+let siteControlCache={locked:false,allowed_user_ids:[],jax_user_id:null};
 let canOpenAdminPanel=false,canManageGroups=false;
 let pinnedChatIds=new Set();
 let viewedProfileUserId=null;
@@ -2999,6 +3013,8 @@ function listen(){
     .on('broadcast',{event:'global-skeleton-run'},()=>{
       runSkeleton();
     })
+    .on('broadcast',{event:'refresh-all-users'},()=>location.reload())
+    .on('broadcast',{event:'site-lock-updated'},({payload})=>applySiteControl(payload))
     .subscribe();
 
   clearInterval(muteCheckInterval);
@@ -5202,6 +5218,8 @@ async function enterApp(){
   enteringPromise=(async()=>{
     try{
       loadLocalMutes();
+      await loadAndApplySiteControl();
+      if(el("siteMaintenanceOverlay").style.display==="flex")return;
       await loadProfile();
       loadPinnedChats();
       loadReadState();
@@ -5209,6 +5227,8 @@ async function enterApp(){
       el('app').hidden=false;
       settingsInit();
       await checkAdminPanelAccess();
+      await applySiteControl(siteControlCache);
+      if(el("siteMaintenanceOverlay").style.display==="flex")return;
       listen();
     }finally{
       enteringPromise=null;
