@@ -497,10 +497,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;pointer-events:none;background:rgba(235,125,165,.12);mix-blend-mode:multiply}
 /* Keep the runner above the app surface but below the full-screen intro overlay. */
 .app{position:relative;z-index:1}
-#skeletonRunner{position:fixed;z-index:9001;left:0;top:50%;width:clamp(420px,48vw,620px);height:auto;max-height:76vh;object-fit:contain;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(calc(-100% - 24px),-50%,0);will-change:transform,opacity}
-/* It remains visible through the full crossing; animationend hides it at the far edge. */
-#skeletonRunner.run{visibility:visible;animation:skeletonDash .6s linear both}
-@keyframes skeletonDash{0%{opacity:0;transform:translate3d(calc(-100% - 24px),-50%,0) scale(.96)}3%{opacity:1}100%{opacity:1;transform:translate3d(calc(100vw + 24px),-50%,0) scale(1.04)}}
+#skeletonRunner{position:fixed;z-index:9001;left:0;top:50%;height:min(76vh,760px);width:auto;max-width:80vw;object-fit:contain;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(calc(-100% - 24px),-50%,0);will-change:transform,opacity}
 /* After-hours takeover */
 #afterHoursOverlay{
   position:fixed;inset:0;z-index:99999;display:none;overflow:hidden;
@@ -622,6 +619,7 @@ body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;po
         <button id="leaveGroupButton" type="button" hidden>Leave Group</button>
         <button id="boardButton" type="button">Public Board</button>
         <button id="announcementsToggle" type="button">News</button>
+        <button id="afterHoursToggle" type="button" aria-pressed="false" title="Toggle After Hours mode">After Hours</button>
         <button id="settingsToggle" class="settings-icon" type="button" aria-label="settings">⚙</button>
       </div>
     </header>
@@ -885,27 +883,38 @@ if(afterHoursActive){
   document.body.classList.add('after-hours-active');
   el('afterHoursOverlay').classList.add('active');
 }
+let skeletonMotion=null;
 function runSkeleton(){
-  if(!skeletonRunner)return;
+  if(!skeletonRunner||!document.body.classList.contains('after-hours-active'))return;
+  if(skeletonMotion)skeletonMotion.cancel();
   skeletonRunner.style.visibility='visible';
-  skeletonRunner.classList.remove('run');
-  // The GIF has been animating invisibly during the intro; reload it so
-  // the visible pass always begins on frame one.
+  skeletonRunner.style.opacity='1';
+  skeletonRunner.style.transform='translate3d(calc(-100% - 24px),-50%,0)';
+  // Restart the animated GIF at its first frame for every pass.
   skeletonRunner.src='skeleton-running-past.gif?run='+Date.now();
-  void skeletonRunner.offsetWidth;
-  skeletonRunner.classList.add('run');
-}
-skeletonRunner?.addEventListener('animationend',event=>{
-  if(event.animationName==='skeletonDash'){
-    skeletonRunner.classList.remove('run');
+  const motion=skeletonRunner.animate([
+    {transform:'translate3d(calc(-100% - 24px),-50%,0) scale(.96)',opacity:0},
+    {transform:'translate3d(0,-50%,0) scale(1)',opacity:1,offset:.04},
+    {transform:'translate3d(calc(100vw + 24px),-50%,0) scale(1.04)',opacity:1}
+  ],{duration:600,easing:'linear',fill:'forwards'});
+  skeletonMotion=motion;
+  motion.onfinish=()=>{
+    if(skeletonMotion!==motion)return;
     skeletonRunner.style.visibility='hidden';
-  }
-});
+    skeletonRunner.style.opacity='0';
+    skeletonRunner.style.transform='translate3d(calc(-100% - 24px),-50%,0)';
+    skeletonMotion=null;
+  };
+}
+function stopSkeleton(){
+  clearTimeout(skeletonTimer);
+  if(skeletonMotion){skeletonMotion.cancel();skeletonMotion=null;}
+  if(skeletonRunner){skeletonRunner.style.visibility='hidden';skeletonRunner.style.opacity='0';}
+}
 function scheduleSkeleton(){
   clearTimeout(skeletonTimer);
-  // During After Hours, let the hidden GIF run throughout the 5.1s logo intro.
-  // Then runSkeleton reloads it at frame one and reveals the cross-screen pass.
-  skeletonTimer=setTimeout(runSkeleton,afterHoursActive?5100:2500);
+  if(!document.body.classList.contains('after-hours-active')){stopSkeleton();return;}
+  skeletonTimer=setTimeout(runSkeleton,5100);
 }
 
 function isAfterHoursNow(){
@@ -923,25 +932,25 @@ function playAfterHoursIntro(){
   overlay.classList.add('active');
   void overlay.offsetWidth;
   overlay.classList.add('flicker');
-  setTimeout(()=>{if(afterHoursActive)overlay.classList.add('lighting');},900);
+  setTimeout(()=>{if(document.body.classList.contains('after-hours-active'))overlay.classList.add('lighting');},900);
   afterHoursFinishTimer=setTimeout(()=>{
-    if(afterHoursActive)overlay.classList.remove('active','lighting','flicker','logo-flicker');
+    overlay.classList.remove('active','lighting','flicker','logo-flicker');
   },5100);
+}
+function stopAfterHoursExperience(){
+  clearTimeout(afterHoursFinishTimer);
+  stopSkeleton();
+  el('afterHoursOverlay').classList.remove('active','lighting','flicker','logo-flicker');
 }
 function syncAfterHours(){
   const shouldBeActive=isAfterHoursNow();
   if(shouldBeActive===afterHoursActive)return;
   afterHoursActive=shouldBeActive;
+  const before=document.body.classList.contains('after-hours-active');
   applyDisplaySettings();
-  const overlay=el('afterHoursOverlay');
-  if(shouldBeActive){
-    playAfterHoursIntro();
-    scheduleSkeleton();
-  }else{
-    clearTimeout(afterHoursFinishTimer);
-    overlay.classList.remove('active','lighting','flicker','logo-flicker');
-    scheduleSkeleton();
-  }
+  const now=document.body.classList.contains('after-hours-active');
+  if(now&&!before){playAfterHoursIntro();scheduleSkeleton();}
+  else if(!now&&before){stopAfterHoursExperience();}
 }
 // Wait until the intro artwork is decoded, then give the browser one
 // additional second before starting the intro or the first skeleton pass.
@@ -954,8 +963,7 @@ Promise.all(afterHoursAssets.map(img=>
 )).then(()=>new Promise(resolve=>setTimeout(resolve,1000))).then(()=>{
   // The blackout was already placed on the page at startup; now begin the
   // synchronized logo flicker once its artwork is decoded.
-  if(afterHoursActive)playAfterHoursIntro();
-  scheduleSkeleton();
+  if(document.body.classList.contains('after-hours-active')){playAfterHoursIntro();scheduleSkeleton();}
   syncAfterHours();
   afterHoursInterval=setInterval(syncAfterHours,30000);
 });
@@ -2303,6 +2311,8 @@ function applyDisplaySettings(){
   const useAfterHoursTheme=theme==='after-hours'||(theme==='auto'&&afterHoursActive);
   document.body.dataset.theme='dark';
   document.body.classList.toggle('after-hours-active',useAfterHoursTheme);
+  const quickToggle=el('afterHoursToggle');
+  if(quickToggle){quickToggle.setAttribute('aria-pressed',String(useAfterHoursTheme));quickToggle.textContent=useAfterHoursTheme?'After Hours: On':'After Hours: Off';}
   document.body.classList.toggle('large-text',el('textSetting').value==='large');
   document.body.classList.toggle('high-contrast',el('contrastSetting').checked);
   document.body.classList.toggle('reduced-motion',el('motionSetting').checked);
@@ -5068,6 +5078,13 @@ async function enterApp(){
 
 initColorPickerEvents();
 settingsInit();
+el('afterHoursToggle').addEventListener('click',()=>{
+  const turningOn=!document.body.classList.contains('after-hours-active');
+  el('themeSetting').value=turningOn?'after-hours':'dark';
+  applyDisplaySettings();
+  if(turningOn){playAfterHoursIntro();scheduleSkeleton();}
+  else stopAfterHoursExperience();
+});
 ['themeSetting','textSetting','contrastSetting','motionSetting'].forEach(id=>{
   el(id).addEventListener('change',applyDisplaySettings);
 });
