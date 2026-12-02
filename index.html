@@ -2831,6 +2831,16 @@ function startJollyvisionImages(){
   const imageFiles=['./jollyvision-1.png','./jollyvision-2.png','./jollyvision-3.png'];
   let lastFrame=0;
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+  const pointOpaque=(target,worldX,worldY)=>{
+    if(!target.alphaMask)return worldX>=target.x&&worldX<=target.x+target.width&&worldY>=target.y&&worldY<=target.y+target.height;
+    const angle=-target.rotation*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle);
+    const dx=worldX-(target.x+target.width/2),dy=worldY-(target.y+target.height/2);
+    const localX=dx*cos-dy*sin+target.width/2,localY=dx*sin+dy*cos+target.height/2;
+    if(localX<0||localY<0||localX>=target.width||localY>=target.height)return false;
+    const col=Math.min(target.maskSize-1,Math.floor(localX/target.width*target.maskSize));
+    const row=Math.min(target.maskSize-1,Math.floor(localY/target.height*target.maskSize));
+    return !!target.alphaMask[row*target.maskSize+col];
+  };
   const renderItem=item=>{
     item.img.style.left=item.x+'px';
     item.img.style.top=item.y+'px';
@@ -2859,16 +2869,6 @@ function startJollyvisionImages(){
         /* If a browser blocks pixel access, retain a safe rectangular fallback. */
         item.alphaMask=null;
       }
-    };
-    const pointOpaque=(target,worldX,worldY)=>{
-      if(!target.alphaMask)return worldX>=target.x&&worldX<=target.x+target.width&&worldY>=target.y&&worldY<=target.y+target.height;
-      const angle=-target.rotation*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle);
-      const dx=worldX-(target.x+target.width/2),dy=worldY-(target.y+target.height/2);
-      const localX=dx*cos-dy*sin+target.width/2,localY=dx*sin+dy*cos+target.height/2;
-      if(localX<0||localY<0||localX>=target.width||localY>=target.height)return false;
-      const col=Math.min(target.maskSize-1,Math.floor(localX/target.width*target.maskSize));
-      const row=Math.min(target.maskSize-1,Math.floor(localY/target.height*target.maskSize));
-      return !!target.alphaMask[row*target.maskSize+col];
     };
     const resizeItem=()=>{
       const ratio=img.naturalWidth&&img.naturalHeight?img.naturalHeight/img.naturalWidth:1;
