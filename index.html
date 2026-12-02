@@ -455,10 +455,10 @@ body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;po
 #afterHoursOverlay.flicker #chatTheChatIntroLogo{animation:afterHoursIgnite .95s steps(1,end) forwards,afterHoursRise 2.9s 1.15s cubic-bezier(.18,.68,.22,1) forwards}
 /* Keep the runner above the app surface but below the full-screen intro overlay. */
 .app{position:relative;z-index:1}
-#skeletonRunner{position:fixed;z-index:9001;left:0;top:50%;width:clamp(420px,48vw,620px);height:auto;max-height:76vh;object-fit:contain;pointer-events:none;opacity:0;visibility:visible;will-change:transform,opacity}
-/* One larger, quicker pass; the GIF itself supplies the running frames. */
+#skeletonRunner{position:fixed;z-index:9001;left:0;top:50%;width:clamp(420px,48vw,620px);height:auto;max-height:76vh;object-fit:contain;pointer-events:none;opacity:0;visibility:visible;transform:translate3d(calc(-100% - 24px),-50%,0);will-change:transform,opacity}
+/* Keep the crossing speed independent from the GIF's own frame playback rate. */
 #skeletonRunner.run{animation:skeletonDash .65s linear both}
-@keyframes skeletonDash{0%{opacity:0;transform:translate3d(-110%,-50%,0) scale(.96)}3%{opacity:1}96%{opacity:1}100%{opacity:0;transform:translate3d(110vw,-50%,0) scale(1.04)}}
+@keyframes skeletonDash{0%{opacity:0;transform:translate3d(calc(-100% - 24px),-50%,0) scale(.96)}3%{opacity:1}96%{opacity:1}100%{opacity:0;transform:translate3d(100vw,-50%,0) scale(1.04)}}
 /* After-hours takeover */
 #afterHoursOverlay{
   position:fixed;inset:0;z-index:99999;display:none;overflow:hidden;
