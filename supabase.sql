@@ -93,16 +93,77 @@ create policy "pin messages in member chats" on public.message_pins for insert t
 create policy "unpin own messages in member chats" on public.message_pins for delete to authenticated using (user_id=auth.uid() and exists(select 1 from public.chats c where c.id=chat_id and c.member_ids @> array[auth.uid()]::uuid[]));
 
 -- Private chat file bucket and public profile-picture bucket.
-insert into storage.buckets(id,name,public,file_size_limit) values('chat-attachments','chat-attachments',false,20971520) on conflict(id) do update set public=false,file_size_limit=20971520;
-insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('nbchat-avatars','nbchat-avatars',true,5242880,array['image/jpeg','image/png','image/gif','image/webp']) on conflict(id) do update set public=true,file_size_limit=5242880,allowed_mime_types=array['image/jpeg','image/png','image/gif','image/webp'];
+insert into storage.buckets(id,name,public,file_size_limit)
+values('chat-attachments','chat-attachments',false,20971520)
+on conflict(id) do update set public=false,file_size_limit=20971520;
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('nbchat-avatars','nbchat-avatars',true,5242880,array['image/jpeg','image/png','image/gif','image/webp'])
+on conflict(id) do update set public=true,file_size_limit=5242880,allowed_mime_types=array['image/jpeg','image/png','image/gif','image/webp'];
+
 drop policy if exists "chat attachments readable by members" on storage.objects;
 drop policy if exists "chat members upload attachments" on storage.objects;
+drop policy if exists "chat members delete own attachments" on storage.objects;
 drop policy if exists "public avatar images" on storage.objects;
 drop policy if exists "users upload own avatar" on storage.objects;
-create policy "chat attachments readable by members" on storage.objects for select to authenticated using(bucket_id='chat-attachments' and exists(select 1 from public.chats c where c.id=(storage.foldername(name))[2]::uuid and c.member_ids @> array[auth.uid()]::uuid[]));
-create policy "chat members upload attachments" on storage.objects for insert to authenticated with check(bucket_id='chat-attachments' and (storage.foldername(name))[1]=auth.uid()::text and exists(select 1 from public.chats c where c.id=(storage.foldername(name))[2]::uuid and c.member_ids @> array[auth.uid()]::uuid[]));
+
+-- Compare the chat folder as text to avoid UUID-cast errors on legacy paths.
+-- Accept either membership representation used by Nbchat.
+create policy "chat attachments readable by members"
+on storage.objects for select to authenticated
+using (
+  bucket_id='chat-attachments'
+  and exists (
+    select 1 from public.chats c
+    where c.id::text=(storage.foldername(name))[2]
+      and (
+        c.member_ids @> array[auth.uid()]::uuid[]
+        or exists (
+          select 1 from public.chat_members cm
+          where cm.chat_id=c.id and cm.user_id=auth.uid()
+        )
+      )
+  )
+);
+
+create policy "chat members upload attachments"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id='chat-attachments'
+  and (storage.foldername(name))[1]=auth.uid()::text
+  and exists (
+    select 1 from public.chats c
+    where c.id::text=(storage.foldername(name))[2]
+      and (
+        c.member_ids @> array[auth.uid()]::uuid[]
+        or exists (
+          select 1 from public.chat_members cm
+          where cm.chat_id=c.id and cm.user_id=auth.uid()
+        )
+      )
+  )
+);
+
+create policy "chat members delete own attachments"
+on storage.objects for delete to authenticated
+using (
+  bucket_id='chat-attachments'
+  and (storage.foldername(name))[1]=auth.uid()::text
+  and exists (
+    select 1 from public.chats c
+    where c.id::text=(storage.foldername(name))[2]
+      and (
+        c.member_ids @> array[auth.uid()]::uuid[]
+        or exists (
+          select 1 from public.chat_members cm
+          where cm.chat_id=c.id and cm.user_id=auth.uid()
+        )
+      )
+  )
+);
+
 create policy "public avatar images" on storage.objects for select to public using(bucket_id='nbchat-avatars');
-create policy "users upload own avatar" on storage.objects for insert to authenticated with check(bucket_id='nbchat-avatars' and (storage.foldername(name))[1]=auth.uid()::text);
+create policy "users upload own avatar" on storage.objects for insert to authenticated
+with check(bucket_id='nbchat-avatars' and (storage.foldername(name))[1]=auth.uid()::text);
 
 -- Add new realtime tables safely.
 do $$ begin
