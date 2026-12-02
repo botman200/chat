@@ -253,6 +253,16 @@ tr:hover td{background:#f5f9ff}
     </div>
   </section>
 
+  <section style="margin:14px 0;padding:12px;border:3px solid #15803d;background:linear-gradient(135deg,#f0fdf4,#fff1f2)">
+    <h2 style="margin:0 0 6px;color:#166534">🎄 Jollyvision <small style="font-size:11px">ADMIN BUILD v0.4.37</small></h2>
+    <p style="margin:0 0 10px;color:#14532d;font-size:12px">A persistent Christmas takeover for every non-admin user. Reloading will not remove it. Only an admin can switch it off.</p>
+    <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+      <button type="button" id="jollyvisionToggleBtn" class="mini btn-danger" aria-pressed="false">🎄 TURN JOLLYVISION ON</button>
+      <strong id="jollyvisionStatus" style="font-size:12px;color:#166534">Loading state…</strong>
+    </div>
+    <p id="jollyvisionHint" style="font-size:10px;color:#166534;margin:8px 0 0">Run jollyvision.sql once in Supabase before enabling.</p>
+  </section>
+
   <!-- Global visual effects -->
   <section style="margin:14px 0;padding:12px;border:2px solid #d977a8;background:#fff7fb">
     <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.34</small></h2>
@@ -527,6 +537,43 @@ function isUserMuted(u){
 }
 
 /* --- Users & Directory --- */
+
+let jollyvisionCurrent=false;
+async function loadJollyvisionAdminState(){
+  const result=await supabase.from('nbchat_jollyvision').select('enabled').eq('id',1).maybeSingle();
+  if(result.error){
+    el('jollyvisionStatus').textContent='SQL setup required: '+result.error.message;
+    el('jollyvisionHint').textContent='Run jollyvision.sql in the Supabase SQL Editor.';
+    el('jollyvisionToggleBtn').disabled=true;
+    return;
+  }
+  jollyvisionCurrent=!!result.data?.enabled;
+  renderJollyvisionAdminState();
+}
+function renderJollyvisionAdminState(){
+  const button=el('jollyvisionToggleBtn');
+  if(!button)return;
+  button.disabled=false;
+  button.textContent=jollyvisionCurrent?'🎄 TURN JOLLYVISION OFF':'🎄 TURN JOLLYVISION ON';
+  button.setAttribute('aria-pressed',String(jollyvisionCurrent));
+  el('jollyvisionStatus').textContent=jollyvisionCurrent?'ACTIVE — all non-admin users are covered':'OFF — normal app view';
+}
+async function toggleJollyvision(){
+  const next=!jollyvisionCurrent;
+  el('jollyvisionToggleBtn').disabled=true;
+  el('jollyvisionStatus').textContent='Saving…';
+  const result=await supabase.from('nbchat_jollyvision').upsert({id:1,enabled:next,updated_at:new Date().toISOString(),updated_by:session.user.id},{onConflict:'id'});
+  if(result.error){
+    el('jollyvisionStatus').textContent='Failed: '+result.error.message;
+    el('jollyvisionToggleBtn').disabled=false;
+    return;
+  }
+  jollyvisionCurrent=next;
+  renderJollyvisionAdminState();
+  await recordAdminAction((next?'enabled':'disabled')+' global Jollyvision');
+  toast(next?'Jollyvision enabled globally':'Jollyvision disabled globally');
+}
+
 const CYBERPSYCHOSIS_STORAGE_KEY='nbchat-cyberpsychosis-state-v1';
 let cyberpsychosisEnabled=false;
 const cyberpsychosisSelectedUsers=new Set();
@@ -1030,6 +1077,8 @@ async function initAdminPanel(){
   el('adminIdentity').textContent=`Signed in as ${myProfile.display_name}`;
   el('adminWrap').hidden=false;
   await loadSiteControl();
+  el('jollyvisionToggleBtn').onclick=toggleJollyvision;
+  await loadJollyvisionAdminState();
 
   // Subscribe to live presence & moderation broadcasts
   presenceChannel=supabase.channel('chat: the chat-presence',{config:{presence:{key:session.user.id}}});
