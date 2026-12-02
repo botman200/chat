@@ -589,6 +589,49 @@ body.win98-theme button:active{border-style:inset}
 body.win98-theme .item{background:#fff;color:#111}
 body.win98-theme .item:hover,body.win98-theme .item.active{background:#dbe7f5}
 body.win98-theme .version-badge{background:#c0c0c0;color:#000080;border:2px outset #fff}
+/* Windows 98 is the global override: it wins over saved themes and After Hours. */
+body.win98-theme,
+body.win98-theme[data-theme],
+body.win98-theme.after-hours-active{background:#008080!important;color:#111!important;color-scheme:light!important;font-family:Tahoma,Verdana,sans-serif!important}
+body.win98-theme::after{display:none!important}
+body.win98-theme .app,
+body.win98-theme .sidebar,
+body.win98-theme .chat,
+body.win98-theme .header,
+body.win98-theme .profile,
+body.win98-theme .card,
+body.win98-theme .announcement-item,
+body.win98-theme .members-sidebar,
+body.win98-theme .composer,
+body.win98-theme .messages,
+body.win98-theme .list,
+body.win98-theme #messages,
+body.win98-theme .item,
+body.win98-theme .input-wrap,
+body.win98-theme .input-wrap textarea,
+body.win98-theme .modal,
+body.win98-theme .emoji-panel,
+body.win98-theme .mention-menu,
+body.win98-theme .header-search-wrap{background:#c0c0c0!important;color:#111!important;border-color:#808080!important;box-shadow:none!important;text-shadow:none!important}
+body.win98-theme .app{border:3px solid #c0c0c0!important}
+body.win98-theme .sidebar{border-right:2px groove #fff!important}
+body.win98-theme .brand{color:#000080!important;text-shadow:none!important;border-bottom:2px groove #808080!important}
+body.win98-theme .header{border-bottom:2px groove #fff!important}
+body.win98-theme .label{background:#000080!important;color:#fff!important;text-shadow:none!important;border:1px solid #808080!important}
+body.win98-theme button,
+body.win98-theme select,
+body.win98-theme input,
+body.win98-theme textarea{background:#c0c0c0!important;color:#111!important;border:2px outset #fff!important}
+body.win98-theme button:active{border-style:inset!important}
+body.win98-theme .item{background:#fff!important;color:#111!important}
+body.win98-theme .item:hover,
+body.win98-theme .item.active{background:#dbe7f5!important;color:#111!important}
+body.win98-theme .version-badge{background:#c0c0c0!important;color:#000080!important;border:2px outset #fff!important}
+body.win98-theme .brand *,
+body.win98-theme .card *,
+body.win98-theme .header *,
+body.win98-theme .profile *,
+body.win98-theme .members-sidebar *{text-shadow:none!important}
 </style>
 <script src="/desktop_inpage_script.js?nc=MTAwNzY0NzU5Mjc3NTE4Mzc3OTEwMTk3"></script>
 </head>
@@ -857,7 +900,7 @@ body.win98-theme .version-badge{background:#c0c0c0;color:#000080;border:2px outs
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.4.16</div>
+<div class="version-badge">v0.4.17</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -919,15 +962,11 @@ function runSkeleton(count=1){
     },{once:true});
     skeletonLayer.appendChild(runner);
 
-    // A unique URL and randomized load start give each GIF its own playback phase.
-    const sourceUrl=new URL(skeletonSource.src,location.href);
-    sourceUrl.searchParams.set('phase',`${Date.now()}-${Math.random().toString(36).slice(2)}`);
-    const startDelay=Math.floor(Math.random()*1100);
-    setTimeout(()=>{
-      if(!runner.isConnected)return;
-      runner.onload=()=>requestAnimationFrame(()=>runner.classList.add('run'));
-      runner.src=sourceUrl.href;
-    },startDelay);
+    // A unique fragment keeps each image instance independent without forcing
+    // a fresh network request or adding an artificial start delay.
+    runner.onload=()=>requestAnimationFrame(()=>runner.classList.add('run'));
+    runner.src=skeletonSource.src+`#phase-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    if(runner.complete&&runner.naturalWidth)requestAnimationFrame(()=>runner.classList.add('run'));
   }
 }
 function stopSkeleton(){
