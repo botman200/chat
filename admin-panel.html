@@ -242,9 +242,20 @@ tr:hover td{background:#f5f9ff}
     </div>
   </section>
 
+  <section style="margin:14px 0;padding:12px;border:2px solid #c65b91;background:#fff0f7">
+    <h2 style="margin:0 0 6px;color:#9d3567">📢 Global Announcement <small style="font-size:11px">ADMIN BUILD v0.4.28</small></h2>
+    <p style="margin:0 0 8px;color:#6b4458;font-size:12px">This text appears at the top of every chat for everyone. Leave it blank and publish to remove it.</p>
+    <textarea id="globalAnnouncementInput" rows="3" maxlength="2000" placeholder="Write an announcement for everyone..." style="width:100%;padding:8px;border:2px inset #91a8c1;resize:vertical"></textarea>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:7px;flex-wrap:wrap">
+      <button type="button" class="mini" id="publishGlobalAnnouncementBtn" style="background:#8e3c69;color:#fff;border-color:#6f2850">Publish Announcement</button>
+      <button type="button" class="mini" id="clearGlobalAnnouncementBtn">Clear Announcement</button>
+      <span id="globalAnnouncementStatus" style="font-size:11px;color:#6b4458"></span>
+    </div>
+  </section>
+
   <!-- Global visual effects -->
   <section style="margin:14px 0;padding:12px;border:2px solid #d977a8;background:#fff7fb">
-    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.24</small></h2>
+    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.28</small></h2>
     <p style="margin:0 0 10px;color:#6b4458;font-size:12px">These play immediately for everyone currently online, regardless of the After Hours schedule.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="mini" id="globalCutsceneBtn" style="background:#8e3c69;color:#fff;border-color:#6f2850">▶ Play After Hours Cutscene (no skeleton)</button>
@@ -258,7 +269,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section style="margin:14px 0;padding:12px;border:2px solid #b45309;background:#fffbeb">
-<h2>🔧 Site Maintenance <small>ADMIN BUILD v0.4.24</small></h2>
+<h2>🔧 Site Maintenance <small>ADMIN BUILD v0.4.28</small></h2>
 <p style="font-size:12px">Lock the site for testing and updates. Admins and Jax remain exempt.</p>
 <button type="button" id="siteLockBtn" class="mini btn-danger">🔒 LOCK SITE</button> <strong id="siteLockStatus">Loading…</strong>
 <p><label>Jax user ID (always allowed)<br><input id="jaxUserId" class="search-input" style="width:100%" placeholder="Jax's Nbchat UUID"></label></p>
@@ -962,6 +973,20 @@ async function initAdminPanel(){
       renderAuditLog();
     }
   }).on('broadcast',{event:'refresh-all-users'},()=>location.reload()).subscribe();
+
+  const publishGlobalAnnouncement=async(clear=false)=>{
+    const body=clear?'':el('globalAnnouncementInput').value.trim();
+    const status=el('globalAnnouncementStatus');
+    if(!clear&&!body){status.textContent='Write something first, or use Clear Announcement.';return;}
+    status.textContent='Publishing...';
+    const result=await supabase.from('global_announcements').upsert({id:1,body,updated_at:new Date().toISOString(),updated_by:session.user.id},{onConflict:'id'});
+    if(result.error){status.textContent='Failed: '+result.error.message;return;}
+    if(!clear)el('globalAnnouncementInput').value=body;
+    await recordAdminAction(clear?'cleared the global announcement':'published a global announcement');
+    status.textContent=clear?'Global announcement cleared.':'Announcement published to every chat.';
+  };
+  el('publishGlobalAnnouncementBtn').onclick=()=>publishGlobalAnnouncement(false);
+  el('clearGlobalAnnouncementBtn').onclick=()=>publishGlobalAnnouncement(true);
 
   const sendGlobalEffect=async(event,actionText,extraPayload={})=>{
     if(!modChannel){toast('Global effects channel is not ready yet.');return false;}
