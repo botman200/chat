@@ -2675,7 +2675,10 @@ function startCyberpsychosisChaos(){
   processCyberpsychosisText(document.body);
   scrambleCyberpsychosisText();
   cyberpsychosisTextObserver=new MutationObserver(records=>{
-    for(const record of records)for(const node of record.addedNodes)if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)processCyberpsychosisText(node);
+    for(const record of records){
+      if(record.type==='characterData')processCyberpsychosisText(record.target);
+      for(const node of record.addedNodes)if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)processCyberpsychosisText(node);
+    }
   });
   cyberpsychosisTextObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
   cyberpsychosisScrambleTimer=setInterval(scrambleCyberpsychosisText,65);
