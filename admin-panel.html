@@ -218,6 +218,16 @@ tr:hover td{background:#f5f9ff}
     </div>
   </div>
 
+  <section style="margin:14px 0;padding:12px;border:3px solid #15803d;background:linear-gradient(135deg,#f0fdf4,#fff1f2)">
+    <h2 style="margin:0 0 6px;color:#166534">🎄 Jollyvision <small style="font-size:11px">ADMIN BUILD v0.4.38</small></h2>
+    <p style="margin:0 0 10px;color:#14532d;font-size:12px">A persistent Christmas takeover for every non-admin user. Reloading will not remove it. Only an admin can switch it off.</p>
+    <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+      <button type="button" id="jollyvisionToggleBtn" class="mini btn-danger" aria-pressed="false">🎄 TURN JOLLYVISION ON</button>
+      <strong id="jollyvisionStatus" style="font-size:12px;color:#166534">Loading state…</strong>
+    </div>
+    <p id="jollyvisionHint" style="font-size:10px;color:#166534;margin:8px 0 0">Run jollyvision.sql once in Supabase before enabling.</p>
+  </section>
+
   <!-- 1. Community Stats Box -->
   <section class="stats-grid" aria-label="Community statistics">
     <div class="stat-card">
@@ -251,16 +261,6 @@ tr:hover td{background:#f5f9ff}
       <button type="button" class="mini" id="clearGlobalAnnouncementBtn">Clear Announcement</button>
       <span id="globalAnnouncementStatus" style="font-size:11px;color:#6b4458"></span>
     </div>
-  </section>
-
-  <section style="margin:14px 0;padding:12px;border:3px solid #15803d;background:linear-gradient(135deg,#f0fdf4,#fff1f2)">
-    <h2 style="margin:0 0 6px;color:#166534">🎄 Jollyvision <small style="font-size:11px">ADMIN BUILD v0.4.37</small></h2>
-    <p style="margin:0 0 10px;color:#14532d;font-size:12px">A persistent Christmas takeover for every non-admin user. Reloading will not remove it. Only an admin can switch it off.</p>
-    <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
-      <button type="button" id="jollyvisionToggleBtn" class="mini btn-danger" aria-pressed="false">🎄 TURN JOLLYVISION ON</button>
-      <strong id="jollyvisionStatus" style="font-size:12px;color:#166534">Loading state…</strong>
-    </div>
-    <p id="jollyvisionHint" style="font-size:10px;color:#166534;margin:8px 0 0">Run jollyvision.sql once in Supabase before enabling.</p>
   </section>
 
   <!-- Global visual effects -->
