@@ -947,7 +947,7 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.24</div>
+<div class="version-badge">v0.4.25</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -4138,15 +4138,34 @@ async function announceTyping(isTyping=true){
 /* --- Attachment URL Resolver --- */
 async function resolveAttachmentUrl(attachmentPath){
   if(!attachmentPath)return null;
-  if(/^https?:\/\//i.test(attachmentPath))return attachmentPath;
 
-  const signed=await supabase.storage.from('chat-attachments')
-    .createSignedUrl(attachmentPath,3600);
-  if(!signed.error&&signed.data?.signedUrl){
-    return signed.data.signedUrl;
+  // Older messages may contain a public object URL. Extract its object path
+  // and request a fresh signed URL because chat-attachments is private.
+  let objectPath=String(attachmentPath);
+  if(/^https?:\/\//i.test(objectPath)){
+    try{
+      const parsed=new URL(objectPath);
+      const marker='/storage/v1/object/';
+      const markerAt=parsed.pathname.indexOf(marker);
+      if(markerAt===-1)return objectPath;
+      const remainder=parsed.pathname.slice(markerAt+marker.length);
+      const match=remainder.match(/^(?:public|sign|authenticated)\/chat-attachments\/(.+)$/);
+      if(!match)return objectPath;
+      objectPath=decodeURIComponent(match[1]);
+    }catch(error){
+      console.warn('Could not parse attachment URL:',error);
+      return null;
+    }
   }
-  const pub=supabase.storage.from('chat-attachments').getPublicUrl(attachmentPath);
-  return pub?.data?.publicUrl||null;
+
+  const {data,error}=await supabase.storage
+    .from('chat-attachments')
+    .createSignedUrl(objectPath,3600);
+  if(error||!data?.signedUrl){
+    console.warn('Could not create a signed chat attachment URL:',error);
+    return null;
+  }
+  return data.signedUrl;
 }
 
 function isImageAttachment(message){
@@ -4528,7 +4547,8 @@ async function send(){
     el('fileInput').value='';
     clearTimeout(typingTimer);
     lastTypingSent=0;
-    await announceTyping(false);
+    // Do not make message delivery wait for the typing-status broadcast.
+    announceTyping(false).catch(error=>console.warn('Could not clear typing status:',error));
 
     const idx=chats.findIndex(c=>c.id===active.id);
     if(idx!==-1){
