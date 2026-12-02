@@ -49,7 +49,6 @@ with check (
     where m.id = message_file_chunks.message_id
       and m.chat_id = message_file_chunks.chat_id
       and m.sender_id = auth.uid()
-      and m.text like '[[nbchat-file:v1]]%'
       and c.member_ids @> array[auth.uid()]::uuid[]
   )
 );
