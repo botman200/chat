@@ -2815,6 +2815,9 @@ function stopHammerMode(){
     }
   }
   hammerModeItems=[];
+  hammerModeViewport?.querySelectorAll('[data-hammer-letter="1"]').forEach(span=>{span.replaceWith(document.createTextNode(span.textContent||''));});
+  hammerModeViewport?.querySelectorAll('.message,.global-announcement-message').forEach(message=>message.removeAttribute('data-hammerTextCaptured'));
+  hammerModeViewport?.normalize();
   hammerModeLayer?.remove();hammerModeLayer=null;
   hammerModeCursor?.remove();hammerModeCursor=null;
   hammerModeViewport=null;
@@ -2893,6 +2896,7 @@ function startHammerMode(){
       }
       parent.replaceChild(fragment,node);
       for(const original of letters){
+        original.dataset.hammerLetter='1';
         const rect=original.getBoundingClientRect();
         const clone=original.cloneNode(true);
         clone.style.font=computed.font;
