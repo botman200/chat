@@ -241,6 +241,16 @@ tr:hover td{background:#f5f9ff}
     </div>
   </section>
 
+  <!-- Global visual effects -->
+  <section style="margin:14px 0;padding:12px;border:2px solid #d977a8;background:#fff7fb">
+    <h2 style="margin:0 0 6px;color:#9d3567">★ Global After Hours Effects</h2>
+    <p style="margin:0 0 10px;color:#6b4458;font-size:12px">These play immediately for everyone currently online, regardless of the After Hours schedule.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="mini" id="globalCutsceneBtn" style="background:#8e3c69;color:#fff;border-color:#6f2850">▶ Play After Hours Cutscene (no skeleton)</button>
+      <button type="button" class="mini btn-danger" id="globalSkeletonBtn">☠ Run Skeleton Globally</button>
+    </div>
+  </section>
+
   <!-- Navigation Tabs -->
   <nav class="tabs">
     <button type="button" class="tab-btn active" data-tab="directoryPanel">👥 User Directory</button>
@@ -871,7 +881,7 @@ async function initAdminPanel(){
     renderDirectory();
   }).subscribe();
 
-  modChannel=supabase.channel('Chat: The Chat-moderation',{config:{broadcast:{self:false}}});
+  modChannel=supabase.channel('chat: the chat-moderation',{config:{broadcast:{self:false}}});
   modChannel.on('broadcast',{event:'admin-log'},({payload})=>{
     if(payload&&!auditLogs.some(x=>x.id===payload.id)){
       auditLogs.unshift(payload);
@@ -879,6 +889,28 @@ async function initAdminPanel(){
       renderAuditLog();
     }
   }).subscribe();
+
+  const sendGlobalEffect=async(event,actionText)=>{
+    if(!modChannel){toast('Global effects channel is not ready yet.');return;}
+    const result=await modChannel.send({
+      type:'broadcast',
+      event,
+      payload:{triggered_at:new Date().toISOString(),actor_name:myProfile?.display_name||'Admin'}
+    });
+    if(result!=='ok'){toast('Could not send the global effect. Try again.');return;}
+    await recordAdminAction(actionText);
+    toast('Sent to everyone currently online.');
+  };
+  el('globalCutsceneBtn').addEventListener('click',()=>{
+    if(confirm('Play the After Hours cutscene for everyone currently online?')) {
+      sendGlobalEffect('global-after-hours-cutscene','triggered the global After Hours cutscene (no skeleton)');
+    }
+  });
+  el('globalSkeletonBtn').addEventListener('click',()=>{
+    if(confirm('Make the skeleton run across everyone currently online?')) {
+      sendGlobalEffect('global-skeleton-run','triggered a global skeleton run');
+    }
+  });
 
   await Promise.all([loadPermissions(),loadUsers(),fetchAuditLogs()]);
   await loadCommunityStats();
