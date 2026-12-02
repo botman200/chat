@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>chat: the chat</title>
 <link rel="icon" type="image/x-icon" href="./iconnb.ico">
+<link rel="preload" as="image" href="./flamingtext_com-1537866.png" fetchpriority="high">
+<link rel="preload" as="image" href="./skeleton-running-past.gif" fetchpriority="high">
 <style>
 *{box-sizing:border-box;border-radius:0}
 html,body{width:100%;height:100%;margin:0;overflow:hidden}
@@ -883,9 +885,20 @@ function syncAfterHours(){
     scheduleSkeleton();
   }
 }
-scheduleSkeleton();
-syncAfterHours();
-afterHoursInterval=setInterval(syncAfterHours,30000);
+// Wait until the intro artwork is decoded, then give the browser one
+// additional second before starting the intro or the first skeleton pass.
+const afterHoursAssets=[
+  skeletonRunner,
+  el('chatTheChatIntroLogo'),
+  el('afterHoursSign')
+].filter(Boolean);
+Promise.all(afterHoursAssets.map(img=>
+  img.decode ? img.decode().catch(()=>{}) : Promise.resolve()
+)).then(()=>new Promise(resolve=>setTimeout(resolve,1000))).then(()=>{
+  scheduleSkeleton();
+  syncAfterHours();
+  afterHoursInterval=setInterval(syncAfterHours,30000);
+});
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)syncAfterHours();
 });
