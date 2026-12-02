@@ -956,7 +956,7 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.30</div>
+<div class="version-badge">v0.4.31</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -4149,7 +4149,13 @@ async function announceTyping(isTyping=true){
 
 /* --- Centralized Chat Attachment System --- */
 const CHAT_ATTACHMENT_BUCKET='chat-attachments';
-const CHAT_ATTACHMENT_MAX_BYTES=20*1024*1024;
+const CHAT_ATTACHMENT_MAX_BYTES=15*1024*1024;
+const BASE64_FILE_MARKER='[[nbchat-file:v1]]';
+const BASE64_FILE_MAX_BYTES=15*1024*1024;
+const BASE64_FILE_CHUNK_BYTES=192*1024;
+const BASE64_FILE_BATCH_SIZE=8;
+const base64FileUrlCache=new Map();
+const base64FileUrlRequests=new Map();
 const CHAT_ATTACHMENT_URL_TTL=3600;
 const attachmentUrlCache=new Map();
 const attachmentUrlRequests=new Map();
@@ -4223,12 +4229,66 @@ function getChatAttachmentMimeType(file){
   return known[ext]||'application/octet-stream';
 }
 
+function bytesToBase64(bytes){
+  let binary='';
+  for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+async function uploadBase64FileChunks(file,messageId,chatId){
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  const rows=[];
+  for(let offset=0,index=0;offset<bytes.length;offset+=BASE64_FILE_CHUNK_BYTES,index++){
+    rows.push({
+      message_id:messageId,
+      chat_id:chatId,
+      sender_id:session.user.id,
+      chunk_index:index,
+      chunk_data:bytesToBase64(bytes.subarray(offset,Math.min(offset+BASE64_FILE_CHUNK_BYTES,bytes.length)))
+    });
+  }
+  for(let i=0;i<rows.length;i+=BASE64_FILE_BATCH_SIZE){
+    const result=await supabase.from('message_file_chunks').insert(rows.slice(i,i+BASE64_FILE_BATCH_SIZE));
+    if(result.error)throw new Error('File chunk upload failed: '+result.error.message);
+  }
+}
+async function resolveBase64FileUrl(message){
+  const key=String(message.id);
+  if(base64FileUrlCache.has(key))return {url:base64FileUrlCache.get(key),error:null};
+  if(base64FileUrlRequests.has(key))return base64FileUrlRequests.get(key);
+  const request=(async()=>{
+    try{
+      const result=await supabase.from('message_file_chunks').select('chunk_index,chunk_data')
+        .eq('message_id',message.id).order('chunk_index',{ascending:true});
+      if(result.error)throw new Error(result.error.message);
+      const chunks=result.data||[];
+      if(!chunks.length)throw new Error('File data has not arrived yet');
+      const expected=Math.ceil((Number(message.file_size)||0)/BASE64_FILE_CHUNK_BYTES);
+      if(expected&&chunks.length!==expected)throw new Error('File is still arriving ('+chunks.length+'/'+expected+' chunks)');
+      const totalBytes=chunks.reduce((sum,row)=>sum+Math.floor(row.chunk_data.length*3/4),0);
+      const output=new Uint8Array(Number(message.file_size)||totalBytes);
+      let offset=0;
+      for(let i=0;i<chunks.length;i++){
+        if(chunks[i].chunk_index!==i)throw new Error('A file chunk is missing');
+        const binary=atob(chunks[i].chunk_data);
+        for(let j=0;j<binary.length;j++)output[offset++]=binary.charCodeAt(j);
+      }
+      const blob=new Blob([output.subarray(0,offset)],{type:message.attachment_type||'application/octet-stream'});
+      const url=URL.createObjectURL(blob);
+      base64FileUrlCache.set(key,url);
+      return {url,error:null};
+    }catch(error){return {url:null,error:error?.message||'Could not rebuild file'};}
+    finally{base64FileUrlRequests.delete(key);}
+  })();
+  base64FileUrlRequests.set(key,request);
+  return request;
+}
+
 async function uploadChatAttachment(file,chatId){
   if(!file)throw new Error('No file was selected');
   if(!session?.user?.id)throw new Error('You must be signed in to upload files');
   if(!chatId)throw new Error('Choose a chat before attaching a file');
   if(file.size<=0)throw new Error('The selected file is empty');
-  if(file.size>CHAT_ATTACHMENT_MAX_BYTES)throw new Error('Attachments must be 20 MB or smaller');
+  if(file.size>CHAT_ATTACHMENT_MAX_BYTES)throw new Error('Attachments must be 15 MB or smaller');
   const safeName=(file.name||'attachment').normalize('NFKC')
     .replace(/[^a-zA-Z0-9._-]/g,'_').replace(/^\.+/,'').slice(-100)||'attachment';
   const path=`${session.user.id}/${chatId}/${crypto.randomUUID()}-${safeName}`;
@@ -4251,7 +4311,7 @@ async function runAttachmentDiagnostics(){
   output.textContent='Checking latest attachment…';
   const report=[
     'NBChat attachment diagnostics',
-    'App version: v0.4.30',
+    'App version: v0.4.31',
     'Time: '+new Date().toISOString(),
     'Signed-in user: '+(session?.user?.id||'not signed in'),
     'Active chat: '+(active?.id||'none')
@@ -4541,13 +4601,55 @@ async function loadMessages(forceScrollBottom=false){
         editWrap.append(editArea,editActions);
         content.appendChild(editWrap);
         setTimeout(()=>editArea.focus(),0);
-      }else if(parsed.body&&(!message.attachment_path||parsed.body!==message.attachment_name)){
+      }else if(parsed.body&&!parsed.body.startsWith(BASE64_FILE_MARKER)&&(!message.attachment_path||parsed.body!==message.attachment_name)){
         const body=document.createElement('div');
         body.className='bubble';
         if(renderFormattedText(body,parsed.body)){
           article.classList.add('mentioned-me');
         }
         content.appendChild(body);
+      }
+
+      if(parsed.body.startsWith(BASE64_FILE_MARKER)){
+        const caption=parsed.body.slice(BASE64_FILE_MARKER.length).replace(/^\n/,'');
+        if(caption){
+          const captionBubble=document.createElement('div');
+          captionBubble.className='bubble';
+          if(renderFormattedText(captionBubble,caption))article.classList.add('mentioned-me');
+          content.appendChild(captionBubble);
+        }
+        const fileResult=await resolveBase64FileUrl(message);
+        if(fileResult.url){
+          const link=document.createElement('a');
+          link.className='attachment';
+          link.href=fileResult.url;
+          link.download=message.attachment_name||'download';
+          link.target='_blank';
+          link.rel='noopener noreferrer';
+          if(isImageAttachment(message)){
+            const image=document.createElement('img');
+            image.src=fileResult.url;
+            image.alt=message.attachment_name||'Image attachment';
+            image.onload=()=>{if(wasNearBottom)scrollMessagesToLatest(true)};
+            link.appendChild(image);
+          }else{
+            const chip=document.createElement('span');
+            chip.className='file-chip';
+            chip.textContent='📎 Download '+(message.attachment_name||'file');
+            link.appendChild(chip);
+          }
+          content.appendChild(link);
+        }else{
+          const note=document.createElement('div');
+          note.style.fontSize='11px';
+          note.style.color='#a40000';
+          note.textContent='[File unavailable: '+(message.attachment_name||'file')+' — '+fileResult.error+']';
+          content.appendChild(note);
+          const retry=document.createElement('button');
+          retry.type='button';retry.className='mini';retry.textContent='Retry file';
+          retry.onclick=()=>loadMessages(false);
+          content.appendChild(retry);
+        }
       }
 
       if(message.attachment_path){
@@ -4688,25 +4790,32 @@ async function send(){
 
     const file=pendingFile;
     const targetChatId=active.id;
-    let attachment=null;
-    if(file){
-      attachment=await uploadChatAttachment(file,targetChatId);
-      uploadedPath=attachment.path;
-    }
-
-    const baseText=rawText||(file?.name||'Attachment').slice(0,2000);
+    if(file&&file.size>BASE64_FILE_MAX_BYTES)throw new Error('Files must be 15 MB or smaller');
+    const baseText=file
+      ?BASE64_FILE_MARKER+(rawText?'\n'+rawText:'')
+      :(rawText||(file?.name||'Attachment').slice(0,2000));
     const finalText=encodeMessagePayload(baseText,replyingTo,false);
 
-    const result=await supabase.from('messages').insert({
+    const insertPayload={
       chat_id:targetChatId,
       sender_id:session.user.id,
       text:finalText,
-      attachment_path:attachment?.path||null,
-      attachment_name:attachment?.name||null,
-      attachment_type:attachment?.type||null
-    });
+      attachment_path:null,
+      attachment_name:file?.name||null,
+      attachment_type:file?getChatAttachmentMimeType(file):null,
+      file_size:file?.size||null
+    };
+    const result=await supabase.from('messages').insert(insertPayload).select('id').single();
     if(result.error)throw result.error;
-    uploadedPath=null;
+    const sentMessageId=result.data.id;
+    if(file){
+      try{
+        await uploadBase64FileChunks(file,sentMessageId,targetChatId);
+      }catch(chunkError){
+        await supabase.from('messages').delete().eq('id',sentMessageId).eq('sender_id',session.user.id);
+        throw chunkError;
+      }
+    }
 
     input.value='';
     pendingFile=null;
@@ -4870,8 +4979,8 @@ el('attachButton').onclick=()=>el('fileInput').click();
 el('fileInput').onchange=()=>{
   const file=el('fileInput').files[0];
   if(!file)return;
-  if(file.size>20*1024*1024){
-    toast('max 20 MB');
+  if(file.size>BASE64_FILE_MAX_BYTES){
+    toast('max 15 MB');
     el('fileInput').value='';
     return;
   }
@@ -4891,7 +5000,7 @@ function setPendingFile(file){
   if(!file)return;
   if(!active){toast('open a chat first');return}
   if(active.kind==='board'){toast('board is text only');return}
-  if(file.size>20*1024*1024){toast('max 20 MB');return}
+  if(file.size>BASE64_FILE_MAX_BYTES){toast('max 15 MB');return}
   pendingFile=file;
   el('fileName').textContent=file.name;
   el('clearFileButton').hidden=false;
