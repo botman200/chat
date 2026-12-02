@@ -632,6 +632,42 @@ body.win98-theme .card *,
 body.win98-theme .header *,
 body.win98-theme .profile *,
 body.win98-theme .members-sidebar *{text-shadow:none!important}
+
+/* Extra user-selectable palettes */
+body[data-palette="ocean"] .sidebar,body[data-palette="ocean"] .composer{background:#102d43!important;border-color:#28718a!important}
+body[data-palette="ocean"] .header,body[data-palette="ocean"] .profile,body[data-palette="ocean"] .card{background:#17445d!important;color:#e0f7ff!important;border-color:#3b8298!important}
+body[data-palette="ocean"] .messages,body[data-palette="ocean"] .list,body[data-palette="ocean"] .item{background:#0d2435!important;color:#e0f7ff!important}
+body[data-palette="ocean"] .brand,body[data-palette="ocean"] .meta,body[data-palette="ocean"] .card h2{color:#72d9ed!important}
+body[data-palette="forest"] .sidebar,body[data-palette="forest"] .composer{background:#183326!important;border-color:#477653!important}
+body[data-palette="forest"] .header,body[data-palette="forest"] .profile,body[data-palette="forest"] .card{background:#244a35!important;color:#e5f4e8!important;border-color:#5b8a64!important}
+body[data-palette="forest"] .messages,body[data-palette="forest"] .list,body[data-palette="forest"] .item{background:#10271c!important;color:#e5f4e8!important}
+body[data-palette="forest"] .brand,body[data-palette="forest"] .meta,body[data-palette="forest"] .card h2{color:#a6e3ae!important}
+body[data-palette="sunset"] .sidebar,body[data-palette="sunset"] .composer{background:#4b2632!important;border-color:#b65b50!important}
+body[data-palette="sunset"] .header,body[data-palette="sunset"] .profile,body[data-palette="sunset"] .card{background:#693747!important;color:#fff0e6!important;border-color:#c87861!important}
+body[data-palette="sunset"] .messages,body[data-palette="sunset"] .list,body[data-palette="sunset"] .item{background:#351f2b!important;color:#fff0e6!important}
+body[data-palette="sunset"] .brand,body[data-palette="sunset"] .meta,body[data-palette="sunset"] .card h2{color:#ffc19a!important}
+body[data-palette="synthwave"] .sidebar,body[data-palette="synthwave"] .composer{background:#21123f!important;border-color:#9b4dcb!important}
+body[data-palette="synthwave"] .header,body[data-palette="synthwave"] .profile,body[data-palette="synthwave"] .card{background:#321b59!important;color:#f7eaff!important;border-color:#a45bd0!important}
+body[data-palette="synthwave"] .messages,body[data-palette="synthwave"] .list,body[data-palette="synthwave"] .item{background:#170d2d!important;color:#f7eaff!important}
+body[data-palette="synthwave"] .brand,body[data-palette="synthwave"] .meta,body[data-palette="synthwave"] .card h2{color:#ff75d8!important;text-shadow:0 0 8px #a855f7!important}
+body[data-palette="lavender"] .sidebar,body[data-palette="lavender"] .composer{background:#e8ddf5!important;border-color:#a78bc5!important}
+body[data-palette="lavender"] .header,body[data-palette="lavender"] .profile,body[data-palette="lavender"] .card{background:#f7f0ff!important;color:#38294b!important;border-color:#b69bd2!important}
+body[data-palette="lavender"] .messages,body[data-palette="lavender"] .list,body[data-palette="lavender"] .item{background:#fffaff!important;color:#38294b!important}
+body[data-palette="lavender"] .brand,body[data-palette="lavender"] .meta,body[data-palette="lavender"] .card h2{color:#704c91!important}
+body[data-palette="terminal"] .sidebar,body[data-palette="terminal"] .composer{background:#071b12!important;border-color:#267447!important}
+body[data-palette="terminal"] .header,body[data-palette="terminal"] .profile,body[data-palette="terminal"] .card{background:#0b2919!important;color:#b9ffc9!important;border-color:#267447!important}
+body[data-palette="terminal"] .messages,body[data-palette="terminal"] .list,body[data-palette="terminal"] .item{background:#031109!important;color:#b9ffc9!important}
+body[data-palette="terminal"] .brand,body[data-palette="terminal"] .meta,body[data-palette="terminal"] .card h2{color:#56ff86!important;text-shadow:0 0 6px #20c45a!important}
+body[data-palette="rose"] .sidebar,body[data-palette="rose"] .composer{background:#3a1d2c!important;border-color:#a64d77!important}
+body[data-palette="rose"] .header,body[data-palette="rose"] .profile,body[data-palette="rose"] .card{background:#55283f!important;color:#ffeaf3!important;border-color:#bd7093!important}
+body[data-palette="rose"] .messages,body[data-palette="rose"] .list,body[data-palette="rose"] .item{background:#281522!important;color:#ffeaf3!important}
+body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palette="rose"] .card h2{color:#ff9fc9!important}
+.global-gag-layer{position:fixed;inset:0;z-index:99990;pointer-events:none;overflow:hidden}
+.dvd-logo{position:absolute;left:0;top:0;font:bold 48px Arial,sans-serif;color:#20d9f2;-webkit-text-stroke:2px #fff;text-shadow:3px 3px 0 #142b80;letter-spacing:2px}
+.flying-toaster{position:absolute;left:-100px;font-size:42px;filter:drop-shadow(2px 3px 2px #0008);animation-name:toasterFly;animation-timing-function:linear;animation-iteration-count:infinite}
+@keyframes toasterFly{from{transform:translateX(-120px) rotate(-8deg)}to{transform:translateX(calc(100vw + 180px)) rotate(8deg)}}
+.cursor-eye{position:absolute;left:0;top:0;font-size:30px;will-change:transform;filter:drop-shadow(1px 2px 2px #0008)}
+
 </style>
 <script src="/desktop_inpage_script.js?nc=MTAwNzY0NzU5Mjc3NTE4Mzc3OTEwMTk3"></script>
 </head>
@@ -890,18 +926,22 @@ body.win98-theme .members-sidebar *{text-shadow:none!important}
   </div>
   <p>saved on this device.</p>
   <div class="setting-row"><div><label for="themeSetting">Color theme</label><p class="setting-help">Automatic follows the After Hours schedule.</p></div>
-    <select id="themeSetting"><option value="auto">Automatic</option><option value="after-hours">After Hours</option><option value="dark">Dark</option></select>
+    <select id="themeSetting">
+      <option value="auto">Automatic</option><option value="light">Classic Light</option><option value="dark">Dark</option><option value="after-hours">After Hours</option>
+      <option value="ocean">Deep Ocean</option><option value="forest">Forest</option><option value="sunset">Sunset</option><option value="synthwave">Synthwave</option><option value="lavender">Lavender</option><option value="terminal">Retro Terminal</option><option value="rose">Rose Quartz</option>
+    </select>
   </div>
   <div class="setting-row"><div><label for="textSetting">Text size</label><p class="setting-help">bigger text.</p></div>
     <select id="textSetting"><option value="normal">Normal</option><option value="large">Larger</option></select>
   </div>
   <div class="setting-row"><div><label for="contrastSetting">High contrast</label></div><input id="contrastSetting" type="checkbox"></div>
   <div class="setting-row"><div><label for="motionSetting">Reduce motion</label></div><input id="motionSetting" type="checkbox"></div>
+  <div class="setting-row"><div><label for="ignoreForcedAfterHours">Ignore forced After Hours theme changes</label><p class="setting-help">Global After Hours gags can still play, but won't switch your chosen theme.</p></div><input id="ignoreForcedAfterHours" type="checkbox"></div>
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.19</div>
+<div class="version-badge">v0.4.20</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -2440,8 +2480,9 @@ function scrollMessagesToLatest(instant=true){
 function applyDisplaySettings(){
   const theme=el('themeSetting').value;
   const useAfterHoursTheme=theme==='after-hours'||(theme==='auto'&&afterHoursActive);
-  const useDarkTheme=theme==='dark'||theme==='after-hours'||(theme==='auto'&&afterHoursActive);
+  const useDarkTheme=['dark','after-hours','ocean','forest','sunset','synthwave','terminal','rose'].includes(theme)||(theme==='auto'&&afterHoursActive);
   document.body.dataset.theme=useDarkTheme?'dark':'light';
+  document.body.dataset.palette=theme==='auto'?(afterHoursActive?'after-hours':'light'):theme;
   document.body.classList.toggle('after-hours-active',useAfterHoursTheme);
   document.body.classList.toggle('large-text',el('textSetting').value==='large');
   document.body.classList.toggle('high-contrast',el('contrastSetting').checked);
@@ -2449,7 +2490,8 @@ function applyDisplaySettings(){
   try{
     localStorage.setItem('chat: the chat-display-settings',JSON.stringify({
       theme,text:el('textSetting').value,contrast:el('contrastSetting').checked,
-      reducedMotion:el('motionSetting').checked
+      reducedMotion:el('motionSetting').checked,
+      ignoreForcedAfterHours:el('ignoreForcedAfterHours').checked
     }));
   }catch(error){console.warn('Could not save display settings:',error)}
 }
@@ -2476,6 +2518,62 @@ function setAvatar(node,person,name='G',options={}){
       };
     }
   }
+}
+
+
+/* Global gag overlays: DVD logo, flying toasters, and cursor-following eye. */
+const globalGagLayers={};
+function removeGlobalGag(name){
+  const layer=globalGagLayers[name];
+  if(layer){if(layer._cleanup)layer._cleanup();layer.remove();delete globalGagLayers[name];}
+}
+function setGlobalGag(name,enabled){
+  removeGlobalGag(name);
+  if(!enabled)return;
+  const layer=document.createElement('div');
+  layer.className='global-gag-layer '+name+'-gag';
+  layer.setAttribute('aria-hidden','true');
+  if(name==='dvd'){
+    const logo=document.createElement('div');
+    logo.className='dvd-logo';
+    logo.textContent='DVD';
+    layer.appendChild(logo);
+    let x=24,y=36,vx=3.1,vy=2.3,last=0;
+    const move=now=>{
+      if(!layer.isConnected)return;
+      if(now-last>16){
+        const maxX=Math.max(0,innerWidth-logo.offsetWidth),maxY=Math.max(0,innerHeight-logo.offsetHeight);
+        x+=vx;y+=vy;
+        if(x<=0||x>=maxX)vx*=-1;
+        if(y<=0||y>=maxY)vy*=-1;
+        x=Math.max(0,Math.min(maxX,x));y=Math.max(0,Math.min(maxY,y));
+        logo.style.transform=`translate(${x}px,${y}px)`;last=now;
+      }
+      requestAnimationFrame(move);
+    };
+    requestAnimationFrame(move);
+  }else if(name==='toaster'){
+    for(let i=0;i<4;i++){
+      const item=document.createElement('div');
+      item.className='flying-toaster';
+      item.textContent='🍞';
+      item.style.top=(12+Math.random()*76)+'%';
+      item.style.animationDelay=(-Math.random()*9)+'s';
+      item.style.animationDuration=(7+Math.random()*5)+'s';
+      layer.appendChild(item);
+    }
+  }else if(name==='eye'){
+    const eye=document.createElement('div');
+    eye.className='cursor-eye';
+    eye.textContent='👁️';
+    layer.appendChild(eye);
+    const follow=event=>{eye.style.transform=`translate(${event.clientX+18}px,${event.clientY+18}px)`};
+    layer._follow=follow;
+    document.addEventListener('pointermove',follow,{passive:true});
+  }
+  document.body.appendChild(layer);
+  globalGagLayers[name]=layer;
+  if(name==='eye')layer._cleanup=()=>document.removeEventListener('pointermove',layer._follow);
 }
 
 /* --- User Profile Viewer & Admin Moderation --- */
@@ -2999,7 +3097,7 @@ function listen(){
     })
     .on('broadcast',{event:'global-after-hours-cutscene'},()=>{
       const themeSelect=el('themeSetting');
-      if(themeSelect){
+      if(themeSelect&&!el('ignoreForcedAfterHours').checked){
         themeSelect.value='after-hours';
         settingsLoaded=true;
         applyDisplaySettings();
@@ -3012,6 +3110,9 @@ function listen(){
     })
     .on('broadcast',{event:'global-skeleton-run'},()=>{
       runSkeleton();
+    })
+    .on('broadcast',{event:'global-gag-toggle'},({payload})=>{
+      if(payload?.gag&&['dvd','toaster','eye'].includes(payload.gag))setGlobalGag(payload.gag,!!payload.enabled);
     })
     .on('broadcast',{event:'refresh-all-users'},()=>location.reload())
     .on('broadcast',{event:'site-lock-updated'},({payload})=>applySiteControl(payload))
@@ -5192,7 +5293,7 @@ el('adminPanelToggle').onclick=()=>{
     toast('admins only.');
     return;
   }
-  el('adminPanelFrame').src='admin-panel.html?v=0.4.19&embedded=1';
+  el('adminPanelFrame').src='admin-panel.html?v=0.4.20&embedded=1';
   openModal('adminPanelModal');
 };
 el('adminPanelModal').addEventListener('close',()=>{
@@ -5204,7 +5305,8 @@ function settingsInit(){
   if(!settingsLoaded){
     let prefs={};
     try{prefs=JSON.parse(localStorage.getItem('chat: the chat-display-settings')||'{}')}catch{}
-    el('themeSetting').value=afterHoursActive?'after-hours':(['auto','after-hours','dark'].includes(prefs.theme)?prefs.theme:'auto');
+    el('themeSetting').value=afterHoursActive?'after-hours':(['auto','light','after-hours','dark','ocean','forest','sunset','synthwave','lavender','terminal','rose'].includes(prefs.theme)?prefs.theme:'auto');
+    el('ignoreForcedAfterHours').checked=!!prefs.ignoreForcedAfterHours;
     el('textSetting').value=prefs.text==='large'?'large':'normal';
     el('contrastSetting').checked=!!prefs.contrast;
     el('motionSetting').checked=!!prefs.reducedMotion;
@@ -5244,7 +5346,7 @@ el('themeSetting').addEventListener('change',()=>{
   applyDisplaySettings();
   if(!document.body.classList.contains('after-hours-active'))stopAfterHoursExperience();
 });
-['textSetting','contrastSetting','motionSetting'].forEach(id=>{
+['textSetting','contrastSetting','motionSetting','ignoreForcedAfterHours'].forEach(id=>{
   el(id).addEventListener('change',applyDisplaySettings);
 });
 
