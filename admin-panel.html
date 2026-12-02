@@ -248,6 +248,7 @@ tr:hover td{background:#f5f9ff}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="mini" id="globalCutsceneBtn" style="background:#8e3c69;color:#fff;border-color:#6f2850">▶ Play After Hours Cutscene (no skeleton)</button>
       <button type="button" class="mini btn-danger" id="globalSkeletonBtn">☠ Run Skeleton Globally</button>
+      <button type="button" class="mini" id="globalWindowsBtn">🪟 Turn Windows Desktop ON</button>
     </div>
   </section>
 
@@ -890,26 +891,36 @@ async function initAdminPanel(){
     }
   }).subscribe();
 
-  const sendGlobalEffect=async(event,actionText)=>{
-    if(!modChannel){toast('Global effects channel is not ready yet.');return;}
+  const sendGlobalEffect=async(event,actionText,extraPayload={})=>{
+    if(!modChannel){toast('Global effects channel is not ready yet.');return false;}
     const result=await modChannel.send({
       type:'broadcast',
       event,
-      payload:{triggered_at:new Date().toISOString(),actor_name:myProfile?.display_name||'Admin'}
+      payload:{triggered_at:new Date().toISOString(),actor_name:myProfile?.display_name||'Admin',...extraPayload}
     });
-    if(result!=='ok'){toast('Could not send the global effect. Try again.');return;}
+    if(result!=='ok'){toast('Could not send the global effect. Try again.');return false;}
     await recordAdminAction(actionText);
     toast('Sent to everyone currently online.');
+    return true;
   };
   el('globalCutsceneBtn').addEventListener('click',()=>{
-    if(confirm('Play the After Hours cutscene for everyone currently online?')) {
-      sendGlobalEffect('global-after-hours-cutscene','triggered the global After Hours cutscene (no skeleton)');
-    }
+    sendGlobalEffect('global-after-hours-cutscene','triggered the global After Hours cutscene and changed everyone to the After Hours theme');
   });
   el('globalSkeletonBtn').addEventListener('click',()=>{
-    if(confirm('Make the skeleton run across everyone currently online?')) {
-      sendGlobalEffect('global-skeleton-run','triggered a global skeleton run');
-    }
+    sendGlobalEffect('global-skeleton-run','triggered a global skeleton run');
+  });
+  let globalWindowsEnabled=false;
+  el('globalWindowsBtn').addEventListener('click',async()=>{
+    const nextState=!globalWindowsEnabled;
+    const sent=await sendGlobalEffect(
+      'global-windows-desktop',
+      (nextState?'enabled':'disabled')+' the global Windows 98 desktop',
+      {enabled:nextState}
+    );
+    if(!sent)return;
+    globalWindowsEnabled=nextState;
+    el('globalWindowsBtn').textContent=globalWindowsEnabled?'🪟 Turn Windows Desktop OFF':'🪟 Turn Windows Desktop ON';
+    el('globalWindowsBtn').classList.toggle('btn-danger',globalWindowsEnabled);
   });
 
   await Promise.all([loadPermissions(),loadUsers(),fetchAuditLogs()]);
