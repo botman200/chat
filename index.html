@@ -2880,7 +2880,8 @@ function startHammerMode(){
     const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
     for(const node of nodes){
       const parent=node.parentNode;if(!parent)continue;
-      const fragment=document.createDocumentFragment();
+      const fragment=document.createDocumentFragment(),letters=[];
+      const computed=getComputedStyle(parent);
       for(const char of node.nodeValue){
         if(/\s/.test(char)){fragment.appendChild(document.createTextNode(char));continue;}
         const original=document.createElement('span');
@@ -2888,15 +2889,17 @@ function startHammerMode(){
         original.style.display='inline-block';
         original.style.whiteSpace='pre';
         fragment.appendChild(original);
+        letters.push(original);
+      }
+      parent.replaceChild(fragment,node);
+      for(const original of letters){
         const rect=original.getBoundingClientRect();
         const clone=original.cloneNode(true);
-        const computed=getComputedStyle(node.parentElement);
-        clone.style.font= computed.font;
+        clone.style.font=computed.font;
         clone.style.color=computed.color;
         clone.style.textShadow=computed.textShadow;
         addItem(original,rect,clone);
       }
-      parent.replaceChild(fragment,node);
     }
   };
   const capture=(root=viewport)=>{
