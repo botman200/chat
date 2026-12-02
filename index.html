@@ -900,7 +900,7 @@ body.win98-theme .members-sidebar *{text-shadow:none!important}
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="version-badge">v0.4.17</div>
+<div class="version-badge">v0.4.18</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -942,31 +942,92 @@ let afterHoursFinishTimer=null;
 let skeletonTimer=null;
 const skeletonSource=el('skeletonRunner');
 const skeletonLayer=el('skeletonLayer');
+let skeletonFrames=null;
+let skeletonFrameDurations=null;
+let skeletonFrameTotalDuration=0;
+
+// Decode the GIF once so each skeleton can play its frames at an independent rate.
+async function prepareSkeletonAnimation(){
+  if(!('ImageDecoder' in window)||!skeletonSource)return;
+  try{
+    const response=await fetch(skeletonSource.src,{cache:'force-cache'});
+    if(!response.ok)throw new Error('GIF fetch failed');
+    const data=await response.arrayBuffer();
+    const decoder=new ImageDecoder({data,type:'image/gif'});
+    await decoder.tracks.ready;
+    const track=decoder.tracks.selectedTrack;
+    const frames=[];
+    const durations=[];
+    for(let i=0;i<track.frameCount;i++){
+      const result=await decoder.decode({frameIndex:i,completeFramesOnly:true});
+      const bitmap=await createImageBitmap(result.image);
+      const duration=Math.max(20,(result.image.duration||100000)/1000);
+      result.image.close();
+      frames.push(bitmap);
+      durations.push(duration);
+    }
+    decoder.close();
+    if(!frames.length)return;
+    skeletonFrames=frames;
+    skeletonFrameDurations=durations;
+    skeletonFrameTotalDuration=durations.reduce((sum,value)=>sum+value,0);
+  }catch(error){
+    console.warn('Per-skeleton GIF timing unavailable; using normal GIF playback:',error);
+  }
+}
+prepareSkeletonAnimation();
 if(afterHoursActive){
   // Apply the scheduled theme immediately, but do not show the blackout
   // until the intro is explicitly started after assets are ready.
   document.body.classList.add('after-hours-active');
 }
+function startSkeletonFrameLoop(canvas,speed){
+  const context=canvas.getContext('2d');
+  const startedAt=performance.now();
+  const draw=now=>{
+    if(!canvas.isConnected||!skeletonFrames?.length)return;
+    let elapsed=((now-startedAt)*speed)%skeletonFrameTotalDuration;
+    let frameIndex=0;
+    while(frameIndex<skeletonFrameDurations.length-1&&elapsed>=skeletonFrameDurations[frameIndex]){
+      elapsed-=skeletonFrameDurations[frameIndex++];
+    }
+    const frame=skeletonFrames[frameIndex];
+    context.clearRect(0,0,canvas.width,canvas.height);
+    context.drawImage(frame,0,0,canvas.width,canvas.height);
+    canvas._frameRequest=requestAnimationFrame(draw);
+  };
+  canvas._frameRequest=requestAnimationFrame(draw);
+}
 function runSkeleton(count=1){
   if(!skeletonSource||!skeletonLayer)return;
   const total=Math.max(1,Math.min(12,Number(count)||1));
   for(let i=0;i<total;i++){
-    const runner=document.createElement('img');
-    runner.alt='';
+    const runner=document.createElement(skeletonFrames?'canvas':'img');
+    if(runner.tagName==='IMG')runner.alt='';
+    else{
+      const firstFrame=skeletonFrames?.[0];
+      runner.width=firstFrame?.width||600;
+      runner.height=firstFrame?.height||400;
+    }
     runner.setAttribute('aria-hidden','true');
     runner.className='skeleton-runner';
-    // Keep each run close to the normal center path, with a small random offset.
     runner.style.top=`calc(50% + ${Math.round(Math.random()*40-20)}px)`;
     runner.addEventListener('animationend',event=>{
-      if(event.animationName==='skeletonDash')runner.remove();
+      if(event.animationName==='skeletonDash'){
+        if(runner._frameRequest)cancelAnimationFrame(runner._frameRequest);
+        runner.remove();
+      }
     },{once:true});
     skeletonLayer.appendChild(runner);
-
-    // A unique fragment keeps each image instance independent without forcing
-    // a fresh network request or adding an artificial start delay.
-    runner.onload=()=>requestAnimationFrame(()=>runner.classList.add('run'));
-    runner.src=skeletonSource.src+`#phase-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    if(runner.complete&&runner.naturalWidth)requestAnimationFrame(()=>runner.classList.add('run'));
+    const speed=0.8+Math.random()*0.4;
+    if(runner.tagName==='CANVAS'){
+      startSkeletonFrameLoop(runner,speed);
+      requestAnimationFrame(()=>runner.classList.add('run'));
+    }else{
+      runner.onload=()=>requestAnimationFrame(()=>runner.classList.add('run'));
+      runner.src=skeletonSource.src+`#phase-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      if(runner.complete&&runner.naturalWidth)requestAnimationFrame(()=>runner.classList.add('run'));
+    }
   }
 }
 function stopSkeleton(){
