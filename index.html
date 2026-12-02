@@ -680,6 +680,32 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 .pipes-layer{position:fixed;inset:0;z-index:100000;background:#000;pointer-events:none;overflow:hidden}
 .pipes-layer canvas{display:block;width:100%;height:100%}
 
+/* Full-screen nonstop chaos mode. The underlying text stays intact for app logic/accessibility; the visible glyph layer is randomized. */
+body.cyberpsychosis-chaos :is(button,input,select,textarea,[role="button"],.item,.card,.modal,.sidebar,.header,.chat,.composer,.tab-btn,.list,.profile,.chat-list-row,.menu,.dropdown,.panel){
+  animation:cyber-gui-chaos .115s steps(2,end) infinite!important;
+  filter:contrast(1.5) saturate(2.2) hue-rotate(55deg);
+  box-shadow:2px 0 #ff1744,-2px 0 #00e5ff,0 0 9px #b6ff00;
+}
+body.cyberpsychosis-chaos :is(button,input,select,textarea,[role="button"]):hover{
+  animation:cyber-gui-chaos .07s steps(2,end) infinite!important;
+}
+.cyber-scramble-text{
+  position:relative;display:inline;
+  color:transparent!important;
+  text-shadow:none!important;
+}
+.cyber-scramble-text::after{
+  content:attr(data-glitch);
+  position:absolute;inset:0;
+  color:#fff!important;
+  text-shadow:2px 0 #ff1744,-2px 0 #00e5ff,0 1px #b6ff00;
+  white-space:pre-wrap;
+  pointer-events:none;
+  animation:cyber-text-color .22s steps(2,end) infinite,cyber-text-tear .14s steps(2,end) infinite;
+}
+body.cyberpsychosis-chaos .cyberpsychosis-overlay{opacity:1!important;animation:cyber-screen-mosh .075s steps(2,end) infinite!important}
+body.cyberpsychosis-chaos .app{animation:cyber-screen-shift .105s steps(2,end) infinite!important;filter:contrast(1.42) saturate(2.1) hue-rotate(35deg)}
+@keyframes cyber-gui-chaos{0%{transform:translate(0,0) skew(0);filter:hue-rotate(0deg) contrast(1.4)}20%{transform:translate(2px,-1px) skew(-2deg);filter:hue-rotate(95deg) contrast(1.8)}40%{transform:translate(-2px,1px) skew(2deg);filter:hue-rotate(185deg) contrast(1.5)}60%{transform:translate(1px,2px) skew(-1deg);filter:hue-rotate(255deg) contrast(1.9)}80%{transform:translate(-1px,-2px) skew(2deg);filter:hue-rotate(315deg) contrast(1.6)}100%{transform:translate(0,0) skew(0);filter:hue-rotate(360deg) contrast(1.4)}}
 /* High-intensity Minecraft-style corruption: text tears, RGB offsets, and rapidly cycling avatar colors. */
 .cyberpsychosis-corrupted{
   position:relative;isolation:isolate;
@@ -1002,7 +1028,7 @@ body.cyberpsychosis-flash .app{animation:cyber-screen-shift .105s steps(2,end) i
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.34</div>
+<div class="version-badge">v0.4.35</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -2585,39 +2611,99 @@ function setAvatar(node,person,name='G',options={}){
 
 
 
-/* Cyberpsychosis: shared user targeting + local visual effect. */
+/* Cyberpsychosis: persistent, full-interface visual corruption for selected users. */
 const cyberpsychosisUsers=new Set();
 let cyberpsychosisEveryone=false,cyberpsychosisTimer=null,cyberpsychosisFlashTimer=null;
+let cyberpsychosisScrambleTimer=null,cyberpsychosisTextObserver=null;
+const cyberpsychosisGlyphs='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789▓▒░╳ЖЖΨΩЖ⌁⌘∆※';
 function isCyberpsychosisAffected(userId){return !!userId&&(cyberpsychosisEveryone||cyberpsychosisUsers.has(userId));}
 function applyCyberpsychosisClass(node,userId){if(node&&isCyberpsychosisAffected(userId))node.classList.add('cyberpsychosis-corrupted');}
+function processCyberpsychosisText(root){
+  if(!root)return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];
+  while(walker.nextNode())nodes.push(walker.currentNode);
+  for(const node of nodes){
+    const parent=node.parentElement;
+    if(!parent||parent.closest('.cyber-scramble-text,input,textarea,script,style,code,pre,svg,[contenteditable="true"],[data-no-cyber]'))continue;
+    if(!node.nodeValue||!node.nodeValue.trim())continue;
+    const span=document.createElement('span');
+    span.className='cyber-scramble-text';
+    span.dataset.original=node.nodeValue;
+    span.setAttribute('aria-hidden','true');
+    node.parentNode.replaceChild(span,node);
+  }
+}
+function scrambleCyberpsychosisText(){
+  document.querySelectorAll('.cyber-scramble-text').forEach(span=>{
+    const original=span.dataset.original||'';
+    span.dataset.glitch=Array.from(original).map(ch=>/\s/.test(ch)?ch:cyberpsychosisGlyphs[Math.floor(Math.random()*cyberpsychosisGlyphs.length)]).join('');
+  });
+}
+function restoreCyberpsychosisText(){
+  cyberpsychosisTextObserver?.disconnect();
+  cyberpsychosisTextObserver=null;
+  document.querySelectorAll('.cyber-scramble-text').forEach(span=>{
+    const original=document.createTextNode(span.dataset.original||'');
+    span.replaceWith(original);
+    original.parentNode?.normalize();
+  });
+}
 function stopCyberpsychosisFlash(){
   clearTimeout(cyberpsychosisTimer);clearTimeout(cyberpsychosisFlashTimer);
   cyberpsychosisTimer=null;cyberpsychosisFlashTimer=null;
   document.body.classList.remove('cyberpsychosis-flash');
   document.getElementById('cyberpsychosisOverlay')?.remove();
 }
-function scheduleCyberpsychosisFlash(){
-  clearTimeout(cyberpsychosisTimer);
-  if(!cyberpsychosisEveryone&&!cyberpsychosisUsers.has(session?.user?.id))return;
-  cyberpsychosisTimer=setTimeout(()=>{
-    if(!cyberpsychosisEveryone&&!cyberpsychosisUsers.has(session?.user?.id))return;
-    let overlay=document.getElementById('cyberpsychosisOverlay');
-    if(!overlay){overlay=document.createElement('div');overlay.id='cyberpsychosisOverlay';overlay.className='cyberpsychosis-overlay';overlay.setAttribute('aria-hidden','true');document.body.appendChild(overlay);}
-    document.body.classList.add('cyberpsychosis-flash');
-    cyberpsychosisFlashTimer=setTimeout(()=>{
-      document.body.classList.remove('cyberpsychosis-flash');overlay.remove();scheduleCyberpsychosisFlash();
-    },3000);
-  },10000+Math.floor(Math.random()*5001));
+function stopCyberpsychosisChaos(){
+  clearInterval(cyberpsychosisScrambleTimer);
+  cyberpsychosisScrambleTimer=null;
+  cyberpsychosisTextObserver?.disconnect();
+  cyberpsychosisTextObserver=null;
+  document.body.classList.remove('cyberpsychosis-chaos');
+  stopCyberpsychosisFlash();
+  restoreCyberpsychosisText();
+}
+function startCyberpsychosisChaos(){
+  stopCyberpsychosisChaos();
+  document.body.classList.add('cyberpsychosis-chaos','cyberpsychosis-flash');
+  let overlay=document.getElementById('cyberpsychosisOverlay');
+  if(!overlay){overlay=document.createElement('div');overlay.id='cyberpsychosisOverlay';overlay.className='cyberpsychosis-overlay';overlay.setAttribute('aria-hidden','true');document.body.appendChild(overlay);}
+  processCyberpsychosisText(document.body);
+  scrambleCyberpsychosisText();
+  cyberpsychosisTextObserver=new MutationObserver(records=>{
+    for(const record of records)for(const node of record.addedNodes)if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)processCyberpsychosisText(node);
+  });
+  cyberpsychosisTextObserver.observe(document.body,{childList:true,subtree:true});
+  cyberpsychosisScrambleTimer=setInterval(scrambleCyberpsychosisText,65);
 }
 function updateCyberpsychosis(payload){
   cyberpsychosisUsers.clear();
   cyberpsychosisEveryone=!!(payload?.enabled&&payload.everyone);
   if(payload?.enabled)for(const id of payload.target_user_ids||[])if(typeof id==='string')cyberpsychosisUsers.add(id);
-  stopCyberpsychosisFlash();
-  if(cyberpsychosisEveryone||cyberpsychosisUsers.has(session?.user?.id))scheduleCyberpsychosisFlash();
+  stopCyberpsychosisChaos();
+  if(cyberpsychosisEveryone||cyberpsychosisUsers.has(session?.user?.id))startCyberpsychosisChaos();
   renderChats();
   if(active?.kind==='board')loadBoard(false);else if(active)loadMessages(false);
 }
+
+/* Typing "nomore" is the universal emergency stop for the global effect. */
+let cyberpsychosisStopBuffer='';
+document.addEventListener('keydown',async event=>{
+  if(!cyberpsychosisEveryone&&!cyberpsychosisUsers.has(session?.user?.id))return;
+  if(event.ctrlKey||event.altKey||event.metaKey||event.key.length!==1)return;
+  cyberpsychosisStopBuffer=(cyberpsychosisStopBuffer+event.key.toLowerCase()).slice(-6);
+  if(cyberpsychosisStopBuffer!=='nomore')return;
+  cyberpsychosisStopBuffer='';
+  event.preventDefault();
+  const target=event.target;
+  if(target&&(target instanceof HTMLInputElement||target instanceof HTMLTextAreaElement)&&target.selectionStart===target.selectionEnd&&target.selectionStart>=5){
+    target.setRangeText('',target.selectionStart-5,target.selectionEnd,'end');
+  }
+  updateCyberpsychosis({enabled:false,everyone:false,target_user_ids:[]});
+  toast('Cyberpsychosis deactivated: nomore');
+  try{await moderationChannel?.send({type:'broadcast',event:'cyberpsychosis-update',payload:{enabled:false,everyone:false,target_user_ids:[],stopped_by:'nomore'}});}catch(error){console.warn('Could not broadcast Cyberpsychosis stop',error);}
+},true);
 
 /* Global gag overlays and local physics toys. */
 const globalGagLayers={};
