@@ -23,7 +23,6 @@ create index if not exists message_file_chunks_chat_message_idx
 
 alter table public.message_file_chunks enable row level security;
 grant select, insert on public.message_file_chunks to authenticated;
-grant usage, select on sequence public.message_file_chunks_id_seq to authenticated;
 
 drop policy if exists "chat members read file chunks" on public.message_file_chunks;
 drop policy if exists "senders insert file chunks" on public.message_file_chunks;
