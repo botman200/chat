@@ -16,7 +16,7 @@ create policy "Announcement managers can publish global announcement" on public.
   with check (public.has_nbchat_permission('manage_announcements'));
 grant select, insert, update, delete on table public.global_announcements to authenticated;
 
-do $
+do $announcement_publication$
 begin
   if not exists (
     select 1 from pg_publication_tables
@@ -26,4 +26,4 @@ begin
   ) then
     alter publication supabase_realtime add table public.global_announcements;
   end if;
-end $;
+end $announcement_publication$;
