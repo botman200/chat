@@ -2809,6 +2809,7 @@ function stopHammerMode(){
   hammerModePointerHandler=hammerModeMoveHandler=null;
   for(const item of hammerModeItems){
     item.original.style.visibility=item.previousVisibility;
+    item.original.removeAttribute('data-hammer-captured');
   }
   hammerModeItems=[];
   hammerModeLayer?.remove();hammerModeLayer=null;
