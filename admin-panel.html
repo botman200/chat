@@ -871,7 +871,7 @@ function renderSiteControl(){
 }
 async function saveSiteControl(locked){
  if(!siteControlReady){toast('Run site-maintenance.sql first.');return}
- const ids=[...new Set(el('siteAllowIds').value.split(/[\\s,;]+/).filter(Boolean))],jax=el('jaxUserId').value.trim()||null;
+ const ids=[...new Set(el('siteAllowIds').value.split(/[\s,;]+/).filter(Boolean))],jax=el('jaxUserId').value.trim()||null;
  const valid=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
  if(ids.some(x=>!valid(x))||(jax&&!valid(jax))){toast('Enter valid UUIDs.');return}
  const next={id:1,locked,allowed_user_ids:ids,jax_user_id:jax,updated_at:new Date().toISOString()};
