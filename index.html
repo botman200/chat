@@ -450,14 +450,27 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 /* After-hours takeover */
 #afterHoursOverlay{
   position:fixed;inset:0;z-index:99999;display:none;overflow:hidden;
-  pointer-events:none;background:#000;isolation:isolate;
+  pointer-events:none;background:transparent;isolation:isolate;
 }
 #afterHoursOverlay.active{display:block}
 #afterHoursBlackout{
   position:absolute;inset:0;background:#000;opacity:1;
-  transition:opacity 3.9s cubic-bezier(.22,.72,.22,1);
+  transition:none; /* lighting is driven by the keyframes below, in sync with the sign */
 }
 #afterHoursOverlay.lighting #afterHoursBlackout{opacity:0}
+/* Magenta ambient glow cast by the sign. It sits UNDER the blackout layer, so it only
+   shows through while the app is lit and disappears completely in the dark. */
+#afterHoursOverlay::before{
+  content:"";position:absolute;inset:0;opacity:0;
+  background:radial-gradient(ellipse 85% 75% at 50% 50%,rgba(255,0,217,.30) 0%,rgba(255,0,217,.13) 45%,rgba(120,0,110,.06) 75%,rgba(0,0,0,0) 100%);
+}
+/* Same start time and same .95s length as the sign's afterHoursIgnite, so every sign
+   flicker ON/OFF edge lands on the same frame as the app lighting up / going dark. */
+#afterHoursOverlay.flicker #afterHoursBlackout{
+  animation:afterHoursBlackoutSync .95s linear forwards,
+            afterHoursBlackoutSettle 1.4s .95s cubic-bezier(.4,0,.2,1) forwards;
+}
+#afterHoursOverlay.flicker::before{animation:afterHoursGlow 3.8s ease-in-out forwards}
 #afterHoursSign{
   position:absolute;left:50%;top:50%;width:min( min(300px, 68vw), 36vh);
   height:auto;max-height:72vh;object-fit:contain;
@@ -484,8 +497,25 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   72%{opacity:.95;transform:translate(-50%,-145%) scale(.78)}
   100%{opacity:0;transform:translate(-50%,-235%) scale(.58)}
 }
+/* Keyframe percentages 12/19/28/36/48/56/67 are the sign's own flicker edges (afterHoursIgnite).
+   opacity here is the BLACKOUT: 1 = pitch dark, lower = app lit. Short ramps (about 20-30ms)
+   keep each strike soft instead of a harsh full-screen pop, and the strikes get stronger
+   as the tube warms up. */
+@keyframes afterHoursBlackoutSync{
+  0%,12%{opacity:1}          /* sign off: complete darkness */
+  15%,19%{opacity:.5}        /* sign ON (flash): app lights up */
+  21%,28%{opacity:1}         /* sign drops out: dark again */
+  31%,36%{opacity:.42}       /* sign ON */
+  38%,48%{opacity:1}         /* sign drops out: dark again */
+  51%,56%{opacity:.32}       /* sign ON (brighter strike) */
+  59%,67%{opacity:.55}       /* sign sputters at .72 */
+  100%{opacity:.4}           /* sign stable: start easing the room up */
+}
+@keyframes afterHoursBlackoutSettle{from{opacity:.4}to{opacity:0}}
+@keyframes afterHoursGlow{0%,25%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){
   #afterHoursBlackout{transition:none}
+  #afterHoursOverlay.flicker #afterHoursBlackout,#afterHoursOverlay.flicker::before{animation:none}
   #afterHoursOverlay.flicker #afterHoursSign{animation:none;opacity:1;transform:translate(-50%,-50%)}
 }
 
