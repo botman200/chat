@@ -4573,6 +4573,7 @@ async function send(){
   if(!rawText&&!pendingFile)return;
   el('sendButton').disabled=true;
   closeMentionMenu();
+  let uploadedPath=null;
 
   try{
     if(active.kind==='board'){
@@ -4596,7 +4597,6 @@ async function send(){
 
     const file=pendingFile;
     const targetChatId=active.id;
-    let uploadedPath=null;
     let attachment=null;
     if(file){
       attachment=await uploadChatAttachment(file,targetChatId);
