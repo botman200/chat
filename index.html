@@ -947,7 +947,7 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.25</div>
+<div class="version-badge">v0.4.26</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -4137,7 +4137,7 @@ async function announceTyping(isTyping=true){
 
 /* --- Attachment URL Resolver --- */
 async function resolveAttachmentUrl(attachmentPath){
-  if(!attachmentPath)return null;
+  if(!attachmentPath)return {url:null,error:'Attachment path is empty'};
 
   // Older messages may contain a public object URL. Extract its object path
   // and request a fresh signed URL because chat-attachments is private.
@@ -4147,14 +4147,14 @@ async function resolveAttachmentUrl(attachmentPath){
       const parsed=new URL(objectPath);
       const marker='/storage/v1/object/';
       const markerAt=parsed.pathname.indexOf(marker);
-      if(markerAt===-1)return objectPath;
+      if(markerAt===-1)return {url:objectPath,error:null};
       const remainder=parsed.pathname.slice(markerAt+marker.length);
       const match=remainder.match(/^(?:public|sign|authenticated)\/chat-attachments\/(.+)$/);
-      if(!match)return objectPath;
+      if(!match)return {url:objectPath,error:null};
       objectPath=decodeURIComponent(match[1]);
     }catch(error){
       console.warn('Could not parse attachment URL:',error);
-      return null;
+      return {url:null,error:error?.message||'Could not parse attachment URL'};
     }
   }
 
@@ -4163,9 +4163,9 @@ async function resolveAttachmentUrl(attachmentPath){
     .createSignedUrl(objectPath,3600);
   if(error||!data?.signedUrl){
     console.warn('Could not create a signed chat attachment URL:',error);
-    return null;
+    return {url:null,error:error?.message||'Supabase did not return a signed URL'};
   }
-  return data.signedUrl;
+  return {url:data.signedUrl,error:null};
 }
 
 function isImageAttachment(message){
@@ -4392,7 +4392,8 @@ async function loadMessages(forceScrollBottom=false){
       }
 
       if(message.attachment_path){
-        const url=await resolveAttachmentUrl(message.attachment_path);
+        const attachmentResult=await resolveAttachmentUrl(message.attachment_path);
+        const url=attachmentResult.url;
         if(url){
           const link=document.createElement('a');
           link.className='attachment';
@@ -4424,7 +4425,7 @@ async function loadMessages(forceScrollBottom=false){
           const errNote=document.createElement('div');
           errNote.style.fontSize='11px';
           errNote.style.color='#a40000';
-          errNote.textContent=`[Attachment unavailable: ${message.attachment_name||'file'}]`;
+          errNote.textContent=`[Attachment unavailable: ${message.attachment_name||'file'} — ${attachmentResult.error||'Unknown error'}]`;
           content.appendChild(errNote);
         }
       }
