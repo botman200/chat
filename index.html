@@ -887,8 +887,9 @@ if(afterHoursActive){
 }
 function runSkeleton(){
   if(!skeletonRunner||!document.body.classList.contains('after-hours-active'))return;
+  // Keep the preloaded, continuously looping GIF alive. Changing its src here
+  // forced a fresh network request and often left the 0.6s pass blank.
   skeletonRunner.classList.remove('run');
-  skeletonRunner.src='skeleton-running-past.gif?run='+Date.now();
   void skeletonRunner.offsetWidth;
   skeletonRunner.classList.add('run');
 }
@@ -940,21 +941,16 @@ function syncAfterHours(){
   if(now&&!before){playAfterHoursIntro();scheduleSkeleton();}
   else if(!now&&before){stopAfterHoursExperience();}
 }
-// Wait until the intro artwork is decoded, then give the browser one
-// additional second before starting the intro or the first skeleton pass.
-const afterHoursAssets=[
-  skeletonRunner,
-  el('afterHoursSign')
-].filter(Boolean);
-Promise.all(afterHoursAssets.map(img=>
-  img.decode ? img.decode().catch(()=>{}) : Promise.resolve()
-)).then(()=>new Promise(resolve=>setTimeout(resolve,1000))).then(()=>{
-  // The blackout was already placed on the page at startup; now begin the
-  // synchronized logo flicker once its artwork is decoded.
-  if(document.body.classList.contains('after-hours-active')){playAfterHoursIntro();scheduleSkeleton();}
+// Start the scheduled intro without waiting on GIF decoding. The runner
+// is preloaded and loops invisibly while the intro plays.
+setTimeout(()=>{
+  if(document.body.classList.contains('after-hours-active')){
+    playAfterHoursIntro();
+    scheduleSkeleton();
+  }
   syncAfterHours();
   afterHoursInterval=setInterval(syncAfterHours,30000);
-});
+},1000);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)syncAfterHours();
 });
@@ -2297,7 +2293,8 @@ function scrollMessagesToLatest(instant=true){
 function applyDisplaySettings(){
   const theme=el('themeSetting').value;
   const useAfterHoursTheme=theme==='after-hours'||(theme==='auto'&&afterHoursActive);
-  document.body.dataset.theme='dark';
+  const useDarkTheme=theme==='dark'||theme==='after-hours'||(theme==='auto'&&afterHoursActive);
+  document.body.dataset.theme=useDarkTheme?'dark':'light';
   document.body.classList.toggle('after-hours-active',useAfterHoursTheme);
   document.body.classList.toggle('large-text',el('textSetting').value==='large');
   document.body.classList.toggle('high-contrast',el('contrastSetting').checked);
