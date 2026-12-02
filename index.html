@@ -830,7 +830,9 @@ body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;po
     <h2>settings</h2><button class="cancel" type="button" data-close="settingsModal">Close</button>
   </div>
   <p>saved on this device.</p>
-  <div class="setting-row"><div><label>Color theme</label><p class="setting-help">After Hours theme is always on.</p></div><strong>After Hours</strong></div>
+  <div class="setting-row"><div><label for="themeSetting">Color theme</label><p class="setting-help">Automatic follows the After Hours schedule.</p></div>
+    <select id="themeSetting"><option value="auto">Automatic</option><option value="after-hours">After Hours</option><option value="dark">Dark</option></select>
+  </div>
   <div class="setting-row"><div><label for="textSetting">Text size</label><p class="setting-help">bigger text.</p></div>
     <select id="textSetting"><option value="normal">Normal</option><option value="large">Larger</option></select>
   </div>
@@ -930,6 +932,7 @@ function syncAfterHours(){
   const shouldBeActive=isAfterHoursNow();
   if(shouldBeActive===afterHoursActive)return;
   afterHoursActive=shouldBeActive;
+  applyDisplaySettings();
   const overlay=el('afterHoursOverlay');
   if(shouldBeActive){
     document.body.classList.add('after-hours-active');
@@ -2298,15 +2301,16 @@ function scrollMessagesToLatest(instant=true){
   });
 }
 function applyDisplaySettings(){
-  const theme='dark';
-  document.body.dataset.theme=theme;
-  document.body.classList.add('after-hours-active');
+  const theme=el('themeSetting').value;
+  const useAfterHoursTheme=theme==='after-hours'||(theme==='auto'&&afterHoursActive);
+  document.body.dataset.theme='dark';
+  document.body.classList.toggle('after-hours-active',useAfterHoursTheme);
   document.body.classList.toggle('large-text',el('textSetting').value==='large');
   document.body.classList.toggle('high-contrast',el('contrastSetting').checked);
   document.body.classList.toggle('reduced-motion',el('motionSetting').checked);
   try{
     localStorage.setItem('chat: the chat-display-settings',JSON.stringify({
-      theme:'after-hours',text:el('textSetting').value,contrast:el('contrastSetting').checked,
+      theme,text:el('textSetting').value,contrast:el('contrastSetting').checked,
       reducedMotion:el('motionSetting').checked
     }));
   }catch(error){console.warn('Could not save display settings:',error)}
@@ -5036,6 +5040,7 @@ el('adminPanelModal').addEventListener('close',()=>{
 function settingsInit(){
   let prefs={};
   try{prefs=JSON.parse(localStorage.getItem('chat: the chat-display-settings')||'{}')}catch{}
+  el('themeSetting').value=['auto','after-hours','dark'].includes(prefs.theme)?prefs.theme:'auto';
   el('textSetting').value=prefs.text==='large'?'large':'normal';
   el('contrastSetting').checked=!!prefs.contrast;
   el('motionSetting').checked=!!prefs.reducedMotion;
@@ -5065,7 +5070,7 @@ async function enterApp(){
 
 initColorPickerEvents();
 settingsInit();
-['textSetting','contrastSetting','motionSetting'].forEach(id=>{
+['themeSetting','textSetting','contrastSetting','motionSetting'].forEach(id=>{
   el(id).addEventListener('change',applyDisplaySettings);
 });
 
