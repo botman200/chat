@@ -880,8 +880,9 @@ let afterHoursFinishTimer=null;
 let skeletonTimer=null;
 const skeletonRunner=el('skeletonRunner');
 if(afterHoursActive){
+  // Apply the scheduled theme immediately, but do not show the blackout
+  // until the intro is explicitly started after assets are ready.
   document.body.classList.add('after-hours-active');
-  el('afterHoursOverlay').classList.add('active');
 }
 let skeletonMotion=null;
 function runSkeleton(){
