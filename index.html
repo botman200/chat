@@ -4816,7 +4816,7 @@ async function send(){
       attachment_path:null,
       attachment_name:file?.name||null,
       attachment_type:file?getChatAttachmentMimeType(file):null,
-      file_size:file?.size||null
+      ...(file?{file_size:file.size}:{})
     };
     const result=await supabase.from('messages').insert(insertPayload).select('id').single();
     if(result.error)throw result.error;
