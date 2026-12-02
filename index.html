@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <link rel="preload" as="image" href="./d2a2aa65eeeb61248df8bde83e039f8f-ezgif.com-remove-background%20(1).gif" fetchpriority="high">
+<link rel="preload" as="image" href="./dvd.gif">
+<link rel="preload" as="image" href="./toaster-ezgif.com-remove-background.gif">
+<link rel="preload" as="image" href="./bread.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>chat: the chat</title>
@@ -663,9 +666,11 @@ body[data-palette="rose"] .header,body[data-palette="rose"] .profile,body[data-p
 body[data-palette="rose"] .messages,body[data-palette="rose"] .list,body[data-palette="rose"] .item{background:#281522!important;color:#ffeaf3!important}
 body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palette="rose"] .card h2{color:#ff9fc9!important}
 .global-gag-layer{position:fixed;inset:0;z-index:99990;pointer-events:none;overflow:hidden}
-.dvd-logo{position:absolute;left:0;top:0;font:bold 48px Arial,sans-serif;color:#20d9f2;-webkit-text-stroke:2px #fff;text-shadow:3px 3px 0 #142b80;letter-spacing:2px}
-.flying-toaster{position:absolute;left:-100px;font-size:42px;filter:drop-shadow(2px 3px 2px #0008);animation-name:toasterFly;animation-timing-function:linear;animation-iteration-count:infinite}
-@keyframes toasterFly{from{transform:translateX(-120px) rotate(-8deg)}to{transform:translateX(calc(100vw + 180px)) rotate(8deg)}}
+.dvd-logo{position:absolute;left:0;top:0;width:112px;height:auto;object-fit:contain;filter:drop-shadow(2px 3px 3px #0008)}
+.flying-toaster{position:absolute;left:0;width:112px;height:auto;object-fit:contain;filter:drop-shadow(2px 3px 2px #0008);animation-name:toasterFly;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
+.flying-bread{position:absolute;left:0;width:54px;height:auto;object-fit:contain;filter:drop-shadow(2px 3px 2px #0008);animation-name:breadFly;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
+@keyframes toasterFly{from{transform:translateX(calc(100vw + 150px)) rotate(8deg)}to{transform:translateX(-180px) rotate(-8deg)}}
+@keyframes breadFly{from{transform:translateX(calc(100vw + 90px)) rotate(18deg)}to{transform:translateX(-100px) rotate(-18deg)}}
 .cursor-eye{position:absolute;left:0;top:0;font-size:30px;will-change:transform;filter:drop-shadow(1px 2px 2px #0008)}
 
 </style>
@@ -941,7 +946,7 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.20</div>
+<div class="version-badge">v0.4.21</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -2534,9 +2539,10 @@ function setGlobalGag(name,enabled){
   layer.className='global-gag-layer '+name+'-gag';
   layer.setAttribute('aria-hidden','true');
   if(name==='dvd'){
-    const logo=document.createElement('div');
+    const logo=document.createElement('img');
     logo.className='dvd-logo';
-    logo.textContent='DVD';
+    logo.src='./dvd.gif';
+    logo.alt='';
     layer.appendChild(logo);
     let x=24,y=36,vx=3.1,vy=2.3,last=0;
     const move=now=>{
@@ -2553,14 +2559,25 @@ function setGlobalGag(name,enabled){
     };
     requestAnimationFrame(move);
   }else if(name==='toaster'){
-    for(let i=0;i<4;i++){
-      const item=document.createElement('div');
+    for(let i=0;i<3;i++){
+      const item=document.createElement('img');
       item.className='flying-toaster';
-      item.textContent='🍞';
-      item.style.top=(12+Math.random()*76)+'%';
+      item.src='./toaster-ezgif.com-remove-background.gif';
+      item.alt='';
+      item.style.top=(10+Math.random()*76)+'%';
       item.style.animationDelay=(-Math.random()*9)+'s';
-      item.style.animationDuration=(7+Math.random()*5)+'s';
+      item.style.animationDuration=(8+Math.random()*5)+'s';
       layer.appendChild(item);
+    }
+    for(let i=0;i<4;i++){
+      const bread=document.createElement('img');
+      bread.className='flying-bread';
+      bread.src='./bread.png';
+      bread.alt='';
+      bread.style.top=(8+Math.random()*82)+'%';
+      bread.style.animationDelay=(-Math.random()*8)+'s';
+      bread.style.animationDuration=(6+Math.random()*5)+'s';
+      layer.appendChild(bread);
     }
   }else if(name==='eye'){
     const eye=document.createElement('div');
