@@ -243,7 +243,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section style="margin:14px 0;padding:12px;border:2px solid #c65b91;background:#fff0f7">
-    <h2 style="margin:0 0 6px;color:#9d3567">📢 Global Announcement <small style="font-size:11px">ADMIN BUILD v0.4.35</small></h2>
+    <h2 style="margin:0 0 6px;color:#9d3567">📢 Global Announcement <small style="font-size:11px">ADMIN BUILD v0.4.36</small></h2>
     <p style="margin:0 0 8px;color:#6b4458;font-size:12px">This text appears at the top of every chat for everyone. Leave it blank and publish to remove it.</p>
     <textarea id="globalAnnouncementInput" rows="3" maxlength="2000" placeholder="Write an announcement for everyone..." style="width:100%;padding:8px;border:2px inset #91a8c1;resize:vertical"></textarea>
     <div style="display:flex;gap:8px;align-items:center;margin-top:7px;flex-wrap:wrap">
@@ -579,6 +579,7 @@ function renderCyberpsychosisDirectory(){
     check.onchange=()=>{
       if(check.checked)cyberpsychosisSelectedUsers.add(user.id);
       else cyberpsychosisSelectedUsers.delete(user.id);
+      saveCyberpsychosisAdminState();
       renderCyberpsychosisDirectory();
     };
     const avatar=document.createElement('img');
@@ -592,7 +593,11 @@ function renderCyberpsychosisDirectory(){
     const status=document.createElement('small');
     status.textContent=user.id===session.user.id?'YOU':(onlinePresence.has(user.id)&&onlinePresence.get(user.id)!=='offline'?'ONLINE':'');
     status.style.cssText='color:#7b5265;font-size:9px';
-    row.append(check,avatar,name,status);
+    const glitchState=document.createElement('small');
+    const isGlitched=cyberpsychosisEnabled&&(cyberpsychosisEveryoneSelected||cyberpsychosisSelectedUsers.has(user.id));
+    glitchState.textContent=isGlitched?'GLITCHED':(cyberpsychosisSelectedUsers.has(user.id)?'SELECTED':'NOT GLITCHED');
+    glitchState.style.cssText='font-size:9px;font-weight:bold;color:'+(isGlitched?'#b91c1c':'#64748b');
+    row.append(check,avatar,name,status,glitchState);
     rows.appendChild(row);
   }
   const everyone=el('cyberpsychosisEveryone');
