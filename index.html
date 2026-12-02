@@ -457,7 +457,7 @@ body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;po
 .app{position:relative;z-index:1}
 #skeletonRunner{position:fixed;z-index:9001;left:0;top:50%;width:clamp(420px,48vw,620px);height:auto;max-height:76vh;object-fit:contain;pointer-events:none;opacity:0;visibility:visible;will-change:transform,opacity}
 /* One larger, quicker pass; the GIF itself supplies the running frames. */
-#skeletonRunner.run{animation:skeletonDash 1.45s linear both}
+#skeletonRunner.run{animation:skeletonDash .65s linear both}
 @keyframes skeletonDash{0%{opacity:0;transform:translate3d(-110%,-50%,0) scale(.96)}3%{opacity:1}96%{opacity:1}100%{opacity:0;transform:translate3d(110vw,-50%,0) scale(1.04)}}
 /* After-hours takeover */
 #afterHoursOverlay{
