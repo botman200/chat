@@ -947,7 +947,7 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.26</div>
+<div class="version-badge">v0.4.27</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -4135,37 +4135,105 @@ async function announceTyping(isTyping=true){
   if(result==='error')console.warn('Could not send typing status');
 }
 
-/* --- Attachment URL Resolver --- */
-async function resolveAttachmentUrl(attachmentPath){
-  if(!attachmentPath)return {url:null,error:'Attachment path is empty'};
+/* --- Centralized Chat Attachment System --- */
+const CHAT_ATTACHMENT_BUCKET='chat-attachments';
+const CHAT_ATTACHMENT_MAX_BYTES=20*1024*1024;
+const CHAT_ATTACHMENT_URL_TTL=3600;
+const attachmentUrlCache=new Map();
+const attachmentUrlRequests=new Map();
 
-  // Older messages may contain a public object URL. Extract its object path
-  // and request a fresh signed URL because chat-attachments is private.
-  let objectPath=String(attachmentPath);
-  if(/^https?:\/\//i.test(objectPath)){
+function normalizeChatAttachmentPath(value){
+  if(!value)return {path:null,error:'Attachment path is empty'};
+  let raw=String(value).trim();
+  if(/^https?:\/\//i.test(raw)){
     try{
-      const parsed=new URL(objectPath);
+      const parsed=new URL(raw);
       const marker='/storage/v1/object/';
       const markerAt=parsed.pathname.indexOf(marker);
-      if(markerAt===-1)return {url:objectPath,error:null};
-      const remainder=parsed.pathname.slice(markerAt+marker.length);
-      const match=remainder.match(/^(?:public|sign|authenticated)\/chat-attachments\/(.+)$/);
-      if(!match)return {url:objectPath,error:null};
-      objectPath=decodeURIComponent(match[1]);
+      if(markerAt<0)return {url:raw,path:null,error:null};
+      const rest=parsed.pathname.slice(markerAt+marker.length);
+      const match=rest.match(/^(?:public|sign|authenticated)\/chat-attachments\/(.+)$/);
+      if(!match)return {url:raw,path:null,error:null};
+      raw=match[1].split('/').map(part=>decodeURIComponent(part)).join('/');
     }catch(error){
-      console.warn('Could not parse attachment URL:',error);
-      return {url:null,error:error?.message||'Could not parse attachment URL'};
+      return {path:null,error:error?.message||'Could not parse the attachment URL'};
     }
   }
+  raw=raw.replace(/^\/+|\/+$/g,'');
+  if(!raw||raw.split('/').length<3)return {path:null,error:'Attachment storage path is invalid'};
+  if(raw.split('/').some(part=>!part||part==='.'||part==='..'))return {path:null,error:'Attachment storage path contains an invalid segment'};
+  return {path:raw,url:null,error:null};
+}
 
-  const {data,error}=await supabase.storage
-    .from('chat-attachments')
-    .createSignedUrl(objectPath,3600);
-  if(error||!data?.signedUrl){
-    console.warn('Could not create a signed chat attachment URL:',error);
-    return {url:null,error:error?.message||'Supabase did not return a signed URL'};
-  }
-  return {url:data.signedUrl,error:null};
+async function resolveAttachmentUrl(attachmentValue,forceRefresh=false){
+  const normalized=normalizeChatAttachmentPath(attachmentValue);
+  if(normalized.error)return {url:null,error:normalized.error};
+  if(normalized.url)return {url:normalized.url,error:null};
+  const path=normalized.path;
+  const now=Date.now();
+  const cached=attachmentUrlCache.get(path);
+  if(!forceRefresh&&cached&&cached.expiresAt>now+60000)return {url:cached.url,error:null};
+  if(!forceRefresh&&attachmentUrlRequests.has(path))return attachmentUrlRequests.get(path);
+
+  const request=(async()=>{
+    try{
+      const {data,error}=await supabase.storage.from(CHAT_ATTACHMENT_BUCKET)
+        .createSignedUrl(path,CHAT_ATTACHMENT_URL_TTL);
+      if(error||!data?.signedUrl){
+        const message=error?.message||'Storage did not return a signed URL';
+        console.warn('Chat attachment URL resolution failed:',{path,error});
+        attachmentUrlCache.delete(path);
+        return {url:null,error:message};
+      }
+      attachmentUrlCache.set(path,{url:data.signedUrl,expiresAt:now+CHAT_ATTACHMENT_URL_TTL*1000});
+      return {url:data.signedUrl,error:null};
+    }catch(error){
+      console.warn('Chat attachment URL resolution threw:',{path,error});
+      return {url:null,error:error?.message||'Unexpected attachment loading error'};
+    }finally{
+      attachmentUrlRequests.delete(path);
+    }
+  })();
+  attachmentUrlRequests.set(path,request);
+  return request;
+}
+
+function getChatAttachmentMimeType(file){
+  if(file.type)return file.type;
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  const known={
+    png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',
+    avif:'image/avif',bmp:'image/bmp',svg:'image/svg+xml',pdf:'application/pdf',
+    txt:'text/plain',csv:'text/csv',json:'application/json',mp3:'audio/mpeg',
+    wav:'audio/wav',ogg:'audio/ogg',mp4:'video/mp4',webm:'video/webm',
+    zip:'application/zip'
+  };
+  return known[ext]||'application/octet-stream';
+}
+
+async function uploadChatAttachment(file,chatId){
+  if(!file)throw new Error('No file was selected');
+  if(!session?.user?.id)throw new Error('You must be signed in to upload files');
+  if(!chatId)throw new Error('Choose a chat before attaching a file');
+  if(file.size<=0)throw new Error('The selected file is empty');
+  if(file.size>CHAT_ATTACHMENT_MAX_BYTES)throw new Error('Attachments must be 20 MB or smaller');
+  const safeName=(file.name||'attachment').normalize('NFKC')
+    .replace(/[^a-zA-Z0-9._-]/g,'_').replace(/^\.+/,'').slice(-100)||'attachment';
+  const path=`${session.user.id}/${chatId}/${crypto.randomUUID()}-${safeName}`;
+  const {data,error}=await supabase.storage.from(CHAT_ATTACHMENT_BUCKET).upload(path,file,{
+    contentType:getChatAttachmentMimeType(file),
+    cacheControl:'3600',
+    upsert:false
+  });
+  if(error)throw new Error(`Upload failed: ${error.message}`);
+  if(!data?.path)throw new Error('Upload completed but storage did not return a file path');
+  return {path:data.path,name:file.name||safeName,type:getChatAttachmentMimeType(file),size:file.size};
+}
+
+async function removeUnlinkedChatAttachment(path){
+  if(!path)return;
+  const {error}=await supabase.storage.from(CHAT_ATTACHMENT_BUCKET).remove([path]);
+  if(error)console.warn('Could not clean up an unlinked chat attachment:',{path,error});
 }
 
 function isImageAttachment(message){
@@ -4427,6 +4495,17 @@ async function loadMessages(forceScrollBottom=false){
           errNote.style.color='#a40000';
           errNote.textContent=`[Attachment unavailable: ${message.attachment_name||'file'} — ${attachmentResult.error||'Unknown error'}]`;
           content.appendChild(errNote);
+          const retry=document.createElement('button');
+          retry.type='button';
+          retry.className='mini';
+          retry.textContent='Retry attachment';
+          retry.onclick=async()=>{
+            retry.disabled=true;
+            retry.textContent='Retrying…';
+            await resolveAttachmentUrl(message.attachment_path,true);
+            await loadMessages(false);
+          };
+          content.appendChild(retry);
         }
       }
 
@@ -4516,29 +4595,27 @@ async function send(){
     }
 
     const file=pendingFile;
-    let path=null;
+    const targetChatId=active.id;
+    let uploadedPath=null;
+    let attachment=null;
     if(file){
-      const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'upload';
-      path=`${session.user.id}/${active.id}/${crypto.randomUUID()}-${safe}`;
-      const upload=await supabase.storage.from('chat-attachments').upload(path,file,{
-        contentType:file.type||'application/octet-stream',
-        upsert:false
-      });
-      if(upload.error)throw upload.error;
+      attachment=await uploadChatAttachment(file,targetChatId);
+      uploadedPath=attachment.path;
     }
 
-    const baseText=rawText||file.name.slice(0,2000);
+    const baseText=rawText||(file?.name||'Attachment').slice(0,2000);
     const finalText=encodeMessagePayload(baseText,replyingTo,false);
 
     const result=await supabase.from('messages').insert({
-      chat_id:active.id,
+      chat_id:targetChatId,
       sender_id:session.user.id,
       text:finalText,
-      attachment_path:path,
-      attachment_name:file?.name||null,
-      attachment_type:file?.type||null
+      attachment_path:attachment?.path||null,
+      attachment_name:attachment?.name||null,
+      attachment_type:attachment?.type||null
     });
     if(result.error)throw result.error;
+    uploadedPath=null;
 
     input.value='';
     pendingFile=null;
@@ -4561,7 +4638,8 @@ async function send(){
     await loadMessages(true);
     scheduleChatRefresh();
   }catch(error){
-    toast(`send failed: ${error.message}`);
+    if(typeof uploadedPath!=='undefined'&&uploadedPath)await removeUnlinkedChatAttachment(uploadedPath);
+    toast(`send failed: ${error.message||'Unknown error'}`);
   }finally{
     if(!enforceMyMuteState())el('sendButton').disabled=false;
   }
