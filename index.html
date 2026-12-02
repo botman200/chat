@@ -450,15 +450,15 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 }
 
 /* After-hours pink atmosphere and one-shot skeleton pass */
-body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;pointer-events:none;background:rgba(255,105,180,.055);mix-blend-mode:screen}
-#chatTheChatIntroLogo{position:absolute;left:50%;top:calc(50% - 125px);width:min(300px,68vw,36vh);height:auto;max-height:34vh;object-fit:contain;opacity:0;transform:translate(-50%,-50%) scale(.92);filter:drop-shadow(0 0 12px rgba(255,70,190,.85));will-change:transform,opacity,filter}
+body.after-hours-active::after{content:"";position:fixed;inset:0;z-index:9000;pointer-events:none;background:rgba(235,125,165,.12);mix-blend-mode:multiply}
+#chatTheChatIntroLogo{position:absolute;left:50%;top:calc(50% - 125px);width:min(300px,68vw,36vh);height:auto;max-height:34vh;object-fit:contain;opacity:0;transform:translate(-50%,-50%) scale(.92);filter:none !important;will-change:transform,opacity}
 #afterHoursOverlay.flicker #chatTheChatIntroLogo{animation:afterHoursIgnite .95s steps(1,end) forwards,afterHoursRise 2.9s 1.15s cubic-bezier(.18,.68,.22,1) forwards}
 /* Keep the runner above the app surface but below the full-screen intro overlay. */
 .app{position:relative;z-index:1}
 #skeletonRunner{position:fixed;z-index:9001;left:0;top:50%;width:clamp(420px,48vw,620px);height:auto;max-height:76vh;object-fit:contain;pointer-events:none;opacity:0;visibility:visible;transform:translate3d(calc(-100% - 24px),-50%,0);will-change:transform,opacity}
 /* Keep the crossing speed independent from the GIF's own frame playback rate. */
-#skeletonRunner.run{animation:skeletonDash .65s linear both}
-@keyframes skeletonDash{0%{opacity:0;transform:translate3d(calc(-100% - 24px),-50%,0) scale(.96)}3%{opacity:1}96%{opacity:1}100%{opacity:0;transform:translate3d(100vw,-50%,0) scale(1.04)}}
+#skeletonRunner.run{animation:skeletonDash 2.4s linear both}
+@keyframes skeletonDash{0%{opacity:0;transform:translate3d(calc(-100% - 24px),-50%,0) scale(.96)}3%{opacity:1}96%{opacity:1}100%{opacity:0;transform:translate3d(calc(100vw + 24px),-50%,0) scale(1.04)}}
 /* After-hours takeover */
 #afterHoursOverlay{
   position:fixed;inset:0;z-index:99999;display:none;overflow:hidden;
