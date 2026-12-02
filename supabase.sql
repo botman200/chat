@@ -69,6 +69,10 @@ create policy "update own profile" on public.profiles for update to authenticate
 
 drop policy if exists "manage own contacts" on public.contacts;
 create policy "manage own contacts" on public.contacts for all to authenticated using (owner_id=auth.uid()) with check (owner_id=auth.uid() and contact_id<>auth.uid());
+drop policy if exists "view contacts involving me" on public.contacts;
+create policy "view contacts involving me" on public.contacts
+  for select to authenticated
+  using (owner_id=auth.uid() or contact_id=auth.uid());
 
 drop policy if exists "view chats as member" on public.chats;
 drop policy if exists "create direct or group chat" on public.chats;
