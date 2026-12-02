@@ -888,6 +888,8 @@ el('refreshUsersBtn').onclick=async()=>{
  const r=await modChannel.send({type:'broadcast',event:'refresh-all-users',payload:{at:Date.now()}});
  if(r!=='ok'){toast('Refresh command failed.');return}
  await recordAdminAction('refreshed all connected user pages');toast('Refresh sent to connected users.');
+ // Refresh the admin's own main site tab too (the admin channel excludes its sender).
+ try{window.parent.location.reload()}catch{location.reload()}
 };
 
 /* --- Boot & Auth Verification --- */
