@@ -932,8 +932,8 @@ async function applySiteControl(c){
  siteControlCache=c||{locked:false,allowed_user_ids:[],jax_user_id:null};if(!session?.user)return;
  const id=session.user.id,allowed=(siteControlCache.allowed_user_ids||[]).includes(id)||siteControlCache.jax_user_id===id;
  let admin=!!canOpenAdminPanel;if(!admin){const p=await supabase.rpc('has_nbchat_permission',{required_permission:'manage_announcements'});admin=!!p.data}
- const blocked=!!siteControlCache.locked&&!allowed&&!admin,overlay=el('siteMaintenanceOverlay');
- overlay.style.display=blocked?'flex':'none';if(blocked)el('app').hidden=true;
+ const blocked=!!siteControlCache.locked&&!allowed&&!admin,overlay=el('siteMaintenanceOverlay'),wasBlocked=overlay.style.display==='flex';
+ overlay.style.display=blocked?'flex':'none';if(blocked)el('app').hidden=true;else if(wasBlocked)location.reload();
 }
 async function loadAndApplySiteControl(){
  const r=await supabase.from('nbchat_site_control').select('locked,allowed_user_ids,jax_user_id').eq('id',1).maybeSingle();
@@ -5192,7 +5192,7 @@ el('adminPanelToggle').onclick=()=>{
     toast('admins only.');
     return;
   }
-  el('adminPanelFrame').src='admin-panel.html?v=0.4.15&embedded=1';
+  el('adminPanelFrame').src='admin-panel.html?v=0.4.19&embedded=1';
   openModal('adminPanelModal');
 };
 el('adminPanelModal').addEventListener('close',()=>{
