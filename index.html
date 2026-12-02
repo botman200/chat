@@ -948,11 +948,15 @@ body[data-palette="rose"] .brand,body[data-palette="rose"] .meta,body[data-palet
   <div class="setting-row"><div><label for="contrastSetting">High contrast</label></div><input id="contrastSetting" type="checkbox"></div>
   <div class="setting-row"><div><label for="motionSetting">Reduce motion</label></div><input id="motionSetting" type="checkbox"></div>
   <div class="setting-row"><div><label for="ignoreForcedAfterHours">Ignore forced After Hours theme changes</label><p class="setting-help">Global After Hours gags can still play, but won't switch your chosen theme.</p></div><input id="ignoreForcedAfterHours" type="checkbox"></div>
+  <hr><h3 style="margin:12px 0 4px">Attachment diagnostics</h3>
+  <p class="setting-help">Check the newest attachment in your currently open chat and show the exact Storage response. No passwords or session tokens are collected.</p>
+  <div class="row-actions"><button type="button" id="runAttachmentDiagnostics">Run attachment check</button><button type="button" class="cancel" id="copyAttachmentDiagnostics" disabled>Copy report</button></div>
+  <pre id="attachmentDiagnosticsOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;font-size:11px;background:#f3f6fa;border:1px inset #91a8c1;padding:8px;margin-top:8px">No check run yet.</pre>
 </div></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="siteMaintenanceOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:#111827;color:white;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Arial,sans-serif"><div style="max-width:520px;padding:32px;border:1px solid #475569;border-radius:12px;background:#1f2937"><h1>🔧 Nbchat is temporarily locked</h1><p>The site is unavailable while maintenance or testing is in progress.</p><p>Please check back shortly.</p><button id="maintenanceSignOut" type="button">Sign out</button></div></div>
-<div class="version-badge">v0.4.28</div>
+<div class="version-badge">v0.4.29</div>
 
 
 <div id="afterHoursOverlay" aria-hidden="true">
@@ -4238,6 +4242,66 @@ async function uploadChatAttachment(file,chatId){
   return {path:data.path,name:file.name||safeName,type:getChatAttachmentMimeType(file),size:file.size};
 }
 
+async function runAttachmentDiagnostics(){
+  const output=el('attachmentDiagnosticsOutput');
+  const copyButton=el('copyAttachmentDiagnostics');
+  const runButton=el('runAttachmentDiagnostics');
+  runButton.disabled=true;
+  copyButton.disabled=true;
+  output.textContent='Checking latest attachment…';
+  const report=[
+    'NBChat attachment diagnostics',
+    'App version: v0.4.29',
+    'Time: '+new Date().toISOString(),
+    'Signed-in user: '+(session?.user?.id||'not signed in'),
+    'Active chat: '+(active?.id||'none')
+  ];
+  try{
+    if(!session?.user?.id)throw new Error('No signed-in user session was found.');
+    if(!active?.id||active.kind==='board')throw new Error('Open a regular chat first, then run the check again.');
+    const {data:latest,error:queryError}=await supabase.from('messages')
+      .select('id,chat_id,sender_id,attachment_path,attachment_name,created_at')
+      .eq('chat_id',active.id)
+      .not('attachment_path','is',null)
+      .order('created_at',{ascending:false})
+      .limit(1)
+      .maybeSingle();
+    if(queryError){
+      report.push('Message lookup: FAILED', 'Message lookup error: '+queryError.message);
+    }else if(!latest){
+      report.push('Message lookup: no attachment message visible in this chat.');
+    }else{
+      report.push(
+        'Message lookup: OK',
+        'Message ID: '+latest.id,
+        'Uploader ID: '+(latest.sender_id||'unknown'),
+        'Attachment name: '+(latest.attachment_name||'unnamed'),
+        'Stored path: '+(latest.attachment_path||'empty'),
+        'Message time: '+(latest.created_at||'unknown')
+      );
+      const normalized=normalizeChatAttachmentPath(latest.attachment_path);
+      report.push('Path normalization: '+(normalized.error?'FAILED — '+normalized.error:'OK'));
+      if(!normalized.error&&normalized.path){
+        const {data:signed,error:signedError}=await supabase.storage.from(CHAT_ATTACHMENT_BUCKET)
+          .createSignedUrl(normalized.path,60);
+        if(signedError||!signed?.signedUrl){
+          report.push('Signed URL test: FAILED', 'Storage response: '+(signedError?.message||'No signed URL returned'));
+        }else{
+          report.push('Signed URL test: OK');
+        }
+      }
+    }
+  }catch(error){
+    report.push('Diagnostic error: '+(error?.message||String(error)));
+  }finally{
+    const result=report.join('\\n');
+    output.textContent=result;
+    window.__nbchatAttachmentDiagnosticReport=result;
+    copyButton.disabled=false;
+    runButton.disabled=false;
+  }
+}
+
 async function removeUnlinkedChatAttachment(path){
   if(!path)return;
   const {error}=await supabase.storage.from(CHAT_ATTACHMENT_BUCKET).remove([path]);
@@ -5538,7 +5602,7 @@ async function enterApp(){
 
 initColorPickerEvents();
 settingsInit();
-el('themeSetting').addEventListener('change',()=>{
+el('runAttachmentDiagnostics').addEventListener('click',runAttachmentDiagnostics);\nel('copyAttachmentDiagnostics').addEventListener('click',()=>{\n  const report=window.__nbchatAttachmentDiagnosticReport||'';\n  if(!report)return;\n  navigator.clipboard?.writeText(report).then(()=>toast('diagnostic report copied')).catch(()=>toast('could not copy report; select and copy it manually'));\n});\n\nel('themeSetting').addEventListener('change',()=>{
   applyDisplaySettings();
   if(!document.body.classList.contains('after-hours-active'))stopAfterHoursExperience();
 });
