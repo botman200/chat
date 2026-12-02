@@ -5068,7 +5068,11 @@ async function enterApp(){
 
 initColorPickerEvents();
 settingsInit();
-['themeSetting','textSetting','contrastSetting','motionSetting'].forEach(id=>{
+el('themeSetting').addEventListener('change',()=>{
+  applyDisplaySettings();
+  if(!document.body.classList.contains('after-hours-active'))stopAfterHoursExperience();
+});
+['textSetting','contrastSetting','motionSetting'].forEach(id=>{
   el(id).addEventListener('change',applyDisplaySettings);
 });
 
