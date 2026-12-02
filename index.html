@@ -935,11 +935,9 @@ function syncAfterHours(){
   applyDisplaySettings();
   const overlay=el('afterHoursOverlay');
   if(shouldBeActive){
-    document.body.classList.add('after-hours-active');
     playAfterHoursIntro();
     scheduleSkeleton();
   }else{
-    document.body.classList.remove('after-hours-active');
     clearTimeout(afterHoursFinishTimer);
     overlay.classList.remove('active','lighting','flicker','logo-flicker');
     scheduleSkeleton();
