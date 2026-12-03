@@ -1,4 +1,4 @@
--- NBChat community features v0.4.80
+-- NBChat community features v0.4.81
 -- Run once in the Supabase SQL Editor.
 alter table public.chats
   add column if not exists theme_color text not null default '#2b5b8c';
@@ -133,6 +133,37 @@ create index if not exists nbchat_feature_recommendations_created_idx
 
 alter table public.nbchat_feature_recommendations enable row level security;
 grant select, insert, update, delete on public.nbchat_feature_recommendations to authenticated;
+
+-- Explicit table privileges plus a tightly scoped SECURITY DEFINER delete
+-- function avoid client-side DELETE privilege/RLS edge cases.
+grant select, insert, update, delete on table public.nbchat_feature_recommendations to authenticated;
+
+create or replace function public.nbchat_delete_own_declined_recommendation(
+  recommendation_id uuid
+) returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  deleted_count integer;
+begin
+  if auth.uid() is null then
+    raise exception 'You must be signed in';
+  end if;
+
+  delete from public.nbchat_feature_recommendations
+  where id = recommendation_id
+    and user_id = auth.uid()
+    and status = 'declined';
+
+  get diagnostics deleted_count = row_count;
+  return deleted_count = 1;
+end;
+$;
+revoke all on function public.nbchat_delete_own_declined_recommendation(uuid) from public;
+grant execute on function public.nbchat_delete_own_declined_recommendation(uuid) to authenticated;
+
 
 -- A declined recommendation must include a reason visible to its submitter.
 alter table public.nbchat_feature_recommendations
