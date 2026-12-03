@@ -1308,3 +1308,24 @@ do $$ begin
   end if;
 end $$;
 notify pgrst, 'reload schema';
+
+
+-- INCLUDED FILE: latest-build-database.sql
+
+
+-- Central latest-build record. GitHub Actions updates this after publishing each build.
+create table if not exists public.nbchat_latest_build (
+  id smallint primary key default 1 check (id = 1),
+  version text not null,
+  build_sha text not null,
+  release_url text not null default 'https://github.com/botman200/chat/releases/download/latest-build/NBChat-latest.zip',
+  updated_at timestamptz not null default now()
+);
+alter table public.nbchat_latest_build enable row level security;
+grant select on public.nbchat_latest_build to anon, authenticated;
+revoke insert, update, delete on public.nbchat_latest_build from anon, authenticated;
+drop policy if exists "Anyone can read latest NBChat build" on public.nbchat_latest_build;
+create policy "Anyone can read latest NBChat build"
+on public.nbchat_latest_build for select to anon, authenticated
+using (true);
+grant all on public.nbchat_latest_build to service_role;
