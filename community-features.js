@@ -13,6 +13,8 @@ function ensureUi(){
  if(sidebarActions&&!$('nbRecommendButton')){
   const recommend=document.createElement('button');recommend.id='nbRecommendButton';recommend.textContent='💡 Recommend a Feature';recommend.title='Send an idea to the NBChat admins';recommend.onclick=openRecommendation;
   recommend.style.gridColumn='1 / -1';recommend.style.height='30px';sidebarActions.appendChild(recommend);
+  const mine=document.createElement('button');mine.id='nbMyRecommendationsButton';mine.textContent='📋 My Recommendations';mine.title='Check the status of ideas you submitted';mine.onclick=openMyRecommendations;
+  mine.style.gridColumn='1 / -1';mine.style.height='30px';sidebarActions.appendChild(mine);
  }
  modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
  const actions=document.querySelector('.header-actions');if(!actions)return;
@@ -39,6 +41,44 @@ function openRecommendation(){
  if(!session?.user){toast('Please sign in before sending a recommendation.');return;}
  openModal('💡 Recommend a Feature',`<p>Have an idea that would make NBChat better? Send it to the admins.</p><label for="nbRecommendationTitle">Idea title</label><input id="nbRecommendationTitle" maxlength="100" placeholder="A short name for your idea" style="width:100%;margin:4px 0 10px"><label for="nbRecommendationDetails">How should it work?</label><textarea id="nbRecommendationDetails" maxlength="2000" rows="5" placeholder="Describe your idea (optional)" style="width:100%;margin:4px 0 8px"></textarea><p id="nbRecommendationStatus" aria-live="polite"></p><div class="nb-feature-toolbar"><button id="nbRecommendationSend" class="primary">Send recommendation</button></div>`);
  $('nbRecommendationSend').onclick=submitRecommendation;
+}
+function escapeRecommendationHtml(value){
+ return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+function recommendationStatusLabel(value){
+ return ({new:'New',reviewing:'Reviewing',planned:'Planned',completed:'Completed',declined:'Declined'})[value]||'New';
+}
+async function openMyRecommendations(){
+ if(!session?.user){toast('Please sign in to view your recommendations.');return;}
+ openModal('📋 My Recommendations','<p>Loading your recommendations…</p>');
+ const result=await supabase.from('nbchat_feature_recommendations')
+  .select('id,title,details,status,admin_note,created_at,updated_at')
+  .eq('user_id',session.user.id)
+  .order('created_at',{ascending:false});
+ if(!$('nbFeatureContent'))return;
+ if(result.error){
+  $('nbFeatureContent').innerHTML='<p>Could not load your recommendations: '+escapeRecommendationHtml(result.error.message)+'<br>Make sure you have run the updated community-features.sql in Supabase.</p>';
+  return;
+ }
+ if(!result.data?.length){
+  $('nbFeatureContent').innerHTML='<p>You have not submitted any recommendations yet.</p><p>Use “💡 Recommend a Feature” to send an idea to the admins.</p>';
+  return;
+ }
+ const statusColors={new:'#64748b',reviewing:'#2563eb',planned:'#7c3aed',completed:'#15803d',declined:'#b91c1c'};
+ $('nbFeatureContent').innerHTML=result.data.map(item=>{
+  const created=item.created_at?new Date(item.created_at).toLocaleString():'Date unavailable';
+  const updated=item.updated_at?new Date(item.updated_at).toLocaleString():'';
+  const status=recommendationStatusLabel(item.status);
+  return '<article style="border:1px solid #aebdce;background:#fff;padding:10px;margin:8px 0">'
+   +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">'
+   +'<strong>'+escapeRecommendationHtml(item.title)+'</strong>'
+   +'<span style="font-weight:bold;color:'+(statusColors[item.status]||'#64748b')+'">'+escapeRecommendationHtml(status)+'</span></div>'
+   +(item.details?'<p style="white-space:pre-wrap;margin:7px 0">'+escapeRecommendationHtml(item.details)+'</p>':'')
+   +'<small>Submitted: '+escapeRecommendationHtml(created)+'</small>'
+   +(item.admin_note?'<div style="margin-top:8px;padding:8px;background:#eef4fb;border-left:3px solid #2b5b8c"><strong>Admin response</strong><p style="white-space:pre-wrap;margin:4px 0 0">'+escapeRecommendationHtml(item.admin_note)+'</p></div>':'')
+   +(updated&&updated!==created?'<p style="font-size:10px;color:#64748b;margin:6px 0 0">Last updated: '+escapeRecommendationHtml(updated)+'</p>':'')
+   +'</article>';
+ }).join('');
 }
 async function submitRecommendation(){
  const title=$('nbRecommendationTitle')?.value.trim()||'';
