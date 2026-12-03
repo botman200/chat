@@ -84,8 +84,8 @@ async function openMyRecommendations(){
   button.addEventListener('click',async()=>{
    const id=button.getAttribute('data-dismiss-recommendation');
    button.disabled=true;button.textContent='Deleting…';
-   const removed=await supabase.from('nbchat_feature_recommendations').delete().eq('id',id).eq('user_id',session.user.id).eq('status','declined');
-   if(removed.error){button.disabled=false;button.textContent='I have read this — delete recommendation';toast('Could not delete recommendation: '+removed.error.message);return;}
+   const removed=await supabase.rpc('nbchat_delete_own_declined_recommendation',{recommendation_id:id});
+   if(removed.error||removed.data!==true){button.disabled=false;button.textContent='I have read this — delete recommendation';toast('Could not delete recommendation: '+(removed.error?.message||'The recommendation was not eligible for deletion.'));return;}
    button.closest('article')?.remove();
    if(!$('nbFeatureContent').querySelector('article'))$('nbFeatureContent').innerHTML='<p>No recommendations to show. The declined recommendation was removed after you acknowledged its reason.</p>';
   });
