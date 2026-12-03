@@ -6,7 +6,13 @@
 -- Recommended order: base schema, admin foundations, app/community features,
 -- then remaining feature migrations. Existing SQL bodies are preserved below.
 
-\n\n-- ============================================================\n-- INCLUDED FILE: supabase.sql\n-- ============================================================\n\n-- Nbchat schema and security policies. Safe to rerun.
+
+
+-- ============================================================
+-- INCLUDED FILE: supabase.sql
+-- ============================================================
+
+-- Nbchat schema and security policies. Safe to rerun.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -182,7 +188,14 @@ do $$ begin
   if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='messages') then alter publication supabase_realtime add table public.messages; end if;
   if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='chat_members') then alter publication supabase_realtime add table public.chat_members; end if;
   if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='message_pins') then alter publication supabase_realtime add table public.message_pins; end if;
-end $$;\n\n\n-- ============================================================\n-- INCLUDED FILE: admin-features.sql\n-- ============================================================\n\n-- Nbchat admin controls and announcement storage.
+end $$;
+
+
+-- ============================================================
+-- INCLUDED FILE: admin-features.sql
+-- ============================================================
+
+-- Nbchat admin controls and announcement storage.
 -- Run after supabase.sql and admin-access.sql in Supabase SQL Editor.
 -- Safe to rerun. Bans block app data access but do not disable Auth sign-in.
 
@@ -296,7 +309,14 @@ begin
 end $$;
 drop policy if exists "Block banned Nbchat storage access" on storage.objects;
 create policy "Block banned Nbchat storage access" on storage.objects as restrictive for all to authenticated using (not public.is_nbchat_banned()) with check (not public.is_nbchat_banned());
-notify pgrst, 'reload schema';\n\n\n-- ============================================================\n-- INCLUDED FILE: admin-access.sql\n-- ============================================================\n\n-- Optional Nbchat administrator access. Run after supabase.sql in Supabase SQL Editor.
+notify pgrst, 'reload schema';
+
+
+-- ============================================================
+-- INCLUDED FILE: admin-access.sql
+-- ============================================================
+
+-- Optional Nbchat administrator access. Run after supabase.sql in Supabase SQL Editor.
 -- This grants the authenticated user below full access to Nbchat data and files
 -- through Row Level Security. It does not expose a service-role key.
 
@@ -359,7 +379,14 @@ create policy "Nbchat admin full access" on storage.objects
   with check (
     public.is_nbchat_admin()
     and bucket_id in ('chat-attachments', 'nbchat-avatars')
-  );\n\n\n-- ============================================================\n-- INCLUDED FILE: app-improvements.sql\n-- ============================================================\n\n-- Nbchat application improvements foundation. Run in Supabase SQL Editor after supabase.sql and admin-features.sql.
+  );
+
+
+-- ============================================================
+-- INCLUDED FILE: app-improvements.sql
+-- ============================================================
+
+-- Nbchat application improvements foundation. Run in Supabase SQL Editor after supabase.sql and admin-features.sql.
 -- Safe to rerun. UI should use the RPCs below rather than writing privileged chat changes directly.
 
 alter table public.messages add column if not exists edited_at timestamptz;
@@ -506,7 +533,14 @@ do $$ begin
   if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='chat_typing') then alter publication supabase_realtime add table public.chat_typing; end if;
   if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='message_reads') then alter publication supabase_realtime add table public.message_reads; end if;
 end $$;
-notify pgrst,'reload schema';\n\n\n-- ============================================================\n-- INCLUDED FILE: community-features.sql\n-- ============================================================\n\n-- NBChat community features v0.4.81
+notify pgrst,'reload schema';
+
+
+-- ============================================================
+-- INCLUDED FILE: community-features.sql
+-- ============================================================
+
+-- NBChat community features v0.4.81
 -- Run once in the Supabase SQL Editor.
 alter table public.chats
   add column if not exists theme_color text not null default '#2b5b8c';
@@ -714,7 +748,14 @@ do $$
 begin
   alter publication supabase_realtime add table public.nbchat_feature_recommendations;
 exception when duplicate_object then null;
-end $$;\n\n\n-- ============================================================\n-- INCLUDED FILE: attachment-system-v2.sql\n-- ============================================================\n\n-- Nbchat attachment-system v2 migration
+end $$;
+
+
+-- ============================================================
+-- INCLUDED FILE: attachment-system-v2.sql
+-- ============================================================
+
+-- Nbchat attachment-system v2 migration
 -- Run once in the Supabase SQL Editor. This does not delete or move existing files.
 -- The bucket stays private. Existing attachment_path values remain valid.
 
@@ -780,7 +821,14 @@ using (
         )
       )
   )
-);\n\n\n-- ============================================================\n-- INCLUDED FILE: base64-file-transfer-v1.sql\n-- ============================================================\n\n-- NBChat base64 file transfer v1
+);
+
+
+-- ============================================================
+-- INCLUDED FILE: base64-file-transfer-v1.sql
+-- ============================================================
+
+-- NBChat base64 file transfer v1
 -- Run this migration in the Supabase SQL Editor before deploying v0.4.31.
 -- Ordinary messages remain limited to 2,000 characters. File bytes live in
 -- separate chunks; message rows contain only a short marker and file metadata.
@@ -849,13 +897,27 @@ begin
   ) then
     alter publication supabase_realtime add table public.message_file_chunks;
   end if;
-end $$;\n\n\n-- ============================================================\n-- INCLUDED FILE: friend-requests-fix.sql\n-- ============================================================\n\n-- NBChat friend request visibility fix
+end $$;
+
+
+-- ============================================================
+-- INCLUDED FILE: friend-requests-fix.sql
+-- ============================================================
+
+-- NBChat friend request visibility fix
 -- Existing contacts policy only allowed users to SELECT rows they owned.
 -- Incoming requests are rows where contact_id = auth.uid(), so they were invisible.
 drop policy if exists "view contacts involving me" on public.contacts;
 create policy "view contacts involving me" on public.contacts
   for select to authenticated
-  using (owner_id=auth.uid() or contact_id=auth.uid());\n\n\n-- ============================================================\n-- INCLUDED FILE: global-announcements.sql\n-- ============================================================\n\n-- Global announcement banner for every chat
+  using (owner_id=auth.uid() or contact_id=auth.uid());
+
+
+-- ============================================================
+-- INCLUDED FILE: global-announcements.sql
+-- ============================================================
+
+-- Global announcement banner for every chat
 create table if not exists public.global_announcements (
   id integer primary key check (id = 1),
   body text not null default '',
@@ -883,7 +945,14 @@ begin
   ) then
     alter publication supabase_realtime add table public.global_announcements;
   end if;
-end $announcement_publication$;\n\n\n-- ============================================================\n-- INCLUDED FILE: jollyvision.sql\n-- ============================================================\n\n-- Persistent global Jollyvision toggle
+end $announcement_publication$;
+
+
+-- ============================================================
+-- INCLUDED FILE: jollyvision.sql
+-- ============================================================
+
+-- Persistent global Jollyvision toggle
 create table if not exists public.nbchat_jollyvision (
   id integer primary key check (id = 1),
   enabled boolean not null default false,
@@ -915,7 +984,14 @@ begin
   ) then
     alter publication supabase_realtime add table public.nbchat_jollyvision;
   end if;
-end $jollyvision_publication$;\n\n\n-- ============================================================\n-- INCLUDED FILE: public-board.sql\n-- ============================================================\n\n-- Nbchat community chat board. Run in Supabase SQL Editor after supabase.sql.
+end $jollyvision_publication$;
+
+
+-- ============================================================
+-- INCLUDED FILE: public-board.sql
+-- ============================================================
+
+-- Nbchat community chat board. Run in Supabase SQL Editor after supabase.sql.
 -- All signed-in Nbchat accounts can read/post. Posts are text-only (no storage paths or file fields).
 create table if not exists public.public_board_posts (
   id bigint generated by default as identity primary key,
@@ -947,7 +1023,14 @@ do $$ begin
     alter publication supabase_realtime add table public.public_board_posts;
   end if;
 end $$;
-notify pgrst,'reload schema';\n\n\n-- ============================================================\n-- INCLUDED FILE: site-maintenance.sql\n-- ============================================================\n\n-- NBChat site maintenance controls v0.4.19. Run once in Supabase SQL Editor.
+notify pgrst,'reload schema';
+
+
+-- ============================================================
+-- INCLUDED FILE: site-maintenance.sql
+-- ============================================================
+
+-- NBChat site maintenance controls v0.4.19. Run once in Supabase SQL Editor.
 create table if not exists public.nbchat_site_control (
  id integer primary key default 1 check (id=1),
  locked boolean not null default false,
@@ -961,7 +1044,8 @@ grant select,insert,update on public.nbchat_site_control to authenticated;
 drop policy if exists "Authenticated read site maintenance" on public.nbchat_site_control;
 create policy "Authenticated read site maintenance" on public.nbchat_site_control for select to authenticated using(true);
 drop policy if exists "Admins manage site maintenance" on public.nbchat_site_control;
-create policy "Admins manage site maintenance" on public.nbchat_site_control for all to authenticated using(public.has_nbchat_permission('manage_announcements')) with check(public.has_nbchat_permission('manage_announcements'));\n
+create policy "Admins manage site maintenance" on public.nbchat_site_control for all to authenticated using(public.has_nbchat_permission('manage_announcements')) with check(public.has_nbchat_permission('manage_announcements'));
+
 
 -- ============================================================
 -- ADDITIONAL MESSAGE REACTION TABLES REQUIRED BY index.html
