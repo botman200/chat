@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#211522">
+<title>chat: the chat · After Hours</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 18% 8%,#4b2940 0%,transparent 42%),radial-gradient(ellipse at 90% 92%,#34213a 0%,transparent 46%),linear-gradient(145deg,#130e18,#211522 58%,#160f17);color:#f8eaf1;font:16px system-ui,Segoe UI,Arial,sans-serif}
+.card{width:min(660px,100%);padding:clamp(25px,6vw,48px);background:linear-gradient(145deg,#30202f,#241724);border:1px solid #765067;box-shadow:0 22px 70px #0008,0 0 45px #a64d7820;border-radius:18px}
+.logo{font-size:clamp(32px,8vw,54px);font-weight:900;letter-spacing:-2px;margin:0 0 8px;color:#ffe6f0;text-shadow:0 0 24px #d17ba255}
+.sub{color:#e1c8d5;line-height:1.7}
+.download{display:inline-block;margin:22px 0 10px;padding:14px 22px;background:linear-gradient(135deg,#f6dce8,#eab6ce);color:#311c2b;font:inherit;font-weight:850;border:1px solid #ffd7e7;border-radius:10px;box-shadow:0 7px 22px #0004;transition:transform .18s,filter .18s;cursor:pointer}.download:disabled{opacity:.7;cursor:wait}
+.download:hover{filter:brightness(1.08);transform:translateY(-2px)}
+.meta{font-size:13px;color:#d5b5c7;margin-top:12px}
+.status{margin-top:24px;padding:18px 0 0;border-top:1px solid #65465b;color:#efdce6;font-size:14px;line-height:1.6}
+.small{font-size:clamp(18px,2.7vw,23px);font-weight:650;color:#f0dce7;margin-top:28px;line-height:1.85}.sub{font-size:clamp(19px,2.8vw,24px)}
+a{color:#f2bdd3}
+::selection{background:#a64d78;color:#fff}
+</style></head>
+<body><main class="card">
+<p class="logo">chat: the chat</p>
+<p class="sub">chat: the chat is now a zip file that automatically updates, so you only have to download this once.</p>
+<button class="download" id="download" type="button">⬇ download ZIP</button>
+<div class="meta" id="build">Checking latest version…</div>
+<section class="status" id="status">checking for the newest version…</section>
+<p class="small">click <b>DOWNLOAD ZIP</b> to download NBChat directly from this page. after it finishes, extract the ZIP into a folder, open <b>index.html</b>, and bookmark it for quicker access. to update later, extract the new ZIP over the same folder</p>
+</main>
+<script>
+(async()=>{
+  const status=document.getElementById("status");
+  const build=document.getElementById("build");
+  const button=document.getElementById("download");
+  const supabaseUrl="https://ziwjlcsqazdftukrvmxk.supabase.co";
+  const supabaseKey="sb_publishable_x8q6l2PeGLg9wS82ImWm_w_LFRPVHGg";
+  let latestBuild=null;
+  async function refresh(){
+    try{
+      const response=await fetch(supabaseUrl+"/rest/v1/nbchat_latest_build?select=version,build_sha,release_url,updated_at&id=eq.1&limit=1",{
+        headers:{apikey:supabaseKey,Authorization:"Bearer "+supabaseKey,Accept:"application/json"},
+        cache:"no-store"
+      });
+      if(!response.ok) throw new Error("Database returned "+response.status);
+      const rows=await response.json();
+      latestBuild=Array.isArray(rows)&&rows.length?rows[0]:null;
+      if(!latestBuild||!latestBuild.version||!latestBuild.build_sha||!latestBuild.release_url) throw new Error("No published build record");
+      build.textContent="Latest version: "+latestBuild.version;
+      status.textContent="The ZIP is ready. Click DOWNLOAD ZIP to download it directly without leaving this page.";
+    }catch(error){
+      latestBuild=null;
+      build.textContent="Latest build information is temporarily unavailable.";
+      status.textContent="Could not load the latest ZIP information. Refresh this page and try again.";
+      console.error("NBChat latest-build lookup failed:",error);
+    }
+  }
+  button.addEventListener("click",async()=>{
+    if(!latestBuild) await refresh();
+    if(!latestBuild){
+      status.textContent="The latest ZIP is not available yet. Refresh and try again.";
+      return;
+    }
+    const link=document.createElement("a");
+    link.href=latestBuild.release_url;
+    link.download="NBChat-latest.zip";
+    link.style.display="none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    status.textContent="Download started. Extract NBChat-latest.zip into your existing NBChat folder, then reload index.html.";
+  });
+  await refresh();
+  setInterval(refresh,60000);
+})();
+</script></body></html>
