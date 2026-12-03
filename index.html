@@ -27,5 +27,48 @@ a{color:#f2bdd3}
 <p class="small">click <b>DOWNLOAD ZIP</b> to download NBChat directly from this page. after it finishes, extract the ZIP into a folder, open <b>index.html</b>, and bookmark it for quicker access. to update later, extract the new ZIP over the same folder</p>
 </main>
 <script>
-(async()=>{const status=document.getElementById("status"),build=document.getElementById("build"),button=document.getElementById("download");let latestAsset=null;async function refresh(){try{const r=await fetch("https://api.github.com/repos/botman200/chat/releases/tags/latest-build?t="+Date.now(),{headers:{Accept:"application/vnd.github+json"},cache:"no-store"});if(!r.ok)throw new Error("Release not published yet");const release=await r.json();latestAsset=(release.assets||[]).find(a=>a.name==="NBChat-latest.zip")||null;const sha=(String(release.body||"").match(/Build:\s*([a-f0-9]{7,40})/i)||[])[1]||"";let version="";try{const source=await fetch("https://raw.githubusercontent.com/botman200/chat/"+sha+"/chat-app.html",{cache:"no-store"});if(source.ok){const html=await source.text();version=(html.match(/class="version-badge">([^<]+)/)||[])[1]||""}}catch{}build.textContent=version?"Latest version: "+version:"Latest version: checking…";status.textContent=latestAsset?"The ZIP is ready. Click DOWNLOAD ZIP to download it directly without leaving this page.":"The latest ZIP is not published yet."}catch(e){latestAsset=null;build.textContent="Latest build information is temporarily unavailable.";status.textContent="Could not load the latest ZIP information. Refresh this page and try again."}}button.addEventListener("click",async()=>{if(!latestAsset)await refresh();if(!latestAsset){status.textContent="The latest ZIP is not available yet. Refresh and try again.";return;}const link=document.createElement("a");link.href="https://github.com/botman200/chat/releases/download/latest-build/NBChat-latest.zip";link.download="NBChat-latest.zip";link.style.display="none";document.body.appendChild(link);link.click();link.remove();status.textContent="Download started. Extract NBChat-latest.zip into your existing NBChat folder, then reload index.html.";});await refresh();setInterval(refresh,60000)})();
+(async()=>{
+  const status=document.getElementById("status");
+  const build=document.getElementById("build");
+  const button=document.getElementById("download");
+  const supabaseUrl="https://ziwjlcsqazdftukrvmxk.supabase.co";
+  const supabaseKey="sb_publishable_x8q6l2PeGLg9wS82ImWm_w_LFRPVHGg";
+  let latestBuild=null;
+  async function refresh(){
+    try{
+      const response=await fetch(supabaseUrl+"/rest/v1/nbchat_latest_build?select=version,build_sha,release_url,updated_at&id=eq.1&limit=1",{
+        headers:{apikey:supabaseKey,Authorization:"Bearer "+supabaseKey,Accept:"application/json"},
+        cache:"no-store"
+      });
+      if(!response.ok) throw new Error("Database returned "+response.status);
+      const rows=await response.json();
+      latestBuild=Array.isArray(rows)&&rows.length?rows[0]:null;
+      if(!latestBuild||!latestBuild.version||!latestBuild.build_sha||!latestBuild.release_url) throw new Error("No published build record");
+      build.textContent="Latest version: "+latestBuild.version;
+      status.textContent="The ZIP is ready. Click DOWNLOAD ZIP to download it directly without leaving this page.";
+    }catch(error){
+      latestBuild=null;
+      build.textContent="Latest build information is temporarily unavailable.";
+      status.textContent="Could not load the latest ZIP information. Refresh this page and try again.";
+      console.error("NBChat latest-build lookup failed:",error);
+    }
+  }
+  button.addEventListener("click",async()=>{
+    if(!latestBuild) await refresh();
+    if(!latestBuild){
+      status.textContent="The latest ZIP is not available yet. Refresh and try again.";
+      return;
+    }
+    const link=document.createElement("a");
+    link.href=latestBuild.release_url;
+    link.download="NBChat-latest.zip";
+    link.style.display="none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    status.textContent="Download started. Extract NBChat-latest.zip into your existing NBChat folder, then reload index.html.";
+  });
+  await refresh();
+  setInterval(refresh,60000);
+})();
 </script></body></html>
