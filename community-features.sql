@@ -144,7 +144,7 @@ create or replace function public.nbchat_delete_own_declined_recommendation(
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   deleted_count integer;
 begin
@@ -160,7 +160,7 @@ begin
   get diagnostics deleted_count = row_count;
   return deleted_count = 1;
 end;
-$;
+$$;
 revoke all on function public.nbchat_delete_own_declined_recommendation(uuid) from public;
 grant execute on function public.nbchat_delete_own_declined_recommendation(uuid) to authenticated;
 
