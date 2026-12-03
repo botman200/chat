@@ -1,5 +1,5 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.46.1';
-const supabase=createClient('https://ziwjlcsqazdftukrvmxk.supabase.co','sb_publishable_x8q6l2PeGLg9wS82ImWm_w_LFRPVHGg',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const supabase=window.nbchatSupabase||createClient('https://ziwjlcsqazdftukrvmxk.supabase.co','sb_publishable_x8q6l2PeGLg9wS82ImWm_w_LFRPVHGg',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 let session=null,activeChat=null,drawChannel=null,themeChannel=null,drawStrokes=[],arcadeChannel=null;
 const toast=msg=>{const t=$('toast');if(t){t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3500)}};
@@ -40,7 +40,7 @@ function openTheme(){
 }
 async function saveTheme(color){
  if(!activeChat||!session?.user)return;
- const r=await supabase.from('chats').update({theme_color:color}).eq('id',activeChat.id);
+ const r=await supabase.rpc('set_nbchat_group_theme',{target_chat_id:activeChat.id,new_theme_color:color});
  if(r.error){$('nbThemeStatus').textContent='Could not save: '+r.error.message+' (run community-features.sql first)';return}
  activeChat.theme_color=color;applyTheme(color);$('nbThemeStatus').textContent='Theme saved for everyone in this group.';
  await themeChannel?.send({type:'broadcast',event:'theme',payload:{color}});
