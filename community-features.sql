@@ -1,4 +1,4 @@
--- NBChat community features v0.4.79
+-- NBChat community features v0.4.80
 -- Run once in the Supabase SQL Editor.
 alter table public.chats
   add column if not exists theme_color text not null default '#2b5b8c';
@@ -132,7 +132,19 @@ create index if not exists nbchat_feature_recommendations_created_idx
   on public.nbchat_feature_recommendations(created_at desc);
 
 alter table public.nbchat_feature_recommendations enable row level security;
-grant select, insert, update on public.nbchat_feature_recommendations to authenticated;
+grant select, insert, update, delete on public.nbchat_feature_recommendations to authenticated;
+
+-- A declined recommendation must include a reason visible to its submitter.
+alter table public.nbchat_feature_recommendations
+  drop constraint if exists nbchat_feature_recommendations_decline_reason_check;
+alter table public.nbchat_feature_recommendations
+  add constraint nbchat_feature_recommendations_decline_reason_check
+  check (status <> 'declined' or length(btrim(admin_note)) > 0) not valid;
+
+drop policy if exists "users delete own declined recommendations" on public.nbchat_feature_recommendations;
+create policy "users delete own declined recommendations"
+on public.nbchat_feature_recommendations for delete to authenticated
+using (user_id = auth.uid() and status = 'declined');
 
 drop policy if exists "users submit feature recommendations" on public.nbchat_feature_recommendations;
 create policy "users submit feature recommendations"
