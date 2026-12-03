@@ -75,10 +75,21 @@ async function openMyRecommendations(){
    +'<span style="font-weight:bold;color:'+(statusColors[item.status]||'#64748b')+'">'+escapeRecommendationHtml(status)+'</span></div>'
    +(item.details?'<p style="white-space:pre-wrap;margin:7px 0">'+escapeRecommendationHtml(item.details)+'</p>':'')
    +'<small>Submitted: '+escapeRecommendationHtml(created)+'</small>'
-   +(item.admin_note?'<div style="margin-top:8px;padding:8px;background:#eef4fb;border-left:3px solid #2b5b8c"><strong>Admin response</strong><p style="white-space:pre-wrap;margin:4px 0 0">'+escapeRecommendationHtml(item.admin_note)+'</p></div>':'')
+   +(item.admin_note?'<div style="margin-top:8px;padding:8px;background:#eef4fb;border-left:3px solid #2b5b8c"><strong>'+(item.status==='declined'?'Reason from the admin':'Admin response')+'</strong><p style="white-space:pre-wrap;margin:4px 0 0">'+escapeRecommendationHtml(item.admin_note)+'</p></div>':'')
+   +(item.status==='declined'?'<p style="margin:9px 0 5px;color:#991b1b;font-size:12px">This recommendation was declined. After reading the reason, you can remove it from your list.</p><button type="button" data-dismiss-recommendation="'+escapeRecommendationHtml(item.id)+'">I have read this — delete recommendation</button>':'')
    +(updated&&updated!==created?'<p style="font-size:10px;color:#64748b;margin:6px 0 0">Last updated: '+escapeRecommendationHtml(updated)+'</p>':'')
    +'</article>';
  }).join('');
+ $('nbFeatureContent').querySelectorAll('[data-dismiss-recommendation]').forEach(button=>{
+  button.addEventListener('click',async()=>{
+   const id=button.getAttribute('data-dismiss-recommendation');
+   button.disabled=true;button.textContent='Deleting…';
+   const removed=await supabase.from('nbchat_feature_recommendations').delete().eq('id',id).eq('user_id',session.user.id).eq('status','declined');
+   if(removed.error){button.disabled=false;button.textContent='I have read this — delete recommendation';toast('Could not delete recommendation: '+removed.error.message);return;}
+   button.closest('article')?.remove();
+   if(!$('nbFeatureContent').querySelector('article'))$('nbFeatureContent').innerHTML='<p>No recommendations to show. The declined recommendation was removed after you acknowledged its reason.</p>';
+  });
+ });
 }
 async function submitRecommendation(){
  const title=$('nbRecommendationTitle')?.value.trim()||'';
