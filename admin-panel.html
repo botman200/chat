@@ -220,7 +220,7 @@ tr:hover td{background:#f5f9ff}
   </div>
 
   <section id="jollyvisionControls" style="margin:14px 0;padding:14px;border:4px ridge #15803d;background:repeating-linear-gradient(135deg,#f0fdf4 0 12px,#fee2e2 12px 24px);box-shadow:0 0 0 3px #facc15,0 0 18px rgba(185,28,28,.35)">
-    <h2 style="margin:0 0 6px;color:#166534">🎄 Jollyvision <small style="font-size:11px">ADMIN BUILD v0.4.75</small></h2>
+    <h2 style="margin:0 0 6px;color:#166534">🎄 Jollyvision <small style="font-size:11px">ADMIN BUILD v0.4.76</small></h2>
     <p style="margin:0 0 10px;color:#14532d;font-size:12px">A persistent Christmas takeover for every non-admin user. Reloading will not remove it. Only an admin can switch it off.</p>
     <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
       <button type="button" id="jollyvisionToggleBtn" class="mini btn-danger" aria-pressed="false">🎄 TURN JOLLYVISION ON</button>
@@ -230,7 +230,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section id="hammerModeControls" style="margin:14px 0;padding:13px;border:3px ridge #64748b;background:linear-gradient(135deg,#f8fafc,#dbeafe)">
-    <h2 style="margin:0 0 6px;color:#1e3a8a">🔨 Hammer Mode <small style="font-size:11px">ADMIN BUILD v0.4.75</small></h2>
+    <h2 style="margin:0 0 6px;color:#1e3a8a">🔨 Hammer Mode <small style="font-size:11px">ADMIN BUILD v0.4.76</small></h2>
     <p style="margin:0 0 9px;color:#334155;font-size:12px">Turn the chat into a physics playground. Click message boxes and visible assets with the hammer to launch them. Objects collide, bounce, and stay on screen until you reload the chat.</p>
     <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
       <button type="button" id="hammerModeToggleBtn" class="mini btn-danger" aria-pressed="false">🔨 ACTIVATE HAMMER MODE</button>
@@ -240,6 +240,16 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <!-- 1. Community Stats Box -->
+  <section id="openDrawingBoardsPanel" style="margin:14px 0;padding:13px;border:3px ridge #0f766e;background:#ecfdf5">
+    <h2 style="margin:0 0 6px;color:#115e59">🎨 Live Group Drawing Boards</h2>
+    <p style="font-size:12px;color:#334155;margin:0 0 10px">Every currently open group drawing board appears here, including boards from chats you are not in.</p>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px">
+      <button type="button" id="drawingBoardsRefreshBtn">↻ Refresh boards</button>
+      <strong id="drawingBoardsStatus" style="font-size:11px;color:#115e59">Loading…</strong>
+    </div>
+    <div id="drawingBoardsList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px"></div>
+  </section>
+
   <section class="stats-grid" aria-label="Community statistics">
     <div class="stat-card">
       <div class="stat-label">Registered Users</div>
@@ -264,7 +274,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section style="margin:14px 0;padding:12px;border:2px solid #c65b91;background:#fff0f7">
-    <h2 style="margin:0 0 6px;color:#9d3567">📢 Global Announcement <small style="font-size:11px">ADMIN BUILD v0.4.75</small></h2>
+    <h2 style="margin:0 0 6px;color:#9d3567">📢 Global Announcement <small style="font-size:11px">ADMIN BUILD v0.4.76</small></h2>
     <p style="margin:0 0 8px;color:#6b4458;font-size:12px">This text appears at the top of every chat for everyone. Leave it blank and publish to remove it.</p>
     <textarea id="globalAnnouncementInput" rows="3" maxlength="2000" placeholder="Write an announcement for everyone..." style="width:100%;padding:8px;border:2px inset #91a8c1;resize:vertical"></textarea>
     <div style="display:flex;gap:8px;align-items:center;margin-top:7px;flex-wrap:wrap">
@@ -276,7 +286,7 @@ tr:hover td{background:#f5f9ff}
 
   <!-- Global visual effects -->
   <section style="margin:14px 0;padding:12px;border:2px solid #d977a8;background:#fff7fb">
-    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.75</small></h2>
+    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.76</small></h2>
     <p style="margin:0 0 10px;color:#6b4458;font-size:12px">These play immediately for everyone currently online, regardless of the After Hours schedule.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="mini" id="globalCutsceneBtn" style="background:#8e3c69;color:#fff;border-color:#6f2850">▶ Play After Hours Cutscene (no skeleton)</button>
@@ -305,7 +315,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section style="margin:14px 0;padding:12px;border:2px solid #b45309;background:#fffbeb">
-<h2>🔧 Site Maintenance <small>ADMIN BUILD v0.4.75</small></h2>
+<h2>🔧 Site Maintenance <small>ADMIN BUILD v0.4.76</small></h2>
 <p style="font-size:12px">Lock the site for testing and updates. Admins and Jax remain exempt.</p>
 <button type="button" id="siteLockBtn" class="mini btn-danger">🔒 LOCK SITE</button> <strong id="siteLockStatus">Loading…</strong>
 <p><label>Jax user ID (always allowed)<br><input id="jaxUserId" class="search-input" style="width:100%" placeholder="Jax's Nbchat UUID"></label></p>
@@ -1066,6 +1076,42 @@ el('refreshUsersBtn').onclick=async()=>{
  try{window.parent.location.reload()}catch{location.reload()}
 };
 
+async function loadOpenDrawingBoards(){
+  const status=el('drawingBoardsStatus'),list=el('drawingBoardsList');
+  if(!status||!list)return;
+  status.textContent='Loading open boards…';
+  const result=await supabase.from('nbchat_drawing_boards')
+    .select('id,chat_id,strokes,updated_at,updated_by')
+    .eq('is_open',true).order('updated_at',{ascending:false});
+  if(result.error){
+    status.textContent='Setup needed: run community-features.sql. '+result.error.message;
+    list.replaceChildren();return;
+  }
+  const boards=result.data||[];
+  if(!boards.length){status.textContent='No open drawing boards right now.';list.replaceChildren();return;}
+  const ids=[...new Set(boards.map(b=>b.chat_id))];
+  const chatsRes=await supabase.from('chats').select('id,name').in('id',ids);
+  const names=new Map((chatsRes.data||[]).map(c=>[c.id,c.name||'Group chat']));
+  list.replaceChildren();
+  for(const board of boards){
+    const card=document.createElement('article');
+    card.style.cssText='border:2px ridge #99b8ad;background:#fff;padding:8px;min-width:0';
+    const title=document.createElement('strong');title.textContent=names.get(board.chat_id)||'Group chat';
+    const meta=document.createElement('div');meta.style.cssText='font-size:10px;color:#64748b;margin:3px 0 6px';meta.textContent='Updated '+new Date(board.updated_at).toLocaleString();
+    const canvas=document.createElement('canvas');canvas.className='nb-board-preview';canvas.width=1200;canvas.height=650;canvas.setAttribute('aria-label','Live drawing board preview');
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    for(const stroke of board.strokes||[]){
+      if(!stroke.points?.length)continue;
+      ctx.strokeStyle=stroke.color||'#1d4ed8';ctx.lineWidth=stroke.width||4;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(stroke.points[0].x,stroke.points[0].y);
+      for(const point of stroke.points.slice(1))ctx.lineTo(point.x,point.y);
+      ctx.stroke();
+      if(stroke.points.length===1){ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(stroke.points[0].x,stroke.points[0].y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill()}
+    }
+    card.append(title,meta,canvas);list.appendChild(card);
+  }
+  status.textContent=boards.length+' open board'+(boards.length===1?'':'s')+' · live monitor';
+}
+
 /* --- Boot & Auth Verification --- */
 async function initAdminPanel(){
   const authRes=await supabase.auth.getSession();
@@ -1087,6 +1133,11 @@ async function initAdminPanel(){
   myProfile=profRes.data||{display_name:'Admin'};
   el('adminIdentity').textContent=`Signed in as ${myProfile.display_name}`;
   el('adminWrap').hidden=false;
+  el('drawingBoardsRefreshBtn').onclick=loadOpenDrawingBoards;
+  await loadOpenDrawingBoards();
+  const drawingMonitor=supabase.channel('admin-open-drawing-boards')
+    .on('postgres_changes',{event:'*',schema:'public',table:'nbchat_drawing_boards'},loadOpenDrawingBoards)
+    .subscribe();
   await loadSiteControl();
   el('jollyvisionToggleBtn').onclick=toggleJollyvision;
   let hammerModeEnabled=false;
