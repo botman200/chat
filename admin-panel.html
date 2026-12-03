@@ -250,6 +250,16 @@ tr:hover td{background:#f5f9ff}
     <div id="drawingBoardsList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px"></div>
   </section>
 
+  <section id="featureRecommendationsPanel" style="margin:14px 0;padding:13px;border:3px ridge #a78bfa;background:#f5f3ff">
+    <h2 style="margin:0 0 6px;color:#5b21b6">💡 Feature Recommendation Inbox <small style="font-size:11px">ADMIN BUILD v0.4.78</small></h2>
+    <p style="font-size:12px;color:#4c1d95;margin:0 0 10px">Ideas submitted by NBChat users. Review them and update their status.</p>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px">
+      <button type="button" id="featureRecommendationsRefresh">↻ Refresh inbox</button>
+      <strong id="featureRecommendationsStatus" style="font-size:11px;color:#5b21b6">Loading…</strong>
+    </div>
+    <div id="featureRecommendationsList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px"></div>
+  </section>
+
   <section class="stats-grid" aria-label="Community statistics">
     <div class="stat-card">
       <div class="stat-label">Registered Users</div>
@@ -1112,6 +1122,49 @@ async function loadOpenDrawingBoards(){
   status.textContent=boards.length+' open board'+(boards.length===1?'':'s')+' · live monitor';
 }
 
+async function loadFeatureRecommendations(){
+  const status=el('featureRecommendationsStatus'),list=el('featureRecommendationsList');
+  if(!status||!list)return;
+  status.textContent='Loading recommendations…';
+  const result=await supabase.from('nbchat_feature_recommendations')
+    .select('id,user_id,display_name,title,details,status,admin_note,created_at,updated_at')
+    .order('created_at',{ascending:false});
+  if(result.error){
+    status.textContent='Setup needed: run the updated community-features.sql. '+result.error.message;
+    list.replaceChildren();return;
+  }
+  const items=result.data||[];
+  list.replaceChildren();
+  if(!items.length){status.textContent='Inbox is empty — no recommendations yet.';return;}
+  for(const item of items){
+    const card=document.createElement('article');
+    card.style.cssText='border:2px ridge #c4b5fd;background:#fff;padding:9px;min-width:0';
+    const title=document.createElement('strong');title.textContent=item.title;title.style.cssText='display:block;color:#4c1d95;font-size:14px;overflow-wrap:anywhere';
+    const meta=document.createElement('div');meta.style.cssText='font-size:10px;color:#64748b;margin:4px 0 8px';meta.textContent=(item.display_name||'NBChat user')+' · '+new Date(item.created_at).toLocaleString();
+    const details=document.createElement('p');details.style.cssText='font-size:12px;color:#1e293b;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 10px';details.textContent=item.details||'(No extra details provided.)';
+    const statusLabel=document.createElement('label');statusLabel.textContent='Status';statusLabel.style.cssText='display:block;font-size:11px;font-weight:bold;margin:5px 0 3px';
+    const select=document.createElement('select');select.style.cssText='width:100%;padding:5px;border:1px solid #94a3b8;background:#fff';
+    for(const [value,label] of [['new','New'],['reviewing','Reviewing'],['planned','Planned'],['completed','Completed'],['declined','Declined']]){
+      const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
+    }
+    select.value=item.status||'new';
+    const noteLabel=document.createElement('label');noteLabel.textContent='Admin note (optional)';noteLabel.style.cssText='display:block;font-size:11px;font-weight:bold;margin:8px 0 3px';
+    const note=document.createElement('textarea');note.rows=2;note.maxLength=2000;note.value=item.admin_note||'';note.placeholder='Internal note for the admin team';note.style.cssText='width:100%;padding:5px;border:1px solid #94a3b8;resize:vertical';
+    const save=document.createElement('button');save.type='button';save.textContent='Save changes';save.style.cssText='margin-top:7px';
+    const feedback=document.createElement('span');feedback.style.cssText='font-size:10px;margin-left:7px;color:#166534';
+    save.onclick=async()=>{
+      save.disabled=true;feedback.textContent='Saving…';
+      const update=await supabase.from('nbchat_feature_recommendations').update({status:select.value,admin_note:note.value,updated_at:new Date().toISOString()}).eq('id',item.id);
+      save.disabled=false;
+      if(update.error){feedback.style.color='#b91c1c';feedback.textContent='Failed: '+update.error.message;return;}
+      feedback.style.color='#166534';feedback.textContent='Saved';
+    };
+    card.append(title,meta,details,statusLabel,select,noteLabel,note,save,feedback);
+    list.append(card);
+  }
+  status.textContent=items.length+' recommendation'+(items.length===1?'':'s')+' · newest first';
+}
+
 /* --- Boot & Auth Verification --- */
 async function initAdminPanel(){
   const authRes=await supabase.auth.getSession();
@@ -1135,6 +1188,11 @@ async function initAdminPanel(){
   el('adminWrap').hidden=false;
   el('drawingBoardsRefreshBtn').onclick=loadOpenDrawingBoards;
   await loadOpenDrawingBoards();
+  el('featureRecommendationsRefresh').onclick=loadFeatureRecommendations;
+  await loadFeatureRecommendations();
+  const recommendationsMonitor=supabase.channel('admin-feature-recommendations')
+    .on('postgres_changes',{event:'*',schema:'public',table:'nbchat_feature_recommendations'},loadFeatureRecommendations)
+    .subscribe();
   const drawingMonitor=supabase.channel('admin-open-drawing-boards')
     .on('postgres_changes',{event:'*',schema:'public',table:'nbchat_drawing_boards'},loadOpenDrawingBoards)
     .subscribe();
