@@ -1,4 +1,4 @@
--- NBChat community features v0.4.78
+-- NBChat community features v0.4.79
 -- Run once in the Supabase SQL Editor.
 alter table public.chats
   add column if not exists theme_color text not null default '#2b5b8c';
