@@ -43,7 +43,7 @@ async function saveTheme(color){
  const r=await supabase.from('chats').update({theme_color:color}).eq('id',activeChat.id);
  if(r.error){$('nbThemeStatus').textContent='Could not save: '+r.error.message+' (run community-features.sql first)';return}
  activeChat.theme_color=color;applyTheme(color);$('nbThemeStatus').textContent='Theme saved for everyone in this group.';
- await supabase.channel('gc-theme-'+activeChat.id).send({type:'broadcast',event:'theme',payload:{color}});
+ await themeChannel?.send({type:'broadcast',event:'theme',payload:{color}});
 }
 function openArcade(){
  if(!activeChat)return;
