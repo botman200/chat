@@ -23,6 +23,8 @@ drop policy if exists "NBChat reporters refresh version reports" on public.nbcha
 create policy "NBChat reporters refresh version reports"
 on public.nbchat_version_reports for update to authenticated
 using (reporter_id=auth.uid()) with check (reporter_id=auth.uid());
+drop policy if exists "NBChat reporters read own version reports" on public.nbchat_version_reports;
+create policy "NBChat reporters read own version reports" on public.nbchat_version_reports for select to authenticated using (reporter_id=auth.uid());
 drop policy if exists "NBChat admins read version reports" on public.nbchat_version_reports;
 create policy "NBChat admins read version reports"
 on public.nbchat_version_reports for select to authenticated
