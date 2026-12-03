@@ -1,0 +1,35 @@
+name: Build and publish portable NBChat ZIP
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Build portable ZIP
+        run: python3 scripts/build_portable.py
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+      - name: Publish or update latest ZIP release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-build
+          name: Latest NBChat build
+          body: |
+            Automatically generated from the main branch.
+
+            Build: ${{ github.sha }}
+
+            Download NBChat-latest.zip and extract it over your existing app folder.
+          files: NBChat-latest.zip
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
