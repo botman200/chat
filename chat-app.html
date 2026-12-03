@@ -4047,7 +4047,6 @@ function monitorOnlineBuilds(builds){
   }
 }
 function showVersionLockGate(reason){
-  document.getElementById('app').hidden=true;
   document.getElementById('authModal')?.classList.remove('open');
   let gate=document.getElementById('nbchatVersionLockGate');
   if(!gate){
