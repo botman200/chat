@@ -1235,7 +1235,7 @@ drop policy if exists "view chats as member" on public.chats;
 drop policy if exists "NBChat members see chats allowed by version status" on public.chats;
 create policy "NBChat members see chats allowed by version status" on public.chats for select to authenticated
 using (
-  (member_ids @> array[auth.uid()]::uuid[] or exists(select 1 from public.chat_members cm where cm.chat_id=chats.id and cm.user_id=auth.uid()))
+  member_ids @> array[auth.uid()]::uuid[]
   and (
     not exists(select 1 from public.nbchat_legacy_users lu where lu.user_id=auth.uid())
     or id=(select lu.update_chat_id from public.nbchat_legacy_users lu where lu.user_id=auth.uid())
