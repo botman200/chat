@@ -2958,7 +2958,7 @@ function startHammerMode(){
     };
   document.addEventListener('pointermove',hammerModeMoveHandler,true);
   document.addEventListener('pointerdown',hammerModePointerHandler,true);
-function hammerModeTick(now){
+  const tick=now=>{
     if(!hammerModeActive)return;
     const frameDt=lastFrame?Math.min(.035,(now-lastFrame)/1000):1/60;lastFrame=now;
     const steps=Math.max(1,Math.ceil(frameDt/(1/120))),dt=frameDt/steps;
@@ -2987,10 +2987,9 @@ function hammerModeTick(now){
       }
     }
     for(const item of hammerModeItems){if(!item.fallen)continue;item.element.style.left=item.x+'px';item.element.style.top=item.y+'px';item.element.style.transform='rotate('+item.rotation+'deg)';}
-    hammerModeFrame=requestAnimationFrame(hammerModeTick);
+    hammerModeFrame=requestAnimationFrame(tick);
   };
   hammerModeFrame=requestAnimationFrame(tick);
-}
 }
 function setHammerMode(enabled){
   enabled=!!enabled;
