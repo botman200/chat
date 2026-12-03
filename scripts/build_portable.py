@@ -17,7 +17,7 @@ excluded_suffixes = {".sql", ".md", ".py", ".yml", ".yaml"}
 with ZipFile(OUT, "w", ZIP_DEFLATED) as zf:
     zf.writestr("index.html", APP.read_text(encoding="utf-8").replace("__NBCHAT_BUILD_SHA__", sha))
     for path in ROOT.rglob("*"):
-        if not path.is_file() or path == APP or path == OUT:
+        if not path.is_file() or path == APP or path == OUT or path == (ROOT / "index.html"):
             continue
         rel = path.relative_to(ROOT)
         if any(part in excluded_dirs for part in rel.parts):
