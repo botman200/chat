@@ -1278,6 +1278,7 @@ const supabase=createClient(
   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
 );
 window.nbchatSupabase=supabase;
+window.dispatchEvent(new Event('nbchat-supabase-ready'));
 const el=id=>document.getElementById(id);
 const toast=message=>{
   el('toast').textContent=message;
