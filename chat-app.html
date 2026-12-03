@@ -7052,7 +7052,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
       await fetchAndWriteFile(root, "chat-app.html", latestSha);
       const installedHandle = await root.getFileHandle("index.html");
       const installedText = await (await installedHandle.getFile()).text();
-      if (!installedText.includes(latestSha) || !installedText.includes("v0.4.97")) throw new Error("The update write could not be verified in the selected folder's index.html. The old app is still in place; choose the folder you actually launch NBChat from and retry.");
+      if (!installedText.includes('const BUILD_SHA = "' + latestSha + '"')) throw new Error("The update write could not be verified in the selected folder's index.html. The old app is still in place; choose the folder you actually launch NBChat from and retry.");
       setStatus("Update files were written and verified in the selected folder. Refresh this page to load the new version.");
       button.textContent = "Check for updates";
       button.onclick = () => checkUpdates(false);
