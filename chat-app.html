@@ -4033,13 +4033,13 @@ function monitorOnlineBuilds(builds){
   if(!session||!latestSha||(!canOpenAdminPanel&&ownSha!==latestSha))return;
   const now=Date.now();
   for(const item of builds||[]){
-    if(!item?.user_id||item.user_id===session.user.id||!item.build_sha||item.build_sha===latestSha)continue;
+    if(!item?.user_id||item.user_id===session.user.id||item.build_sha===latestSha)continue;
     const key=item.user_id+':'+item.build_sha;
     if(now-(nbchatVersionReportThrottle.get(key)||0)<60000)continue;
     nbchatVersionReportThrottle.set(key,now);
     supabase.from('nbchat_version_reports').upsert({
       reporter_id:session.user.id,target_user_id:item.user_id,
-      target_version:item.app_version||'unknown',target_build_sha:item.build_sha,
+      target_version:item.app_version||'unknown',target_build_sha:item.build_sha||'unknown',
       latest_build_sha:latestSha,last_seen_at:new Date(now).toISOString()
     },{onConflict:'reporter_id,target_user_id,target_build_sha'}).then(({error})=>{
       if(error)console.warn('NBChat version report failed:',error.message);
