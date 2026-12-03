@@ -21,10 +21,10 @@ a{color:#f2bdd3}
 <body><main class="card">
 <p class="logo">chat: the chat</p>
 <p class="sub">chat: the chat is now a zip file that automatically updates, so you only have to download this once.</p>
-<a class="download" id="download" href="https://github.com/botman200/chat/releases/download/latest-build/NBChat-latest.zip">⬇ download</a>
+<a class="download" id="download" href="https://github.com/botman200/chat/releases/tag/latest-build" target="_blank" rel="noopener">⬇ download ZIP</a>
 <div class="meta" id="build">Checking latest version…</div>
 <section class="status" id="status">checking for the newest version…</section>
-<p class="small">after downloading, extract the ZIP into a folder and open <b>index.html</b>. bookmark the page when opened to have quicker access</p>
+<p class="small">the download button opens the GitHub release page. click <b>NBChat-latest.zip</b> under Assets to download it, then extract the ZIP into a folder and open <b>index.html</b>. bookmark the page when opened to have quicker access</p>
 </main>
 <script>
 (async()=>{const status=document.getElementById("status"),build=document.getElementById("build");async function refresh(){try{const r=await fetch("https://api.github.com/repos/botman200/chat/releases/tags/latest-build?t="+Date.now(),{headers:{Accept:"application/vnd.github+json"},cache:"no-store"});if(!r.ok)throw new Error("Release not published yet");const release=await r.json();const sha=(String(release.body||"").match(/Build:\s*([a-f0-9]{7,40})/i)||[])[1]||"";let version="";try{const source=await fetch("https://raw.githubusercontent.com/botman200/chat/"+sha+"/chat-app.html",{cache:"no-store"});if(source.ok){const html=await source.text();version=(html.match(/class="version-badge">([^<]+)/)||[])[1]||""}}catch{}build.textContent=version?"Latest version: "+version:"Latest version: checking…";status.textContent="The latest NBChat version is ready. This page checks GitHub automatically and the download link always uses the newest ZIP."}catch(e){build.textContent="Latest build information is temporarily unavailable.";status.textContent="The download link will work once the first ZIP build has been published."}}await refresh();setInterval(refresh,60000)})();
