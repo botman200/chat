@@ -2841,10 +2841,7 @@ function applyHammerHit(payload){
 function startHammerMode(){
   // BroadcastChannel and Supabase can both report the same activation. Do not
   // rebuild the layer: doing so would erase every piece of debris already hit.
-  if(hammerModeActive&&hammerModeLayer?.isConnected){
-    if(!hammerModeFrame)hammerModeFrame=requestAnimationFrame(hammerModeTick);
-    return;
-  }
+  if(hammerModeActive&&hammerModeLayer?.isConnected)return;
   stopHammerMode();
   if(!active||active.kind==='board')return;
   hammerModeActive=true;
@@ -2996,7 +2993,6 @@ function setHammerMode(enabled){
   // Ignore duplicate state notifications from the local BroadcastChannel and
   // Supabase. Re-running startHammerMode would clear the existing debris.
   if(enabled===hammerModeActive){
-    if(enabled&&hammerModeLayer?.isConnected&&!hammerModeFrame)hammerModeFrame=requestAnimationFrame(hammerModeTick);
     if(hammerModeControlChannel)hammerModeControlChannel.postMessage({type:'state',enabled});
     return;
   }
