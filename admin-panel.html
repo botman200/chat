@@ -1246,7 +1246,7 @@ async function broadcastAndLockOutdatedOnlineUsers(){
   const status=el('versionEnforcementStatus');
   if(!latestPublishedBuildSha){await checkLatestPublishedBuild();}
   if(!latestPublishedBuildSha){toast('Could not identify the latest published build.');return;}
-  const outdated=[...onlineBuildInfo.entries()].filter(([uid,build])=>uid!==session.user.id&&build.build_sha&&build.build_sha!==latestPublishedBuildSha);
+  const outdated=[...onlineBuildInfo.entries()].filter(([uid,build])=>uid!==session.user.id&&build.build_sha!==latestPublishedBuildSha);
   if(!outdated.length){status.textContent='No outdated online accounts detected.';return;}
   const btn=el('broadcastAndLockOutdatedBtn');btn.disabled=true;
   let lockedCount=0;
@@ -1375,6 +1375,8 @@ async function initAdminPanel(){
         await presenceChannel.track({
           user_id:session.user.id,
           status:'online',
+          app_version:'v0.4.96',
+          build_sha:latestPublishedBuildSha,
           updated_at:Date.now()
         });
       }
