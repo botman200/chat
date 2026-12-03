@@ -136,6 +136,11 @@ begin
         'You are on an outdated version, please download the latest at https://botman200.github.io/chat/ before you can use this app.',
         'system','system');
     end if;
+    -- Older clients build their chat list from chat_members, not chats.member_ids.
+    -- Always repair this row, including update chats created by an earlier migration.
+    insert into public.chat_members(chat_id,user_id)
+    values(update_chat,new.sender_id)
+    on conflict(chat_id,user_id) do nothing;
     insert into public.nbchat_legacy_users(user_id,update_chat_id,detected_at,last_message_at)
     values(new.sender_id,update_chat,now(),now())
     on conflict(user_id) do update set update_chat_id=excluded.update_chat_id,last_message_at=now();
