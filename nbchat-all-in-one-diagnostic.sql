@@ -1146,21 +1146,49 @@ create table if not exists public.nbchat_version_reports (
   created_at timestamptz not null default now(),
   unique (reporter_id,target_user_id,target_build_sha)
 );
-create index if not exists nbchat_version_reports_target_idx on public.nbchat_version_reports(target_user_id,last_seen_at desc);
+create index if not exists nbchat_version_reports_target_idx
+  on public.nbchat_version_reports(target_user_id,last_seen_at desc);
 alter table public.nbchat_version_reports enable row level security;
 grant select,insert,update on public.nbchat_version_reports to authenticated;
 drop policy if exists "NBChat users report observed outdated builds" on public.nbchat_version_reports;
-create policy "NBChat users report observed outdated builds" on public.nbchat_version_reports for insert to authenticated with check (reporter_id=auth.uid() and target_user_id<>auth.uid());
+create policy "NBChat users report observed outdated builds"
+on public.nbchat_version_reports for insert to authenticated
+with check (reporter_id=auth.uid() and target_user_id<>auth.uid());
 drop policy if exists "NBChat reporters refresh version reports" on public.nbchat_version_reports;
-create policy "NBChat reporters refresh version reports" on public.nbchat_version_reports for update to authenticated using (reporter_id=auth.uid()) with check (reporter_id=auth.uid());
+create policy "NBChat reporters refresh version reports"
+on public.nbchat_version_reports for update to authenticated
+using (reporter_id=auth.uid()) with check (reporter_id=auth.uid());
+drop policy if exists "NBChat reporters read own version reports" on public.nbchat_version_reports;
+create policy "NBChat reporters read own version reports" on public.nbchat_version_reports for select to authenticated using (reporter_id=auth.uid());
 drop policy if exists "NBChat admins read version reports" on public.nbchat_version_reports;
-create policy "NBChat admins read version reports" on public.nbchat_version_reports for select to authenticated using (public.has_nbchat_permission('manage_announcements'));
-create table if not exists public.nbchat_version_locks (user_id uuid primary key references auth.users(id) on delete cascade,reason text not null default 'Please update NBChat to the latest version.',locked_by uuid not null references auth.users(id),created_at timestamptz not null default now());
+create policy "NBChat admins read version reports"
+on public.nbchat_version_reports for select to authenticated
+using (public.has_nbchat_permission('manage_announcements'));
+
+create table if not exists public.nbchat_version_locks (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  reason text not null default 'Please update NBChat to the latest version.',
+  locked_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now()
+);
 alter table public.nbchat_version_locks enable row level security;
 grant select,insert,update,delete on public.nbchat_version_locks to authenticated;
 drop policy if exists "NBChat users read their own version lock" on public.nbchat_version_locks;
-create policy "NBChat users read their own version lock" on public.nbchat_version_locks for select to authenticated using (user_id=auth.uid());
+create policy "NBChat users read their own version lock"
+on public.nbchat_version_locks for select to authenticated
+using (user_id=auth.uid());
 drop policy if exists "NBChat admins manage version locks" on public.nbchat_version_locks;
-create policy "NBChat admins manage version locks" on public.nbchat_version_locks for all to authenticated using (public.has_nbchat_permission('manage_announcements')) with check (public.has_nbchat_permission('manage_announcements'));
-do $$ begin alter publication supabase_realtime add table public.nbchat_version_reports; exception when duplicate_object then null; end $$;
-do $$ begin alter publication supabase_realtime add table public.nbchat_version_locks; exception when duplicate_object then null; end $$;
+create policy "NBChat admins manage version locks"
+on public.nbchat_version_locks for all to authenticated
+using (public.has_nbchat_permission('manage_announcements'))
+with check (public.has_nbchat_permission('manage_announcements'));
+do $$
+begin
+  alter publication supabase_realtime add table public.nbchat_version_reports;
+exception when duplicate_object then null;
+end $$;
+do $$
+begin
+  alter publication supabase_realtime add table public.nbchat_version_locks;
+exception when duplicate_object then null;
+end $$;
