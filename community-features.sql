@@ -83,3 +83,33 @@ begin
   alter publication supabase_realtime add table public.nbchat_drawing_boards;
 exception when duplicate_object then null;
 end $$;
+
+-- Members may change only the theme field; this avoids broadening UPDATE
+-- permissions on the chats table.
+create or replace function public.set_nbchat_group_theme(
+  target_chat_id uuid,
+  new_theme_color text
+) returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new_theme_color !~ '^#[0-9A-Fa-f]{6}$' then
+    raise exception 'Invalid theme color';
+  end if;
+  if not exists (
+    select 1 from public.chats c
+    join public.chat_members cm on cm.chat_id = c.id
+    where c.id = target_chat_id
+      and c.kind = 'group'
+      and cm.user_id = auth.uid()
+  ) then
+    raise exception 'You must be a member of this group';
+  end if;
+  update public.chats set theme_color = new_theme_color where id = target_chat_id;
+  return true;
+end;
+$$;
+revoke all on function public.set_nbchat_group_theme(uuid,text) from public;
+grant execute on function public.set_nbchat_group_theme(uuid,text) to authenticated;
