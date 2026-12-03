@@ -26,7 +26,7 @@ jobs:
           body: |
             Automatically generated from the main branch.
 
-            Version: v0.4.94
+            Version: v0.4.95
             Build: ${{ github.sha }}
 
             Download NBChat-latest.zip and extract it over your existing app folder.
