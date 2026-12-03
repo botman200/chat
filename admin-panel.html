@@ -220,7 +220,7 @@ tr:hover td{background:#f5f9ff}
   </div>
 
   <section id="jollyvisionControls" style="margin:14px 0;padding:14px;border:4px ridge #15803d;background:repeating-linear-gradient(135deg,#f0fdf4 0 12px,#fee2e2 12px 24px);box-shadow:0 0 0 3px #facc15,0 0 18px rgba(185,28,28,.35)">
-    <h2 style="margin:0 0 6px;color:#166534">🎄 Jollyvision <small style="font-size:11px">ADMIN BUILD v0.4.80</small></h2>
+    <h2 style="margin:0 0 6px;color:#166534">🎄 Jollyvision <small style="font-size:11px">ADMIN BUILD v0.4.81</small></h2>
     <p style="margin:0 0 10px;color:#14532d;font-size:12px">A persistent Christmas takeover for every non-admin user. Reloading will not remove it. Only an admin can switch it off.</p>
     <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
       <button type="button" id="jollyvisionToggleBtn" class="mini btn-danger" aria-pressed="false">🎄 TURN JOLLYVISION ON</button>
@@ -230,7 +230,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section id="hammerModeControls" style="margin:14px 0;padding:13px;border:3px ridge #64748b;background:linear-gradient(135deg,#f8fafc,#dbeafe)">
-    <h2 style="margin:0 0 6px;color:#1e3a8a">🔨 Hammer Mode <small style="font-size:11px">ADMIN BUILD v0.4.80</small></h2>
+    <h2 style="margin:0 0 6px;color:#1e3a8a">🔨 Hammer Mode <small style="font-size:11px">ADMIN BUILD v0.4.81</small></h2>
     <p style="margin:0 0 9px;color:#334155;font-size:12px">Turn the chat into a physics playground. Click message boxes and visible assets with the hammer to launch them. Objects collide, bounce, and stay on screen until you reload the chat.</p>
     <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
       <button type="button" id="hammerModeToggleBtn" class="mini btn-danger" aria-pressed="false">🔨 ACTIVATE HAMMER MODE</button>
@@ -251,7 +251,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section id="featureRecommendationsPanel" style="margin:14px 0;padding:13px;border:3px ridge #a78bfa;background:#f5f3ff">
-    <h2 style="margin:0 0 6px;color:#5b21b6">💡 Feature Recommendation Inbox <small style="font-size:11px">ADMIN BUILD v0.4.80</small></h2>
+    <h2 style="margin:0 0 6px;color:#5b21b6">💡 Feature Recommendation Inbox <small style="font-size:11px">ADMIN BUILD v0.4.81</small></h2>
     <p style="font-size:12px;color:#4c1d95;margin:0 0 10px">Ideas submitted by NBChat users. Review them and update their status.</p>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px">
       <button type="button" id="featureRecommendationsRefresh">↻ Refresh inbox</button>
@@ -284,7 +284,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section style="margin:14px 0;padding:12px;border:2px solid #c65b91;background:#fff0f7">
-    <h2 style="margin:0 0 6px;color:#9d3567">📢 Global Announcement <small style="font-size:11px">ADMIN BUILD v0.4.80</small></h2>
+    <h2 style="margin:0 0 6px;color:#9d3567">📢 Global Announcement <small style="font-size:11px">ADMIN BUILD v0.4.81</small></h2>
     <p style="margin:0 0 8px;color:#6b4458;font-size:12px">This text appears at the top of every chat for everyone. Leave it blank and publish to remove it.</p>
     <textarea id="globalAnnouncementInput" rows="3" maxlength="2000" placeholder="Write an announcement for everyone..." style="width:100%;padding:8px;border:2px inset #91a8c1;resize:vertical"></textarea>
     <div style="display:flex;gap:8px;align-items:center;margin-top:7px;flex-wrap:wrap">
@@ -296,7 +296,7 @@ tr:hover td{background:#f5f9ff}
 
   <!-- Global visual effects -->
   <section style="margin:14px 0;padding:12px;border:2px solid #d977a8;background:#fff7fb">
-    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.80</small></h2>
+    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.81</small></h2>
     <p style="margin:0 0 10px;color:#6b4458;font-size:12px">These play immediately for everyone currently online, regardless of the After Hours schedule.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="mini" id="globalCutsceneBtn" style="background:#8e3c69;color:#fff;border-color:#6f2850">▶ Play After Hours Cutscene (no skeleton)</button>
@@ -325,7 +325,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section style="margin:14px 0;padding:12px;border:2px solid #b45309;background:#fffbeb">
-<h2>🔧 Site Maintenance <small>ADMIN BUILD v0.4.80</small></h2>
+<h2>🔧 Site Maintenance <small>ADMIN BUILD v0.4.81</small></h2>
 <p style="font-size:12px">Lock the site for testing and updates. Admins and Jax remain exempt.</p>
 <button type="button" id="siteLockBtn" class="mini btn-danger">🔒 LOCK SITE</button> <strong id="siteLockStatus">Loading…</strong>
 <p><label>Jax user ID (always allowed)<br><input id="jaxUserId" class="search-input" style="width:100%" placeholder="Jax's Nbchat UUID"></label></p>
@@ -1128,6 +1128,7 @@ async function loadFeatureRecommendations(){
   status.textContent='Loading recommendations…';
   const result=await supabase.from('nbchat_feature_recommendations')
     .select('id,user_id,display_name,title,details,status,admin_note,created_at,updated_at')
+    .not('status','in','(completed,declined)')
     .order('created_at',{ascending:false});
   if(result.error){
     status.textContent='Setup needed: run the updated community-features.sql. '+result.error.message;
@@ -1167,6 +1168,7 @@ async function loadFeatureRecommendations(){
       save.disabled=false;
       if(update.error){feedback.style.color='#b91c1c';feedback.textContent='Failed: '+update.error.message;return;}
       feedback.style.color='#166534';feedback.textContent='Saved';
+      if(select.value==='completed'||select.value==='declined')await loadFeatureRecommendations();
     };
     card.append(title,meta,details,statusLabel,select,noteLabel,note,save,feedback);
     list.append(card);
