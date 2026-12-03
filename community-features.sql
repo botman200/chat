@@ -1,4 +1,4 @@
--- NBChat community features v0.4.76
+-- NBChat community features v0.4.78
 -- Run once in the Supabase SQL Editor.
 alter table public.chats
   add column if not exists theme_color text not null default '#2b5b8c';
@@ -113,3 +113,49 @@ end;
 $$;
 revoke all on function public.set_nbchat_group_theme(uuid,text) from public;
 grant execute on function public.set_nbchat_group_theme(uuid,text) to authenticated;
+
+
+-- User-submitted feature recommendations and the administrator inbox.
+create table if not exists public.nbchat_feature_recommendations (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  display_name text not null default 'NBChat user',
+  title text not null check (char_length(title) between 1 and 100),
+  details text not null default '' check (char_length(details) <= 2000),
+  status text not null default 'new'
+    check (status in ('new','reviewing','planned','completed','declined')),
+  admin_note text not null default '' check (char_length(admin_note) <= 2000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists nbchat_feature_recommendations_created_idx
+  on public.nbchat_feature_recommendations(created_at desc);
+
+alter table public.nbchat_feature_recommendations enable row level security;
+grant select, insert, update on public.nbchat_feature_recommendations to authenticated;
+
+drop policy if exists "users submit feature recommendations" on public.nbchat_feature_recommendations;
+create policy "users submit feature recommendations"
+on public.nbchat_feature_recommendations for insert to authenticated
+with check (
+  user_id = auth.uid()
+  and status = 'new'
+  and admin_note = ''
+);
+
+drop policy if exists "admins read feature recommendations" on public.nbchat_feature_recommendations;
+create policy "admins read feature recommendations"
+on public.nbchat_feature_recommendations for select to authenticated
+using (public.has_nbchat_permission('manage_announcements'));
+
+drop policy if exists "admins update feature recommendations" on public.nbchat_feature_recommendations;
+create policy "admins update feature recommendations"
+on public.nbchat_feature_recommendations for update to authenticated
+using (public.has_nbchat_permission('manage_announcements'))
+with check (public.has_nbchat_permission('manage_announcements'));
+
+do $$
+begin
+  alter publication supabase_realtime add table public.nbchat_feature_recommendations;
+exception when duplicate_object then null;
+end $$;
