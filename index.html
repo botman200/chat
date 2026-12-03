@@ -6515,7 +6515,7 @@ el('adminPanelToggle').onclick=()=>{
     toast('admins only.');
     return;
   }
-  el('adminPanelFrame').src='admin-panel.html?v=0.4.79&embedded=1';
+  el('adminPanelFrame').src='admin-panel.html?v=0.4.80&embedded=1';
   openModal('adminPanelModal');
 };
 el('adminPanelModal').addEventListener('close',()=>{
@@ -6647,6 +6647,6 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
   }
 });
 </script>
-<script type="module" src="./community-features.js?v=0.4.79"></script>
+<script type="module" src="./community-features.js?v=0.4.80"></script>
 </body>
 </html>
