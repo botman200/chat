@@ -9,6 +9,11 @@ function ensureUi(){
  modal.innerHTML='<section class="nb-feature-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2 id="nbFeatureTitle">Group tools</h2><button id="nbFeatureClose" type="button">Close ✕</button></div><div id="nbFeatureContent"></div></section>';
  document.body.appendChild(modal);
  $('nbFeatureClose').onclick=closeModal;
+ const sidebarActions=document.querySelector('.sidebar .actions');
+ if(sidebarActions&&!$('nbRecommendButton')){
+  const recommend=document.createElement('button');recommend.id='nbRecommendButton';recommend.textContent='💡 Recommend a Feature';recommend.title='Send an idea to the NBChat admins';recommend.onclick=openRecommendation;
+  recommend.style.gridColumn='1 / -1';recommend.style.height='30px';sidebarActions.appendChild(recommend);
+ }
  modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
  const actions=document.querySelector('.header-actions');if(!actions)return;
  const draw=document.createElement('button');draw.id='nbDrawingButton';draw.className='community-feature-btn';draw.textContent='🎨 Draw';draw.hidden=true;draw.onclick=openDrawing;actions.insertBefore(draw,$('toggleMembersBtn'));
@@ -30,6 +35,29 @@ window.addEventListener('nbchat:active-chat',e=>chatChanged(e.detail));
 if(window.nbchatActiveChat)chatChanged(window.nbchatActiveChat);
 supabase.auth.getSession().then(r=>{session=r.data.session});
 supabase.auth.onAuthStateChange((_e,s)=>{session=s});
+function openRecommendation(){
+ if(!session?.user){toast('Please sign in before sending a recommendation.');return;}
+ openModal('💡 Recommend a Feature',`<p>Have an idea that would make NBChat better? Send it to the admins.</p><label for="nbRecommendationTitle">Idea title</label><input id="nbRecommendationTitle" maxlength="100" placeholder="A short name for your idea" style="width:100%;margin:4px 0 10px"><label for="nbRecommendationDetails">How should it work?</label><textarea id="nbRecommendationDetails" maxlength="2000" rows="5" placeholder="Describe your idea (optional)" style="width:100%;margin:4px 0 8px"></textarea><p id="nbRecommendationStatus" aria-live="polite"></p><div class="nb-feature-toolbar"><button id="nbRecommendationSend" class="primary">Send recommendation</button></div>`);
+ $('nbRecommendationSend').onclick=submitRecommendation;
+}
+async function submitRecommendation(){
+ const title=$('nbRecommendationTitle')?.value.trim()||'';
+ const details=$('nbRecommendationDetails')?.value.trim()||'';
+ const status=$('nbRecommendationStatus');
+ if(!title){status.textContent='Please enter a title for your idea.';return;}
+ if(title.length>100||details.length>2000){status.textContent='Your recommendation is too long.';return;}
+ $('nbRecommendationSend').disabled=true;status.textContent='Sending…';
+ const profile=await supabase.from('profiles').select('display_name').eq('id',session.user.id).maybeSingle();
+ const result=await supabase.from('nbchat_feature_recommendations').insert({
+  user_id:session.user.id,
+  display_name:profile.data?.display_name||'NBChat user',
+  title,details
+ });
+ $('nbRecommendationSend').disabled=false;
+ if(result.error){status.textContent='Could not send: '+result.error.message+' (run the updated community-features.sql first)';return;}
+ status.textContent='Sent! Thanks for helping improve NBChat.';
+ $('nbRecommendationTitle').value='';$('nbRecommendationDetails').value='';
+}
 function openTheme(){
  if(!activeChat||activeChat.kind!=='group')return;
  const color=activeChat.theme_color||'#2b5b8c';
