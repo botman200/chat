@@ -1192,7 +1192,7 @@ begin
   alter publication supabase_realtime add table public.nbchat_version_locks;
 exception when duplicate_object then null;
 end $$;
-\n\n-- INCLUDED FILE: automatic-legacy-version-compatibility.sql\n
+\n\n-- INCLUDED FILE: automatic-legacy-version-compatibility.sql
 
 -- Automatic compatibility enforcement for clients predating version metadata.
 -- Old clients omit app_version on message inserts; the trigger creates a single update chat
@@ -1258,6 +1258,8 @@ create or replace function public.nbchat_handle_message_version()
 returns trigger language plpgsql security definer set search_path=public,auth as $$
 declare update_chat uuid;
 begin
+  -- The generated update notice is a system row, not a client-version report.
+  if new.app_version='system' then return new; end if;
   if nullif(btrim(coalesce(new.app_version,'')),'') is null then
     select update_chat_id into update_chat from public.nbchat_legacy_users where user_id=new.sender_id;
     if update_chat is null then
