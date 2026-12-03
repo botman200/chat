@@ -30,7 +30,7 @@ jobs:
           body: |
             Automatically generated from the main branch.
 
-            Version: v0.4.102
+            Version: v0.4.103
             Build: ${{ github.sha }}
 
             Download NBChat-latest.zip and extract it over your existing app folder.
@@ -43,7 +43,7 @@ jobs:
         env:
           SUPABASE_URL: https://ziwjlcsqazdftukrvmxk.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          NBCHAT_VERSION: v0.4.102
+          NBCHAT_VERSION: v0.4.103
           BUILD_SHA: ${{ github.sha }}
         run: |
           if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
