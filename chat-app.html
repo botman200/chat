@@ -6864,6 +6864,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
   let latestSha = "";
   let checking = false;
   let installing = false;
+  let selectedFolderHandle = null;
 
   function setStatus(message) { status.textContent = message; }
   function openHandleDb() {
@@ -6875,6 +6876,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     });
   }
   async function saveFolderHandle(handle) {
+    selectedFolderHandle = handle;
     const db = await openHandleDb();
     await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readwrite");
@@ -6886,6 +6888,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     db.close();
   }
   async function getFolderHandle() {
+    if (selectedFolderHandle) return selectedFolderHandle;
     const db = await openHandleDb();
     const handle = await new Promise((resolve, reject) => {
       const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(HANDLE_KEY);
@@ -6993,6 +6996,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
     }
     try {
       const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+      await handle.getFileHandle("index.html");
       const permission = await handle.requestPermission({ mode: "readwrite" });
       if (permission !== "granted") throw new Error("Write permission was not granted.");
       await saveFolderHandle(handle);
@@ -7003,6 +7007,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
       }
     } catch (error) {
       if (error.name === "AbortError") setStatus("Folder selection cancelled.");
+      else if (error.name === "NotFoundError") setStatus("That folder does not contain the NBChat index.html file. Choose the folder you opened NBChat from.");
       else setStatus("Could not save that folder: " + (error.message || error));
     }
   }
