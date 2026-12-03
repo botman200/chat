@@ -6898,7 +6898,7 @@ supabase.auth.onAuthStateChange((event,nextSession)=>{
   function isAllowedPath(path) {
     const parts = path.split("/");
     const excludedDirs = new Set([".git", ".github", ".vscode", "node_modules", "__pycache__", "scripts"]);
-    const excludedNames = new Set(["README.md", "nbchat-all-in-one-diagnostic.sql", "NBChat-latest.zip", "chat-app.html"]);
+    const excludedNames = new Set(["README.md", "nbchat-all-in-one-diagnostic.sql", "NBChat-latest.zip"]);
     const excludedSuffixes = new Set([".sql", ".md", ".py", ".yml", ".yaml"]);
     if (!path || parts.some(part => !part || part === "." || part === ".." || part.startsWith("."))) return false;
     if (parts.some(part => excludedDirs.has(part))) return false;
