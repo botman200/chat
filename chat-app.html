@@ -4053,14 +4053,22 @@ function showVersionLockGate(reason){
   if(!gate){
     gate=document.createElement('div');gate.id='nbchatVersionLockGate';
     gate.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#101827;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif;text-align:center';
-    gate.innerHTML='<section style="width:min(560px,100%);padding:30px;border:1px solid #53627a;background:#1c293b;box-shadow:0 20px 70px #0008"><h1 style="font-size:clamp(25px,5vw,38px);margin:0 0 12px">NBChat update required</h1><p id="nbchatVersionLockReason" style="font-size:18px;line-height:1.5"></p><a href="https://github.com/botman200/chat/releases/download/latest-build/NBChat-latest.zip" style="display:inline-block;margin:14px 8px;padding:13px 20px;background:#f3c8dd;color:#251323;font-weight:800;text-decoration:none">Download latest ZIP</a><button id="nbchatVersionLockReload" type="button" style="padding:13px 20px;font-weight:800">I updated — reload</button><p style="font-size:13px;color:#c6d0df;margin:16px 0 0">Extract the ZIP over your existing NBChat folder, then reload. Access returns automatically after the latest version registers.</p></section>';
-    document.body.appendChild(gate);gate.querySelector('#nbchatVersionLockReload').onclick=()=>location.reload();
+    gate.innerHTML='<section style="width:min(560px,100%);padding:30px;border:1px solid #53627a;background:#1c293b;box-shadow:0 20px 70px #0008"><h1 style="font-size:clamp(25px,5vw,38px);margin:0 0 12px">NBChat update required</h1><p id="nbchatVersionLockReason" style="font-size:18px;line-height:1.5"></p><button id="nbchatVersionLockUpdate" type="button" style="display:inline-block;margin:14px 8px;padding:13px 20px;background:#f3c8dd;color:#251323;font-weight:800;border:0">Open in-app updater</button><a href="https://github.com/botman200/chat/" style="display:inline-block;margin:14px 8px;padding:13px 20px;background:#dbeafe;color:#10243c;font-weight:800;text-decoration:none">Open download page</a><button id="nbchatVersionLockReload" type="button" style="padding:13px 20px;font-weight:800">I updated — reload</button><p style="font-size:13px;color:#c6d0df;margin:16px 0 0">Newer versions can install the update directly into the existing app folder. If your build has no in-app updater, use the download page.</p></section>';
+    document.body.appendChild(gate);
+    gate.querySelector('#nbchatVersionLockReload').onclick=()=>location.reload();
+    gate.querySelector('#nbchatVersionLockUpdate').onclick=()=>{
+      if(!document.getElementById('nbchatUpdateButton')){window.open('https://botman200.github.io/chat/','_blank','noopener');return;}
+      window.__nbchatUpdaterOpenedForLock=true;
+      gate.style.display='none';
+      document.getElementById('settingsToggle')?.click();
+      document.getElementById('nbchatUpdateButton')?.click();
+    };
   }
   gate.querySelector('#nbchatVersionLockReason').textContent=reason||'An administrator requires this account to update NBChat before continuing.';
   gate.style.display='flex';
 }
 async function checkMyVersionLock(){
-  if(!session||nbchatVersionLockCheckBusy)return;
+  if(window.__nbchatUpdaterOpenedForLock||!session||nbchatVersionLockCheckBusy)return;
   nbchatVersionLockCheckBusy=true;
   try{
     const {data,error}=await supabase.from('nbchat_version_locks').select('reason').eq('user_id',session.user.id).maybeSingle();
