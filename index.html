@@ -1151,6 +1151,7 @@ const supabase=createClient(
   'sb_publishable_x8q6l2PeGLg9wS82ImWm_w_LFRPVHGg',
   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
 );
+window.nbchatSupabase=supabase;
 const el=id=>document.getElementById(id);
 const toast=message=>{
   el('toast').textContent=message;
