@@ -26,7 +26,7 @@ jobs:
           body: |
             Automatically generated from the main branch.
 
-            Version: v0.4.99
+            Version: v0.4.100
             Build: ${{ github.sha }}
 
             Download NBChat-latest.zip and extract it over your existing app folder.
@@ -34,3 +34,23 @@ jobs:
           prerelease: true
           make_latest: false
           fail_on_unmatched_files: true
+
+      - name: Publish latest build metadata to Supabase
+        env:
+          SUPABASE_URL: https://ziwjlcsqazdftukrvmxk.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NBCHAT_VERSION: v0.4.100
+          BUILD_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::Add SUPABASE_SERVICE_ROLE_KEY in GitHub repository Actions secrets before publishing."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            "$SUPABASE_URL/rest/v1/nbchat_latest_build?on_conflict=id" \
+            -X POST \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: resolution=merge-duplicates,return=minimal" \
+            --data "{\"id\":1,\"version\":\"$NBCHAT_VERSION\",\"build_sha\":\"$BUILD_SHA\",\"release_url\":\"https://github.com/botman200/chat/releases/download/latest-build/NBChat-latest.zip\"}"
