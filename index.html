@@ -4684,7 +4684,8 @@ async function selectChat(chat){
     }).catch(error=>console.warn('Could not broadcast Hammer Mode shutdown:',error));
   }
   active=chats.find(item=>item.id===chat.id)||chat;
-  window.dispatchEvent(new CustomEvent('nbchat:active-chat',{detail:{id:active.id,kind:active.kind,name:active.name||'',theme_color:active.theme_color||''}}));
+  window.nbchatActiveChat={id:active.id,kind:active.kind,name:active.name||'',theme_color:active.theme_color||''};
+  window.dispatchEvent(new CustomEvent('nbchat:active-chat',{detail:window.nbchatActiveChat}));
   const chatId=active.id;
   bindHammerChat(chatId);
   if(hammerModeActive)startHammerMode();
@@ -4770,7 +4771,8 @@ async function selectChat(chat){
 async function selectBoard(){
   boardLimit=50;
   active={id:BOARD_ID,kind:'board',name:'Public Board'};
-  window.dispatchEvent(new CustomEvent('nbchat:active-chat',{detail:{id:BOARD_ID,kind:'board',name:'Public Board'}}));
+  window.nbchatActiveChat={id:BOARD_ID,kind:'board',name:'Public Board'};
+  window.dispatchEvent(new CustomEvent('nbchat:active-chat',{detail:window.nbchatActiveChat}));
   editingMessageId=null;
   openReactionPickerFor=null;
   clearMessageSearch();
