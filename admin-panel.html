@@ -220,7 +220,7 @@ tr:hover td{background:#f5f9ff}
   </div>
 
   <section id="jollyvisionControls" style="margin:14px 0;padding:14px;border:4px ridge #15803d;background:repeating-linear-gradient(135deg,#f0fdf4 0 12px,#fee2e2 12px 24px);box-shadow:0 0 0 3px #facc15,0 0 18px rgba(185,28,28,.35)">
-    <h2 style="margin:0 0 6px;color:#166534">🎄 Jollyvision <small style="font-size:11px">ADMIN BUILD v0.4.96</small></h2>
+    <h2 style="margin:0 0 6px;color:#166534">🎄 Jollyvision <small style="font-size:11px">ADMIN BUILD v0.4.97</small></h2>
     <p style="margin:0 0 10px;color:#14532d;font-size:12px">A persistent Christmas takeover for every non-admin user. Reloading will not remove it. Only an admin can switch it off.</p>
     <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
       <button type="button" id="jollyvisionToggleBtn" class="mini btn-danger" aria-pressed="false">🎄 TURN JOLLYVISION ON</button>
@@ -230,7 +230,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section id="hammerModeControls" style="margin:14px 0;padding:13px;border:3px ridge #64748b;background:linear-gradient(135deg,#f8fafc,#dbeafe)">
-    <h2 style="margin:0 0 6px;color:#1e3a8a">🔨 Hammer Mode <small style="font-size:11px">ADMIN BUILD v0.4.96</small></h2>
+    <h2 style="margin:0 0 6px;color:#1e3a8a">🔨 Hammer Mode <small style="font-size:11px">ADMIN BUILD v0.4.97</small></h2>
     <p style="margin:0 0 9px;color:#334155;font-size:12px">Turn the chat into a physics playground. Click message boxes and visible assets with the hammer to launch them. Objects collide, bounce, and stay on screen until you reload the chat.</p>
     <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
       <button type="button" id="hammerModeToggleBtn" class="mini btn-danger" aria-pressed="false">🔨 ACTIVATE HAMMER MODE</button>
@@ -251,7 +251,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section id="featureRecommendationsPanel" style="margin:14px 0;padding:13px;border:3px ridge #a78bfa;background:#f5f3ff">
-    <h2 style="margin:0 0 6px;color:#5b21b6">💡 Feature Recommendation Inbox <small style="font-size:11px">ADMIN BUILD v0.4.96</small></h2>
+    <h2 style="margin:0 0 6px;color:#5b21b6">💡 Feature Recommendation Inbox <small style="font-size:11px">ADMIN BUILD v0.4.97</small></h2>
     <p style="font-size:12px;color:#4c1d95;margin:0 0 10px">Ideas submitted by NBChat users. Review them and update their status.</p>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px">
       <button type="button" id="featureRecommendationsRefresh">↻ Refresh inbox</button>
@@ -284,7 +284,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section style="margin:14px 0;padding:12px;border:2px solid #c65b91;background:#fff0f7">
-    <h2 style="margin:0 0 6px;color:#9d3567">📢 Global Announcement <small style="font-size:11px">ADMIN BUILD v0.4.96</small></h2>
+    <h2 style="margin:0 0 6px;color:#9d3567">📢 Global Announcement <small style="font-size:11px">ADMIN BUILD v0.4.97</small></h2>
     <p style="margin:0 0 8px;color:#6b4458;font-size:12px">This text appears at the top of every chat for everyone. Leave it blank and publish to remove it.</p>
     <textarea id="globalAnnouncementInput" rows="3" maxlength="2000" placeholder="Write an announcement for everyone..." style="width:100%;padding:8px;border:2px inset #91a8c1;resize:vertical"></textarea>
     <div style="display:flex;gap:8px;align-items:center;margin-top:7px;flex-wrap:wrap">
@@ -296,10 +296,10 @@ tr:hover td{background:#f5f9ff}
 
 
   <section id="versionEnforcementPanel" style="margin:14px 0;padding:12px;border:2px solid #b45309;background:#fff7ed">
-    <h2 style="margin:0 0 6px;color:#9a3412">🛡 Online Version Enforcement <small style="font-size:11px">ADMIN BUILD v0.4.96</small></h2>
-    <p style="margin:0 0 9px;color:#7c2d12;font-size:12px">This silently checks online build reports. The button below broadcasts an update notice and locks every detected outdated account until you unlock it here.</p>
+    <h2 style="margin:0 0 6px;color:#9a3412">🛡 Online Version Enforcement <small style="font-size:11px">ADMIN BUILD v0.4.97</small></h2>
+    <p style="margin:0 0 9px;color:#7c2d12;font-size:12px">Legacy clients are detected automatically when they send a message without version metadata. The database creates their update chat and hides their other chats; newer clients use the in-place updater.</p>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <button type="button" class="mini btn-danger" id="broadcastAndLockOutdatedBtn">Broadcast update + lock outdated online users</button>
+      <button type="button" class="mini btn-danger" id="broadcastAndLockOutdatedBtn" disabled>Automatic legacy enforcement is active</button>
       <button type="button" class="mini" id="refreshVersionReportsBtn">Refresh reports</button>
       <span id="versionEnforcementStatus" style="font-size:11px;color:#7c2d12">Checking latest build…</span>
     </div>
@@ -308,7 +308,7 @@ tr:hover td{background:#f5f9ff}
 
   <!-- Global visual effects -->
   <section style="margin:14px 0;padding:12px;border:2px solid #d977a8;background:#fff7fb">
-    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.96</small></h2>
+    <h2 style="margin:0 0 6px;color:#9d3567">★ Global Chaos Controls <small style="font-size:11px;color:#6b4458">ADMIN BUILD v0.4.97</small></h2>
     <p style="margin:0 0 10px;color:#6b4458;font-size:12px">These play immediately for everyone currently online, regardless of the After Hours schedule.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="mini" id="globalCutsceneBtn" style="background:#8e3c69;color:#fff;border-color:#6f2850">▶ Play After Hours Cutscene (no skeleton)</button>
@@ -337,7 +337,7 @@ tr:hover td{background:#f5f9ff}
   </section>
 
   <section style="margin:14px 0;padding:12px;border:2px solid #b45309;background:#fffbeb">
-<h2>🔧 Site Maintenance <small>ADMIN BUILD v0.4.96</small></h2>
+<h2>🔧 Site Maintenance <small>ADMIN BUILD v0.4.97</small></h2>
 <p style="font-size:12px">Lock the site for testing and updates. Admins and Jax remain exempt.</p>
 <button type="button" id="siteLockBtn" class="mini btn-danger">🔒 LOCK SITE</button> <strong id="siteLockStatus">Loading…</strong>
 <p><label>Jax user ID (always allowed)<br><input id="jaxUserId" class="search-input" style="width:100%" placeholder="Jax's Nbchat UUID"></label></p>
@@ -1203,62 +1203,25 @@ async function checkLatestPublishedBuild(){
 }
 async function loadVersionReports(){
   const box=el('versionReportList');
-  const {data,error}=await supabase.from('nbchat_version_reports').select('*').order('last_seen_at',{ascending:false}).limit(100);
-  if(error){box.textContent='Version report SQL is not installed yet: '+error.message;return;}
+  const {data,error}=await supabase.from('nbchat_legacy_users').select('user_id,detected_at,last_message_at').order('last_message_at',{ascending:false}).limit(100);
+  if(error){box.textContent='Automatic legacy detection SQL is not installed yet: '+error.message;return;}
   const rows=data||[];
-  if(!rows.length){box.textContent='No outdated versions reported.';return;}
-  const ids=[...new Set(rows.map(x=>x.target_user_id))];
+  if(!rows.length){box.textContent='No legacy clients are currently restricted. Detection and update notices run automatically.';return;}
+  const ids=rows.map(x=>x.user_id);
   const profiles=await supabase.from('profiles').select('id,display_name').in('id',ids);
   const names=new Map((profiles.data||[]).map(x=>[x.id,x.display_name||'Unnamed']));
-  const locks=await supabase.from('nbchat_version_locks').select('user_id');
-  const locked=new Set((locks.data||[]).map(x=>x.user_id));
   box.replaceChildren();
-  for(const report of rows){
-    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px;border-bottom:1px solid #e2e8f0';
+  for(const item of rows){
+    const row=document.createElement('div');row.style.cssText='padding:6px;border-bottom:1px solid #e2e8f0';
     const info=document.createElement('span');
-    info.textContent=(names.get(report.target_user_id)||report.target_user_id.slice(0,8))+' · '+report.target_version+' · '+String(report.target_build_sha).slice(0,10)+'… · '+(onlineBuildInfo.has(report.target_user_id)?'ONLINE':'offline');
-    const action=document.createElement('button');action.type='button';action.className='mini '+(locked.has(report.target_user_id)?'':'btn-danger');
-    action.textContent=locked.has(report.target_user_id)?'Unlock':'Lock until update';
-    action.onclick=async()=>{
-      action.disabled=true;
-      if(locked.has(report.target_user_id)){
-        const result=await supabase.from('nbchat_version_locks').delete().eq('user_id',report.target_user_id);
-        if(result.error){toast('Could not unlock user: '+result.error.message);action.disabled=false;return;}
-        await recordAdminAction('removed an NBChat version lock',report.target_user_id);
-      }else{
-        const result=await supabase.from('nbchat_version_locks').upsert({user_id:report.target_user_id,reason:'Your NBChat version is outdated. Download the latest version to continue.',locked_by:session.user.id},{onConflict:'user_id'});
-        if(result.error){toast('Could not lock user: '+result.error.message);action.disabled=false;return;}
-        await recordAdminAction('locked an outdated NBChat account',report.target_user_id);
-        await modChannel?.send({type:'broadcast',event:'version-update-required',payload:{target_user_id:report.target_user_id,message:'Your NBChat account has been locked until you install the latest version.'}});
-      }
-      await loadVersionReports();
-    };
-    row.append(info,action);box.append(row);
+    info.textContent=(names.get(item.user_id)||item.user_id.slice(0,8))+' · LEGACY VERSION · update chat created '+new Date(item.detected_at).toLocaleString();
+    row.append(info);box.append(row);
   }
 }
-function renderVersionReports(){
-  if(!el('versionReportList'))return;
-  // The durable report list is loaded separately; this also updates online status labels.
-  const box=el('versionReportList');
-  if(box.dataset.loaded==='true')loadVersionReports();
-}
+function renderVersionReports(){if(el('versionReportList')?.dataset.loaded==='true')loadVersionReports();}
 async function broadcastAndLockOutdatedOnlineUsers(){
   const status=el('versionEnforcementStatus');
-  if(!latestPublishedBuildSha){await checkLatestPublishedBuild();}
-  if(!latestPublishedBuildSha){toast('Could not identify the latest published build.');return;}
-  const outdated=[...onlineBuildInfo.entries()].filter(([uid,build])=>uid!==session.user.id&&build.build_sha!==latestPublishedBuildSha);
-  if(!outdated.length){status.textContent='No outdated online accounts detected.';return;}
-  const btn=el('broadcastAndLockOutdatedBtn');btn.disabled=true;
-  let lockedCount=0;
-  for(const [userId,build] of outdated){
-    const result=await supabase.from('nbchat_version_locks').upsert({user_id:userId,reason:'Your NBChat version is outdated. Download the latest version to continue.',locked_by:session.user.id},{onConflict:'user_id'});
-    if(result.error){console.warn('Could not lock outdated account:',userId,result.error.message);continue;}
-    lockedCount++;
-    await modChannel?.send({type:'broadcast',event:'version-update-required',payload:{target_user_id:userId,message:'An administrator has required you to update NBChat. Download the latest version to continue.'}});
-    await recordAdminAction('broadcast update notice and locked outdated build '+build.app_version,userId);
-  }
-  btn.disabled=false;
-  status.textContent='Locked '+lockedCount+' of '+outdated.length+' outdated online account(s).';
+  status.textContent='Automatic enforcement is active. Legacy accounts are restricted by the database; no manual locking is needed.';
   await loadVersionReports();
 }
 
@@ -1375,7 +1338,7 @@ async function initAdminPanel(){
         await presenceChannel.track({
           user_id:session.user.id,
           status:'online',
-          app_version:'v0.4.96',
+          app_version:'v0.4.97',
           build_sha:latestPublishedBuildSha,
           updated_at:Date.now()
         });
