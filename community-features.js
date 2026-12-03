@@ -1,7 +1,7 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.46.1';
 const supabase=createClient('https://ziwjlcsqazdftukrvmxk.supabase.co','sb_publishable_x8q6l2PeGLg9wS82ImWm_w_LFRPVHGg',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
-let session=null,activeChat=null,drawChannel=null,drawStrokes=[],drawColor='#1d4ed8',drawWidth=4,arcadeChannel=null;
+let session=null,activeChat=null,drawChannel=null,themeChannel=null,drawStrokes=[],arcadeChannel=null;
 const toast=msg=>{const t=$('toast');if(t){t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3500)}};
 function ensureUi(){
  if($('nbCommunityModal'))return;
@@ -22,12 +22,13 @@ function chatChanged(chat){
  activeChat=chat||null;ensureUi();
  const show=!!activeChat&&activeChat.kind==='group';
  for(const id of ['nbArcadeButton','nbDrawingButton','nbThemeButton'])if($(id))$(id).hidden=!show;
- if(show)applyTheme(activeChat.theme_color);
- else applyTheme('#2b5b8c');
+ if(show){applyTheme(activeChat.theme_color);themeChannel?.unsubscribe();themeChannel=supabase.channel('gc-theme-'+activeChat.id,{config:{broadcast:{self:false}}}).on('broadcast',{event:'theme'},({payload})=>{if(payload?.color){activeChat.theme_color=payload.color;applyTheme(payload.color)}}).subscribe();}
+ else{themeChannel?.unsubscribe();themeChannel=null;applyTheme('#2b5b8c');}
  if(!$('nbCommunityModal')?.classList.contains('open'))return;
  closeModal();
 }
 window.addEventListener('nbchat:active-chat',e=>chatChanged(e.detail));
+if(window.nbchatActiveChat)chatChanged(window.nbchatActiveChat);
 supabase.auth.getSession().then(r=>{session=r.data.session});
 supabase.auth.onAuthStateChange((_e,s)=>{session=s});
 function openTheme(){
@@ -47,7 +48,7 @@ async function saveTheme(color){
 function openArcade(){
  if(!activeChat)return;
  openModal('🎮 NBChat Arcade',`<p>Quick games to play in this group. Results are shared with everyone currently in the chat.</p><div class="nb-game-grid"><button class="nb-game-tile" id="nbCoin">🪙<br>Coin Flip</button><button class="nb-game-tile" id="nbDice">🎲<br>Dice Roll</button><button class="nb-game-tile" id="nbRps">✊<br>Rock Paper Scissors</button><button class="nb-game-tile" id="nbEight">🔮<br>Magic 8-Ball</button><button class="nb-game-tile" id="nbTrivia">🧠<br>Quick Trivia</button></div><p id="nbArcadeResult" aria-live="polite">Pick a game!</p><div id="nbArcadeFeed" style="max-height:130px;overflow:auto;border:1px inset #91a8c1;background:#fff;padding:6px"></div>`);
- const post=(game,result)=>arcadeChannel?.send({type:'broadcast',event:'arcade-result',payload:{name:session?.user?.email?.split('@')[0]||'A player',game,result,at:Date.now()}});
+ const post=(game,result)=>arcadeChannel?.send({type:'broadcast',event:'arcade-result',payload:{name:'A player',game,result,at:Date.now()}});
  arcadeChannel=supabase.channel('arcade-'+activeChat.id,{config:{broadcast:{self:false}}}).on('broadcast',{event:'arcade-result'},({payload})=>addArcadeFeed(payload)).subscribe();
  $('nbCoin').onclick=()=>{const v=Math.random()<.5?'Heads':'Tails';$('nbArcadeResult').textContent='🪙 '+v;post('Coin Flip',v)};
  $('nbDice').onclick=()=>{const v=1+Math.floor(Math.random()*6);$('nbArcadeResult').textContent='🎲 You rolled '+v;post('Dice Roll','rolled '+v)};
