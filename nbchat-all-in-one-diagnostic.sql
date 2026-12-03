@@ -1192,3 +1192,110 @@ begin
   alter publication supabase_realtime add table public.nbchat_version_locks;
 exception when duplicate_object then null;
 end $$;
+\n\n-- INCLUDED FILE: automatic-legacy-version-compatibility.sql\n
+
+-- Automatic compatibility enforcement for clients predating version metadata.
+-- Old clients omit app_version on message inserts; the trigger creates a single update chat
+-- and restricts their chat list through RLS. New clients register on app startup.
+alter table public.messages add column if not exists app_version text;
+alter table public.messages add column if not exists app_build_sha text;
+
+create table if not exists public.nbchat_client_versions (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  app_version text not null default 'unknown',
+  build_sha text not null default '',
+  updated_at timestamptz not null default now()
+);
+alter table public.nbchat_client_versions enable row level security;
+grant select,insert,update on public.nbchat_client_versions to authenticated;
+drop policy if exists "Users read own NBChat version" on public.nbchat_client_versions;
+create policy "Users read own NBChat version" on public.nbchat_client_versions for select to authenticated using (user_id=auth.uid());
+drop policy if exists "Users register own NBChat version" on public.nbchat_client_versions;
+create policy "Users register own NBChat version" on public.nbchat_client_versions for insert to authenticated with check (user_id=auth.uid());
+drop policy if exists "Users update own NBChat version" on public.nbchat_client_versions;
+create policy "Users update own NBChat version" on public.nbchat_client_versions for update to authenticated using (user_id=auth.uid()) with check (user_id=auth.uid());
+
+create table if not exists public.nbchat_legacy_users (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  update_chat_id uuid references public.chats(id) on delete set null,
+  detected_at timestamptz not null default now(),
+  last_message_at timestamptz not null default now()
+);
+alter table public.nbchat_legacy_users enable row level security;
+grant select on public.nbchat_legacy_users to authenticated;
+drop policy if exists "Users read own legacy status" on public.nbchat_legacy_users;
+create policy "Users read own legacy status" on public.nbchat_legacy_users for select to authenticated using (user_id=auth.uid());
+drop policy if exists "Admins read legacy status" on public.nbchat_legacy_users;
+create policy "Admins read legacy status" on public.nbchat_legacy_users for select to authenticated using (public.has_nbchat_permission('manage_announcements'));
+
+-- A legacy user can see only their generated update chat until a new build registers.
+drop policy if exists "view chats as member" on public.chats;
+drop policy if exists "NBChat members see chats allowed by version status" on public.chats;
+create policy "NBChat members see chats allowed by version status" on public.chats for select to authenticated
+using (
+  (member_ids @> array[auth.uid()]::uuid[] or exists(select 1 from public.chat_members cm where cm.chat_id=chats.id and cm.user_id=auth.uid()))
+  and (
+    not exists(select 1 from public.nbchat_legacy_users lu where lu.user_id=auth.uid())
+    or id=(select lu.update_chat_id from public.nbchat_legacy_users lu where lu.user_id=auth.uid())
+  )
+);
+
+create or replace function public.nbchat_register_client_version(p_app_version text, p_build_sha text)
+returns void language plpgsql security definer set search_path=public,auth as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Authentication required'; end if;
+  insert into public.nbchat_client_versions(user_id,app_version,build_sha,updated_at)
+  values(uid,coalesce(nullif(p_app_version,''),'unknown'),coalesce(p_build_sha,''),now())
+  on conflict(user_id) do update set app_version=excluded.app_version,build_sha=excluded.build_sha,updated_at=now();
+  delete from public.nbchat_legacy_users where user_id=uid;
+  delete from public.nbchat_version_locks where user_id=uid;
+end;
+$$;
+grant execute on function public.nbchat_register_client_version(text,text) to authenticated;
+
+create or replace function public.nbchat_handle_message_version()
+returns trigger language plpgsql security definer set search_path=public,auth as $$
+declare update_chat uuid;
+begin
+  if nullif(btrim(coalesce(new.app_version,'')),'') is null then
+    select update_chat_id into update_chat from public.nbchat_legacy_users where user_id=new.sender_id;
+    if update_chat is null then
+      insert into public.chats(kind,name,member_ids,created_by)
+      values('group','NBChat Update Required',array[new.sender_id]::uuid[],new.sender_id)
+      returning id into update_chat;
+      insert into public.messages(chat_id,sender_id,text,app_version,app_build_sha)
+      values(update_chat,new.sender_id,
+        'You are on an outdated version, please download the latest at https://botman200.github.io/chat/ before you can use this app.',
+        'system','system');
+    end if;
+    insert into public.nbchat_legacy_users(user_id,update_chat_id,detected_at,last_message_at)
+    values(new.sender_id,update_chat,now(),now())
+    on conflict(user_id) do update set update_chat_id=excluded.update_chat_id,last_message_at=now();
+    insert into public.nbchat_version_locks(user_id,reason,locked_by,created_at)
+    values(new.sender_id,'You are on an outdated version. Download the latest at https://botman200.github.io/chat/ before continuing.',new.sender_id,now())
+    on conflict(user_id) do update set reason=excluded.reason,created_at=now();
+  else
+    insert into public.nbchat_client_versions(user_id,app_version,build_sha,updated_at)
+    values(new.sender_id,new.app_version,coalesce(new.app_build_sha,''),now())
+    on conflict(user_id) do update set app_version=excluded.app_version,build_sha=excluded.build_sha,updated_at=now();
+    delete from public.nbchat_legacy_users where user_id=new.sender_id;
+    delete from public.nbchat_version_locks where user_id=new.sender_id;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists nbchat_message_version_compatibility on public.messages;
+create trigger nbchat_message_version_compatibility after insert on public.messages
+for each row execute function public.nbchat_handle_message_version();
+
+-- Realtime refresh lets old clients discover their generated update chat immediately.
+do $$ begin
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='nbchat_legacy_users') then
+    alter publication supabase_realtime add table public.nbchat_legacy_users;
+  end if;
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='nbchat_client_versions') then
+    alter publication supabase_realtime add table public.nbchat_client_versions;
+  end if;
+end $$;
+notify pgrst, 'reload schema';
