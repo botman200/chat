@@ -143,6 +143,11 @@ with check (
   and admin_note = ''
 );
 
+drop policy if exists "users read their own feature recommendations" on public.nbchat_feature_recommendations;
+create policy "users read their own feature recommendations"
+on public.nbchat_feature_recommendations for select to authenticated
+using (user_id = auth.uid());
+
 drop policy if exists "admins read feature recommendations" on public.nbchat_feature_recommendations;
 create policy "admins read feature recommendations"
 on public.nbchat_feature_recommendations for select to authenticated
