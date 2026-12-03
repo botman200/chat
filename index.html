@@ -2756,7 +2756,7 @@ function setAvatar(node,person,name='G',options={}){
 /* Cyberpsychosis: persistent, full-interface visual corruption for selected users. */
 const cyberpsychosisUsers=new Set();
 let cyberpsychosisEveryone=false,cyberpsychosisTimer=null,cyberpsychosisFlashTimer=null;
-let cyberpsychosisScrambleTimer=null,cyberpsychosisTextObserver=null;
+let cyberpsychosisScrambleTimer=null,cyberpsychosisTextObserver=null,cyberpsychosisTargetTimer=null;
 const cyberpsychosisGlyphs='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789▓▒░╳ЖЖΨΩЖ⌁⌘∆※⟁⧖⫷⫸⟟⟊⧫⦿⸬⌬⌖';
 function isCyberpsychosisAffected(userId){return !!userId&&(cyberpsychosisEveryone||cyberpsychosisUsers.has(userId));}
 function applyCyberpsychosisClass(node,userId){if(node&&isCyberpsychosisAffected(userId))node.classList.add('cyberpsychosis-corrupted');}
@@ -2783,6 +2783,20 @@ function scrambleCyberpsychosisText(){
   document.querySelectorAll('.cyber-scramble-text').forEach(span=>{
     const original=span.dataset.original||'';
     span.dataset.glitch=Array.from(original).map(ch=>/\s/.test(ch)?ch:cyberpsychosisGlyphs[Math.floor(Math.random()*cyberpsychosisGlyphs.length)]).join('');
+  });
+}
+function scrambleCyberpsychosisTargets(){
+  document.querySelectorAll('.cyberpsychosis-message,.author-link.cyberpsychosis-corrupted').forEach(root=>{
+    processCyberpsychosisText(root);
+    root.querySelectorAll('.cyber-scramble-text').forEach(span=>{
+      const original=span.dataset.original||'';
+      const glyphs=Array.from(original).map(ch=>/\\s/.test(ch)?(Math.random()<.5?' ':ch):cyberpsychosisGlyphs[Math.floor(Math.random()*cyberpsychosisGlyphs.length)]);
+      if(glyphs.length&&Math.random()<.72){
+        const insertAt=Math.floor(Math.random()*(glyphs.length+1));
+        glyphs.splice(insertAt,0,...Array.from({length:Math.floor(Math.random()*4)+1},()=>cyberpsychosisGlyphs[Math.floor(Math.random()*cyberpsychosisGlyphs.length)]));
+      }
+      span.dataset.glitch=glyphs.join('');
+    });
   });
 }
 function restoreCyberpsychosisText(){
@@ -2830,6 +2844,12 @@ function updateCyberpsychosis(payload){
   cyberpsychosisEveryone=!!(payload?.enabled&&payload.everyone);
   if(payload?.enabled)for(const id of payload.target_user_ids||[])if(typeof id==='string')cyberpsychosisUsers.add(id);
   stopCyberpsychosisChaos();
+  clearInterval(cyberpsychosisTargetTimer);
+  cyberpsychosisTargetTimer=null;
+  if(cyberpsychosisUsers.size||cyberpsychosisEveryone){
+    scrambleCyberpsychosisTargets();
+    cyberpsychosisTargetTimer=setInterval(scrambleCyberpsychosisTargets,34);
+  }
   if(cyberpsychosisEveryone||cyberpsychosisUsers.has(session?.user?.id))startCyberpsychosisChaos();
   renderChats();
   if(active?.kind==='board')loadBoard(false);else if(active)loadMessages(false);
