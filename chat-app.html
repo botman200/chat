@@ -4112,6 +4112,8 @@ function listen(){
         await trackMyPresence();
       }
     });
+  clearInterval(window.__nbchatVersionMonitorTimer);
+  window.__nbchatVersionMonitorTimer=setInterval(()=>monitorOnlineBuilds(window.NBCHAT_ONLINE_BUILDS||[]),30000);
 
   friendsChannel?.unsubscribe();
   friendsChannel=supabase.channel('chat: the chat-friends',{
