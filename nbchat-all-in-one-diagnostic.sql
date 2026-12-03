@@ -1192,7 +1192,9 @@ begin
   alter publication supabase_realtime add table public.nbchat_version_locks;
 exception when duplicate_object then null;
 end $$;
-\n\n-- INCLUDED FILE: automatic-legacy-version-compatibility.sql
+
+
+-- INCLUDED FILE: automatic-legacy-version-compatibility.sql
 
 -- Automatic compatibility enforcement for clients predating version metadata.
 -- Old clients omit app_version on message inserts; the trigger creates a single update chat
